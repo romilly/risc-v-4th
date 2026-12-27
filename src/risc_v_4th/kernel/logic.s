@@ -2,7 +2,7 @@
 # bit set, and false is 0. So the words for bits also work on flags.
 
 # AND ( x y -- z )
-        .balign 4
+        header  "AND"
 bit_and:
         .word   bit_and_code
 bit_and_code:
@@ -12,7 +12,7 @@ bit_and_code:
         j       next
 
 # OR ( x y -- z )
-        .balign 4
+        header  "OR"
 bit_or:
         .word   bit_or_code
 bit_or_code:
@@ -22,7 +22,7 @@ bit_or_code:
         j       next
 
 # XOR ( x y -- z )
-        .balign 4
+        header  "XOR"
 bit_xor:
         .word   bit_xor_code
 bit_xor_code:
@@ -32,7 +32,7 @@ bit_xor_code:
         j       next
 
 # = ( x y -- flag )
-        .balign 4
+        header  "="
 equals:
         .word   equals_code
 equals_code:
@@ -44,7 +44,7 @@ equals_code:
         j       next
 
 # < ( n1 n2 -- flag ) is n1 less than n2, as signed numbers?
-        .balign 4
+        header  "<"
 less_than:
         .word   less_than_code
 less_than_code:
@@ -55,7 +55,7 @@ less_than_code:
         j       next
 
 # U< ( u1 u2 -- flag ) is u1 less than u2, as unsigned numbers?
-        .balign 4
+        header  "U<"
 u_less_than:
         .word   u_less_than_code
 u_less_than_code:
@@ -66,7 +66,7 @@ u_less_than_code:
         j       next
 
 # 0= ( x -- flag )
-        .balign 4
+        header  "0="
 zero_equals:
         .word   zero_equals_code
 zero_equals_code:
@@ -75,7 +75,7 @@ zero_equals_code:
         j       next
 
 # 0< ( n -- flag )
-        .balign 4
+        header  "0<"
 zero_less_than:
         .word   zero_less_than_code
 zero_less_than_code:

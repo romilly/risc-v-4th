@@ -7,13 +7,16 @@ from tempfile import TemporaryDirectory
 from risc_v_4th.ports.forth_runner import ForthRunner
 
 KERNEL = Path(__file__).parent.parent / "kernel"
-# The files are joined in this order. QEMU begins at the start of the first.
+# The files are joined in this order. The first makes no code, so QEMU begins at
+# the start of the second.
 KERNEL_FILES = [
+    "headers.s",
     "start.s",
     "primitives.s",
     "arithmetic.s",
     "logic.s",
     "memory.s",
+    "dictionary.s",
     "console_qemu.s",
 ]
 THREADS = (KERNEL / "threads.s").read_text()

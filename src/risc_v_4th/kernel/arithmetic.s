@@ -2,7 +2,7 @@
 # needs other instructions to do arithmetic on 32-bit cells.
 
 # + ( x y -- sum )
-        .balign 4
+        header  "+"
 plus:
         .word   plus_code
 plus_code:
@@ -12,7 +12,7 @@ plus_code:
         j       next
 
 # - ( x y -- difference )
-        .balign 4
+        header  "-"
 minus:
         .word   minus_code
 minus_code:
@@ -22,7 +22,7 @@ minus_code:
         j       next
 
 # * ( x y -- product )
-        .balign 4
+        header  "*"
 times:
         .word   times_code
 times_code:
@@ -32,7 +32,7 @@ times_code:
         j       next
 
 # LSHIFT ( x count -- y ) shift left, filling with zeros.
-        .balign 4
+        header  "LSHIFT"
 left_shift:
         .word   left_shift_code
 left_shift_code:
@@ -42,7 +42,7 @@ left_shift_code:
         j       next
 
 # RSHIFT ( x count -- y ) shift right, filling with zeros.
-        .balign 4
+        header  "RSHIFT"
 right_shift:
         .word   right_shift_code
 right_shift_code:
@@ -52,7 +52,7 @@ right_shift_code:
         j       next
 
 # UM* ( u1 u2 -- low high ) multiply unsigned numbers, keeping all 64 bits.
-        .balign 4
+        header  "UM*"
 um_times:
         .word   um_times_code
 um_times_code:
@@ -69,7 +69,7 @@ um_times_code:
 # Each step moves the number one bit left, from t0 into a1. Whenever the divisor
 # can be taken away from a1, the quotient has a 1 in that place. The bits of the
 # quotient fill the space that opens up at the right of t0.
-        .balign 4
+        header  "UM/MOD"
 um_divide:
         .word   um_divide_code
 um_divide_code:

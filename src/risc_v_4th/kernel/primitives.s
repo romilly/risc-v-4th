@@ -20,7 +20,7 @@ enter:
         j       next
 
 # EXIT ( -- ) go back to the thread that called this one.
-        .balign 4
+        header  "EXIT", link=0
 exit:
         .word   exit_code
 exit_code:
@@ -29,7 +29,7 @@ exit_code:
         j       next
 
 # EXECUTE ( word -- ) run a word, given the address of its code field.
-        .balign 4
+        header  "EXECUTE"
 execute:
         .word   execute_code
 execute_code:
@@ -39,17 +39,17 @@ execute_code:
         lw      t1, 0(t0)
         jr      t1
 
-# branch ( -- ) carry on from the address that comes next in the thread.
-        .balign 4
+# BRANCH ( -- ) carry on from the address that comes next in the thread.
+        header  "BRANCH"
 branch:
         .word   branch_code
 branch_code:
         lw      s2, 0(s2)
         j       next
 
-# zero_branch ( flag -- ) branch if the flag is false. Otherwise, skip the
+# 0BRANCH ( flag -- ) branch if the flag is false. Otherwise, skip the
 # address and carry on.
-        .balign 4
+        header  "0BRANCH"
 zero_branch:
         .word   zero_branch_code
 zero_branch_code:
@@ -61,7 +61,7 @@ zero_branch_code:
         j       next
 
 # LIT ( -- x ) push the number that comes next in the thread.
-        .balign 4
+        header  "LIT"
 literal:
         .word   literal_code
 literal_code:
@@ -72,7 +72,7 @@ literal_code:
         j       next
 
 # EMIT ( character -- ) write a character to the console.
-        .balign 4
+        header  "EMIT"
 emit:
         .word   emit_code
 emit_code:
@@ -83,7 +83,7 @@ emit_code:
         j       next
 
 # KEY ( -- character ) wait for a character from the console.
-        .balign 4
+        header  "KEY"
 key:
         .word   key_code
 key_code:
@@ -94,12 +94,12 @@ key_code:
         j       next
 
 # BYE ( -- ) leave Forth.
-        .balign 4
+        header  "BYE"
 bye:
         .word   stop
 
 # DUP ( x -- x x )
-        .balign 4
+        header  "DUP"
 dup:
         .word   dup_code
 dup_code:
@@ -108,7 +108,7 @@ dup_code:
         j       next
 
 # DROP ( x -- )
-        .balign 4
+        header  "DROP"
 drop:
         .word   drop_code
 drop_code:
@@ -117,7 +117,7 @@ drop_code:
         j       next
 
 # SWAP ( x y -- y x )
-        .balign 4
+        header  "SWAP"
 swap:
         .word   swap_code
 swap_code:
@@ -127,7 +127,7 @@ swap_code:
         j       next
 
 # OVER ( x y -- x y x )
-        .balign 4
+        header  "OVER"
 over:
         .word   over_code
 over_code:
@@ -137,7 +137,7 @@ over_code:
         j       next
 
 # ROT ( x y z -- y z x )
-        .balign 4
+        header  "ROT"
 rot:
         .word   rot_code
 rot_code:
@@ -149,7 +149,7 @@ rot_code:
         j       next
 
 # >R ( x -- ) move the top item to the return stack.
-        .balign 4
+        header  ">R"
 to_r:
         .word   to_r_code
 to_r_code:
@@ -160,7 +160,7 @@ to_r_code:
         j       next
 
 # R> ( -- x ) move the top item back from the return stack.
-        .balign 4
+        header  "R>"
 r_from:
         .word   r_from_code
 r_from_code:
@@ -171,7 +171,7 @@ r_from_code:
         j       next
 
 # R@ ( -- x ) copy the top item of the return stack.
-        .balign 4
+        header  "R@"
 r_fetch:
         .word   r_fetch_code
 r_fetch_code:

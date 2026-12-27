@@ -1,7 +1,7 @@
 # Reading and writing memory. The address of a cell must be a multiple of 4.
 
 # @ ( address -- x ) read a cell.
-        .balign 4
+        header  "@"
 fetch:
         .word   fetch_code
 fetch_code:
@@ -9,7 +9,7 @@ fetch_code:
         j       next
 
 # ! ( x address -- ) write a cell.
-        .balign 4
+        header  "!"
 store:
         .word   store_code
 store_code:
@@ -20,7 +20,7 @@ store_code:
         j       next
 
 # C@ ( address -- character ) read one byte.
-        .balign 4
+        header  "C@"
 c_fetch:
         .word   c_fetch_code
 c_fetch_code:
@@ -28,7 +28,7 @@ c_fetch_code:
         j       next
 
 # C! ( character address -- ) write one byte.
-        .balign 4
+        header  "C!"
 c_store:
         .word   c_store_code
 c_store_code:
