@@ -1,7 +1,6 @@
 \ Finding words by name. A vocabulary is a list of headers, newest first. It is
 \ known by the address of a cell that points to the newest header. The search order
-\ lists the vocabularies to look in. Its variables are not here yet: the metacompiler
-\ will make them.
+\ lists the vocabularies to look in.
 
 \ SEARCH-WORDLIST ( address length vocabulary -- 0 | word 1 | word -1 )
 \ Look for a name in one vocabulary. The word is the address of its code field.
@@ -151,3 +150,14 @@ label order_is_set
   tos 0 psp lw,
   psp psp 4 addi,
   to next j,
+
+label search_order_length
+  1 ,
+label search_order          \ the first is searched first
+  address-of forth_words
+  7 cells zeros
+
+\ The vocabulary that holds the kernel's words. This must come after every
+\ header in the kernel.
+label forth_words
+  last-header @ ,

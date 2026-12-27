@@ -1,5 +1,10 @@
-\ Converting numbers to text, and text to numbers. BASE is not here yet, because it is a
-\ variable.
+\ Converting numbers to text, and text to numbers.
+
+\ BASE ( -- address ) the cell that holds the number base.
+header BASE
+address-of variable_code
+label base_contents
+  10 ,
 
 \ >NUMBER ( low high address length -- low high address length )
 \ Convert digits, adding them to the end of an unsigned 64-bit number. Stop at

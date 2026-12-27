@@ -1,5 +1,14 @@
-\ The text interpreter: read a line, and run each word in it. Only the primitives are
-\ here. The metacompiler will make the other words, the messages and the variables.
+\ The text interpreter: read a line, and run each word in it. EVALUATE does the same
+\ with text that is already in memory.
+
+\ SOURCE ( -- address length ) the line that is being interpreted.
+: SOURCE address-of source_address @ address-of source_length @ ;
+
+\ >IN ( -- address ) the cell that says how much of the line has been used.
+header >IN
+address-of variable_code
+label to_in_contents
+  0 ,
 
 \ PARSE-NAME ( -- address length ) take the next name from the line. Names are
 \ separated by spaces, or by control characters such as tabs. At the end of the
@@ -53,6 +62,64 @@ code-field
   tos t1 mv,
   to next j,
 
+\ STATE ( -- address ) the cell that says whether Forth is compiling. It is true
+\ (-1) inside a definition, and false (0) at other times.
+header STATE
+address-of variable_code
+label state_contents
+  0 ,
+
+\ INTERPRET ( -- ) deal with each word in the rest of the line. Run it, or add it
+\ to the definition if Forth is compiling. Immediate words are always run. If a
+\ name is not in the dictionary, it should be a number.
+: INTERPRET
+  begin parse-name dup while
+    over over find-in-order dup if
+      >r >r drop drop r> r>             ( word 1|-1 )
+      \ The number is -1, which has every bit set, unless the word is immediate. So
+      \ this is true only for a word that must be compiled.
+      0< state @ and if
+        ,
+      else
+        execute
+        depth 0< if s" stack underflow" type cr abort then
+      then
+    else                                ( address length 0 )
+      drop number? if
+        state @ if ['] lit , , then     \ compile LIT, then the number
+      else
+        unknown-name
+      then
+    then
+  repeat
+  drop drop ;
+
+\ unknown-name ( address length -- ) report a name that Forth does not know, and
+\ return to the prompt.
+:internal unknown-name type s"  ?" type cr abort ;
+
+\ EVALUATE ( address length -- ) interpret some text as if it were a line, then
+\ carry on with the line that was being interpreted before.
+: EVALUATE
+  source >r >r >in @ >r
+  set-source interpret
+  r> r> r> set-source                   \ this sets >IN to 0
+  >in ! ;
+
+\ set-source ( address length -- ) start to interpret this text.
+:internal set-source
+  address-of source_length ! address-of source_address ! 0 >in ! ;
+
+\ REFILL ( -- flag ) read another line, to be interpreted instead of what is left of
+\ this one. There is no next line for EVALUATE, so then do nothing and give false.
+: REFILL
+  source drop address-of line_buffer =
+  dup if read-line then ;
+
+\ read-line ( -- ) read a line that is typed, and start to interpret it. There is space
+\ for 256 characters.
+:internal read-line address-of line_buffer dup 256 accept set-source ;
+
 \ QUIT ( -- ) forget what was running, and interpret lines for ever. If a
 \ definition was not finished, it is abandoned.
 header QUIT
@@ -65,9 +132,29 @@ label quit_code
   ip to quit_thread la,
   to next j,
 
+\ The thread that QUIT starts.
+label quit_thread
+word-cell read-lines
+
+\ read-lines ( -- ) interpret lines for ever.
+:internal read-lines
+  begin
+    read-line space interpret
+    state @ 0= if s" ok" type then
+    cr
+  again ;
+
 \ ABORT ( -- ) empty the data stack as well, then act as QUIT.
 header ABORT
 label abort
 code-field
   psp to data_stack_top la,
   to quit_code j,
+
+\ The text that is being interpreted, and the space for a line that is typed.
+label source_address
+  address-of line_buffer
+label source_length
+  0 ,
+label line_buffer
+  256 zeros

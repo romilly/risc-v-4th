@@ -1,5 +1,24 @@
-\ Adding to the dictionary. Only the machine code is here. The metacompiler will make
-\ the other words, such as : and CREATE, and the variables.
+\ Adding to the dictionary. New words and data go in the memory above the
+\ stacks. Nothing checks that there is room for them.
+
+\ HERE ( -- address ) the next free address in the dictionary.
+: HERE address-of here_contents @ ;
+
+\ , ( x -- ) add a cell to the dictionary.
+: , here ! 4 allot ;
+
+\ ALLOT ( n -- ) make n bytes of space in the dictionary, or give them back if n is
+\ negative.
+: ALLOT here + address-of here_contents ! ;
+
+\ The next free address. New words go in the space after the stacks at first.
+label here_contents
+  address-of dictionary_space
+
+\ CREATE ( -- ) take a name from the line, and make a word that gives the
+\ address of whatever is added to the dictionary next. A spare cell comes
+\ between the code field and the data, for DOES> to use.
+: CREATE parse-name make-header address-of created_code , 0 , reveal ;
 
 \ created_code: what a word made by CREATE does.
 label created_code
@@ -32,8 +51,28 @@ label run_action
   ip 4 w lw,                \ the spare cell
   to next j,
 
-\ newest_word ( -- word ) the address of the code field of the newest word. It has no
-\ header, because only RECURSE uses it.
+\ [ ( -- ) stop compiling, and run the words that follow. This is immediate, so
+\ it works inside a definition.
+: [ 0 state ! ; immediate
+
+\ ] ( -- ) start compiling, or carry on after [.
+: ] -1 state ! ;
+
+\ : ( -- ) take a name from the line, and start to define it. The words that
+\ follow are added to its thread, instead of being run. It cannot be found until
+\ the definition is complete, so it can use an older word with the same name.
+: : parse-name make-header address-of enter , ] ;
+
+\ ; ( -- ) finish a definition. This is immediate, so it runs while the rest of
+\ the definition is being compiled.
+: ; ['] exit , reveal [ ; immediate
+
+\ RECURSE ( -- ) compile the word that is being defined into its own definition.
+\ Its name cannot be used for this, because it cannot be found until the end.
+: RECURSE newest-word , ; immediate
+
+\ newest-word ( -- word ) the address of the code field of the newest word.
+internal newest-word
 label newest_word
 code-field
   psp psp -4 addi,
@@ -53,6 +92,25 @@ code-field
   t1 t1 immediate-flag ori,
   t1 header-flags t0 sb,
   to next j,
+
+\ ' ( -- word ) take a name from the line, and find the word that it belongs to.
+: ' find-name drop ;
+
+\ POSTPONE ( -- ) take a name from the line, and delay what the compiler would do
+\ with it until the word being defined is run. An immediate word would be run, so
+\ just compile it. Any other word would be compiled, so compile a number, which is
+\ the word's address, and then the word that compiles it.
+: POSTPONE
+  find-name 0< if ['] lit , , ['] , then
+  , ; immediate
+
+\ find-name ( -- word 1|-1 ) take a name from the line, and look for it. The
+\ number is 1 for an immediate word, and -1 for any other. If there is no such
+\ word, say so and return to the prompt.
+:internal find-name
+  parse-name over over find-in-order
+  dup 0= if drop unknown-name then      ( address length word 1|-1 )
+  >r >r drop drop r> r> ;
 
 \ MAKE-HEADER ( address length -- ) add a header with this name to the
 \ dictionary. See headers.s for its layout. The word cannot be found until
@@ -93,3 +151,22 @@ label header_is_complete
   tos 4 psp lw,
   psp psp 8 addi,
   to next j,
+
+\ REVEAL ( -- ) put the newest header in its vocabulary, so that it is found.
+: REVEAL address-of newest_header @ address-of current_vocabulary @ ! ;
+
+\ GET-CURRENT ( -- vocabulary ) where new words go.
+: GET-CURRENT address-of current_vocabulary @ ;
+
+\ SET-CURRENT ( vocabulary -- ) change where new words go.
+: SET-CURRENT address-of current_vocabulary ! ;
+
+\ NEWEST ( -- address ) the cell that holds the address of the newest header.
+header NEWEST
+address-of variable_code
+label newest_header
+  0 ,
+
+\ The vocabulary where new words go.
+label current_vocabulary
+  address-of forth_words

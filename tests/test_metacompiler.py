@@ -9,7 +9,7 @@ import struct
 from pathlib import Path
 
 import pytest
-from hamcrest import assert_that, ends_with, equal_to, has_items
+from hamcrest import assert_that, ends_with, equal_to
 
 from risc_v_4th.adapters.kernel_builder import (
     KERNEL,
@@ -114,9 +114,9 @@ def test_part_is_the_same_as_the_kernels(
     assert_that(build_with_forth(part, start, link, outside, board), equal_to(expected))
 
 
-# Other files also have data, and words that are lists of addresses. Those are not
-# written for Forth's assembler, so each piece of machine code is checked on its own.
-# Pieces are separated by blank lines, and each has a label.
+# Other files also have data, and words that are written in ordinary Forth. There, each
+# piece is checked on its own. Blank lines separate the pieces. A piece of machine code
+# or data has a label.
 MIXED_FILES = [
     "text",
     "numbers",
@@ -130,6 +130,7 @@ MIXED_FILES = [
     "clock_pico",
     "uart_pico",
     "console_pico",
+    "threads",
 ]
 
 
@@ -188,9 +189,34 @@ DEFINITION_NAMES = [
 ]
 
 
-def test_some_words_are_written_in_forth() -> None:
-    names = [name for _, name, _ in DEFINITIONS]
-    assert_that(names, has_items("CR", "SPACE", "NUMBER?", "print-digits", "U.", "."))
+def needed_labels(part: str, labels: dict[str, int]) -> dict[str, int]:
+    """Return the labels that a piece uses, but which are somewhere else."""
+    code = re.sub(r"\\ .*", "", part)
+    needed = {"enter", *re.findall(r"\b(?:to|address-of) (\w+)", code)}
+    return {label: labels[label] for label in sorted(needed - set(placed_labels(part)))}
+
+
+def needed_words(
+    part: str, labels: dict[str, int], words: dict[str, tuple[int, int]]
+) -> str:
+    """Return Forth that says where the words are that a piece uses."""
+    places = {word: code_field for word, (_, code_field) in words.items()}
+    # An internal word has no header. Its name is like its label in the kernel.
+    for word in set(part.split()) - set(places):
+        if label := labels.get(word.replace("-", "_")):
+            places[word] = label
+    compiled = {"LIT", "EXIT", "BRANCH", "0BRANCH"}
+    used = compiled | set(part.split()) | set(part.upper().split())
+    own = re.findall(r"^(?:header|internal|:internal|:) (\S+)", part, flags=re.M)
+    not_own = {word for word in used if word.upper() not in map(str.upper, own)}
+    return "".join(
+        f"{places[word]} known-word {word}\n" for word in sorted(not_own & set(places))
+    )
+
+
+def link_before(start: int, headers: list[int]) -> int:
+    """Return the address that a header would link to, if it were at this place."""
+    return max((header + 4 for header in headers if header < start), default=0)
 
 
 def find_ends(labels: dict[str, int]) -> list[int]:
@@ -213,22 +239,13 @@ def test_definition_is_the_same_as_the_kernels(
 ) -> None:
     labels, memory, code = gnu_kernel(board, tmp_path)
     words = find_words(labels, memory, code)
-    # An internal word has no header. Its name is like its label in the kernel.
     internal = labels.get(name.replace("-", "_"), 0)
     start, code_field = words.get(name, (internal, internal))
     end = min(place for place in find_ends(labels) if place > code_field)
-    link = struct.unpack_from("<I", code, start - memory)[0]
-    places = {word: code_field for word, (_, code_field) in words.items()}
-    for word in set(part.split()) - set(places):
-        if label := labels.get(word.replace("-", "_")):
-            places[word] = label
-    compiled = {"LIT", "EXIT", "BRANCH", "0BRANCH"}
-    used = (compiled | set(part.split()) | set(part.upper().split())) - {name}
-    known = "\n".join(
-        f"{places[word]} known-word {word}" for word in sorted(used & set(places))
-    )
-    enter = {"enter": labels["enter"]}
-    built = build_with_forth(f"{known}\n{part}", start, link, enter, board)
+    link = link_before(start, find_headers(labels))
+    known = needed_words(part, labels, words)
+    outside = needed_labels(part, labels)
+    built = build_with_forth(known + part, start, link, outside, board)
     assert_that(built, equal_to(code[start - memory : end - memory]))
 
 
@@ -238,19 +255,17 @@ def test_piece_is_the_same_as_the_kernels(
 ) -> None:
     labels, memory, code = gnu_kernel(board, tmp_path)
     headers = find_headers(labels)
-    start, link = labels[first], 0
+    start = labels[first]
     if re.search("^header ", part, flags=re.M):
         start = max(header for header in headers if header < start)
-        link = struct.unpack_from("<I", code, start - memory)[0]
-    placed = placed_labels(part)
     # The piece ends at the next header, or at the next label that it does not have.
     # CODE-FIELD does the work of the first word's label for its code.
-    ours = {*placed, f"{first}_code"}
+    ours = {*placed_labels(part), f"{first}_code"}
     others = [address for label, address in labels.items() if label not in ours]
     end = min(place for place in [*headers, *others] if place > labels[first])
-    needed = re.findall(r"\b(?:to|address-of) (\w+)", re.sub(r"\\ .*", "", part))
-    outside = {label: labels[label] for label in sorted(set(needed) - set(placed))}
-    built = build_with_forth(part, start, link, outside, board)
+    known = needed_words(part, labels, find_words(labels, memory, code))
+    link, outside = link_before(start, headers), needed_labels(part, labels)
+    built = build_with_forth(known + part, start, link, outside, board)
     assert_that(built, equal_to(code[start - memory : end - memory]))
 
 
@@ -278,6 +293,28 @@ def test_no_machine_code_is_missing(name: str) -> None:
     placed |= {f"{label}_code" for label in placed}
     missing = machine_code_labels((KERNEL / f"{name}.s").read_text()) - placed
     assert_that(sorted(missing), equal_to([]))
+
+
+# These are still to do. They hold the text of core.fs and assembler.fs.
+NOT_YET = ["core_length"]
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_no_word_or_data_is_missing(name: str) -> None:
+    source = SOURCE / f"{name}.fs"
+    forth = source.read_text() if source.exists() else ""
+    names = set(re.findall(r"^(?:header|:) (\S+)", forth, flags=re.M))
+    internal = re.findall(r"^:?internal (\S+)", forth, flags=re.M)
+    labels = {word.replace("-", "_") for word in internal} | set(placed_labels(forth))
+    missing: list[str] = []
+    for part in (KERNEL / f"{name}.s").read_text().split("\n\n"):
+        header = re.search(r'^        header  "([^"]+)"', part, flags=re.M)
+        label = re.search(r"^(\w+):", part, flags=re.M)
+        if header and header[1] not in names:
+            missing.append(header[1])
+        if label and not header and label[1] not in labels:
+            missing.append(label[1])
+    assert_that([part for part in missing if part not in NOT_YET], equal_to([]))
 
 
 def test_new_kernels_loops_go_to_the_right_places(tmp_path: Path) -> None:

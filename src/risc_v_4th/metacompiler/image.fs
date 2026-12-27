@@ -34,6 +34,15 @@ variable last-header 0 last-header !
   zeros-to-align
   image-word place ;
 
+\ Some words have no header, because only the kernel uses them.
+: internal ( "name" -- ) parse-name image-word place ;
+
+\ Add a cell that holds the address of a word.
+: word-cell ( "name" -- ) parse-name image-word label-cell ;
+
+\ Make space for data. What was in the memory before must not end up in the image.
+: zeros ( n -- ) 0 do 0 c, loop ;
+
 \ The code field of a primitive, which points to the machine code just after it.
 : code-field ( -- ) here cell+ >target , ;
 
@@ -62,6 +71,9 @@ variable last-header 0 last-header !
 2 constant header-name
 1 constant immediate-flag
 
+\ Make the newest word immediate.
+: make-immediate ( -- ) immediate-flag last-header @ image-offset @ - c! ;
+
 \ The compiler for the new kernel. It turns a definition into a list of addresses, as
 \ Forth's own compiler does, but they are the addresses of words in the new kernel. It
 \ also works before those words have been made.
@@ -77,6 +89,15 @@ vocabulary image-compiler
   if >r 2drop r> execute exit then
   number? if compile-number else compile-word then ;
 
+\ Compile text in the same way as S" does in core.fs: a branch over the text, and then
+\ its address and length.
+: compile-text ( "text" -- )
+  s" BRANCH" compile-word here 0 ,
+  [char] " parse dup >r
+  here >target >r text, zeros-to-align
+  here >target swap !
+  r> compile-number r> compile-number ;
+
 \ Compile names until ; says that the definition is complete. It can have many lines.
 variable compiling
 : compile-body ( -- )
@@ -87,16 +108,21 @@ variable compiling
     if compile-name
     else 2drop cr refill 0= abort" this definition has no end" then
   repeat ;
+: end-body ( -- ) s" EXIT" compile-word false compiling ! ;
 
 \ These work like the words with the same names in core.fs, but the addresses that they
-\ compile are target addresses. Each word replaces the usual one from there on, so the
-\ ones that others need, such as IF and ;, come last.
+\ compile are target addresses. ADDRESS-OF compiles the address of a label, as a number.
+\ Each word replaces the usual one from there on, so the ones that others need, such as
+\ S" and ;, come last.
 also image-compiler definitions
+: address-of s" LIT" compile-word address-of ;
+: ['] s" LIT" compile-word word-cell ;
 : [char] char compile-number ;
 : begin here ;
 : until s" 0BRANCH" compile-word >target , ;
+: again s" BRANCH" compile-word >target , ;
 : repeat
-  s" BRANCH" compile-word >target ,         \ go back to BEGIN
+  again                                     \ go back to BEGIN
   here >target swap ! ;                     \ WHILE comes here at the end
 : while s" 0BRANCH" compile-word here 0 , swap ;
 : then here >target swap ! ;
@@ -104,14 +130,14 @@ also image-compiler definitions
 : if s" 0BRANCH" compile-word here 0 , ;
 : \ postpone \ ; immediate
 : ( postpone ( ; immediate
-: ; s" EXIT" compile-word false compiling ! ;
+: s" compile-text ;
+: ; end-body ;
 previous definitions
 
-\ Define a word that has no header, because only the kernel uses it.
-: :internal ( "name" -- ) parse-name image-word place compile-body ;
-
-\ Define a word in the new kernel. This must come last in this file, because it takes
-\ the place of the usual : from here on.
+\ Define a word in the new kernel, with a header or without one. These must come last in
+\ this file, because they take the place of the usual words from here on.
+: immediate make-immediate ;
+: :internal ( "name" -- ) internal compile-body ;
 : : ( "name" -- ) header compile-body ;
 
 previous definitions

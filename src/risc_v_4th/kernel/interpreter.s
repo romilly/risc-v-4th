@@ -95,10 +95,10 @@ interpret_next_name:
         # immediate. So this is true only for a word that must be compiled.
         .word   zero_less_than, state, fetch, bit_and
         .word   zero_branch, run_word
-        .word   comma, branch, interpret_next_name
+        .word   comma, branch, word_is_done
 run_word:
         .word   execute
-        .word   depth, zero_less_than, zero_branch, stack_is_right
+        .word   depth, zero_less_than, zero_branch, word_is_done
         .word   branch, say_underflow
 underflow_message:
         .ascii  "stack underflow"
@@ -107,17 +107,18 @@ underflow_message:
 say_underflow:
         .word   literal, underflow_message, literal, UNDERFLOW_LENGTH, type
         .word   carriage_return, abort
-stack_is_right:
-        .word   branch, interpret_next_name
+word_is_done:
+        .word   branch, name_is_done
 name_not_found:                                 # ( address length 0 )
         .word   drop, number
         .word   zero_branch, name_is_unknown
         .word   state, fetch, zero_branch, number_is_done
         .word   literal, literal, comma, comma  # compile LIT, then the number
 number_is_done:
-        .word   branch, interpret_next_name
+        .word   branch, name_is_done
 name_is_unknown:
         .word   unknown_name
+name_is_done:
         .word   branch, interpret_next_name
 end_of_line:
         .word   drop, drop, exit

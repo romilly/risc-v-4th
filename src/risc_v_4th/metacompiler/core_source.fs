@@ -1,8 +1,20 @@
-\ The part of Forth that is written in Forth is compiled when Forth starts. Only the
-\ machine code for that is here. The metacompiler will make load_core, and add the text.
+\ The part of Forth that is written in core.fs and assembler.fs. Their text is in the
+\ kernel, and is compiled each time that Forth starts. The text is not here yet.
 
-\ split_line ( address length -- address1 length1 address2 length2 ) divide some
+\ load-core ( -- ) interpret core.fs, and then assembler.fs. This is done a line at a
+\ time, because that is what a comment ends with. What is left of the text waits on
+\ the return stack, so that a definition can use the data stack from one line to the
+\ next.
+:internal load-core
+  address-of core_source address-of core_length @
+  begin dup while                       ( address length )
+    split-line >r >r evaluate r> r>
+  repeat
+  drop drop ;
+
+\ split-line ( address length -- address1 length1 address2 length2 ) divide some
 \ text into its first line, and the rest. The end of the line is in neither.
+internal split-line
 label split_line
 code-field
   a1 0 psp lw,              \ a1 = where the text starts
