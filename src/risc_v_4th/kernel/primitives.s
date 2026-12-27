@@ -54,3 +54,85 @@ emit_code:
         .balign 4
 bye:
         .word   stop
+
+# DUP ( x -- x x )
+        .balign 4
+dup:
+        .word   dup_code
+dup_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        j       next
+
+# DROP ( x -- )
+        .balign 4
+drop:
+        .word   drop_code
+drop_code:
+        lw      s3, 0(sp)
+        addi    sp, sp, 4
+        j       next
+
+# SWAP ( x y -- y x )
+        .balign 4
+swap:
+        .word   swap_code
+swap_code:
+        mv      t1, s3
+        lw      s3, 0(sp)
+        sw      t1, 0(sp)
+        j       next
+
+# OVER ( x y -- x y x )
+        .balign 4
+over:
+        .word   over_code
+over_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        lw      s3, 4(sp)
+        j       next
+
+# ROT ( x y z -- y z x )
+        .balign 4
+rot:
+        .word   rot_code
+rot_code:
+        lw      t0, 0(sp)               # y
+        lw      t1, 4(sp)               # x
+        sw      t0, 4(sp)
+        sw      s3, 0(sp)
+        mv      s3, t1
+        j       next
+
+# >R ( x -- ) move the top item to the return stack.
+        .balign 4
+to_r:
+        .word   to_r_code
+to_r_code:
+        addi    s1, s1, -4
+        sw      s3, 0(s1)
+        lw      s3, 0(sp)
+        addi    sp, sp, 4
+        j       next
+
+# R> ( -- x ) move the top item back from the return stack.
+        .balign 4
+r_from:
+        .word   r_from_code
+r_from_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        lw      s3, 0(s1)
+        addi    s1, s1, 4
+        j       next
+
+# R@ ( -- x ) copy the top item of the return stack.
+        .balign 4
+r_fetch:
+        .word   r_fetch_code
+r_fetch_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        lw      s3, 0(s1)
+        j       next
