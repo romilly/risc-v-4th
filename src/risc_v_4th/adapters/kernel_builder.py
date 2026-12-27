@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 KERNEL = Path(__file__).parent.parent / "kernel"
+FORTH_SOURCE = Path(__file__).parent.parent / "forth"
 HEADERS = "headers.s"
 SHARED_FILES = [
     "start.s",
@@ -16,12 +17,15 @@ SHARED_FILES = [
     "numbers.s",
     "interpreter.s",
     "compiler.s",
+    "core_source.s",
     "dictionary.s",
 ]
 THREADS = (KERNEL / "threads.s").read_text()
 
 # Compressed instructions are not used, so every instruction is 4 bytes.
-ASSEMBLE = ["riscv64-unknown-elf-as", "-march=rv32ima", "-mabi=ilp32"]
+TARGET = ["-march=rv32ima", "-mabi=ilp32"]
+# The kernel includes the text of the words that are written in Forth.
+ASSEMBLE = ["riscv64-unknown-elf-as", *TARGET, "-I", str(FORTH_SOURCE)]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
 
 # A mistake in Forth can make it run for ever.

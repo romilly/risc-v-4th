@@ -36,7 +36,7 @@ Issues = "https://github.com/romilly/risc-v-4th/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-risc_v_4th = ["kernel/*"]
+risc_v_4th = ["kernel/*", "forth/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

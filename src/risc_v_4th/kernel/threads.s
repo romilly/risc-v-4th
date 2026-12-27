@@ -2,4 +2,4 @@
 
         .balign 4, 0
 first_thread:
-        .word   quit
+        .word   load_core, quit
