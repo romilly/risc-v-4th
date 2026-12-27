@@ -14,11 +14,11 @@ You typed `1 2 + .` and Forth added `3 ok`. Now square a number. `dup` copies th
 5 dup * . 25 ok
 ```
 
-The stack lasts from one line to the next. `depth` tells you how many numbers are on it:
+The stack lasts from one line to the next. `.s` shows what is on it, with the top on the right:
 
 ```text
 7 8 ok
-depth . 2 ok
+.s 7 8 ok
 + . 15 ok
 ```
 
@@ -50,6 +50,8 @@ A definition can also print some text. Leave a space after `."`:
 : greet ." Hello, world! " ; ok
 greet Hello, world! ok
 ```
+
+`words` lists every word that Forth knows, starting with the newest. Try it.
 
 If Forth does not know a word, it says so and empties the stack:
 

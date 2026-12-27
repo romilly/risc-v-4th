@@ -23,7 +23,7 @@ SHARED_FILES = [
 
 # What the kernel compiles when it starts.
 FORTH_SOURCE = Path(__file__).parent.parent / "forth"
-CORE_FILES = ["core.fs", "assembler.fs", "greeting.fs"]
+CORE_FILES = ["core.fs", "assembler.fs", "tools.fs", "greeting.fs"]
 CORE_TEXT = "".join((FORTH_SOURCE / name).read_text() for name in CORE_FILES)
 
 

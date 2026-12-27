@@ -1,6 +1,6 @@
 # How this Forth follows the standard
 
-This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `REFILL`, `TRUE` and `\` from the Core Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
+This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `PICK`, `REFILL`, `TRUE` and `\` from the Core Extensions word set, and `.S`, `DUMP` and `WORDS` from the Programming-Tools word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
 
 The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to each system, and [asks for them to be listed](https://forth-standard.org/standard/doc). This page lists ours.
 
@@ -27,8 +27,8 @@ The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to ea
 |---|---|
 | Data stack | 1024 cells |
 | Return stack | 1024 cells. Each `DO` loop uses 3, and each call uses 1 |
-| Free memory for new words | about 479,000 bytes on the board, and 8,340,000 under QEMU |
-| Kernel, stacks and built-in words | about 54,000 bytes on the board |
+| Free memory for new words | about 475,000 bytes on the board, and 8,330,000 under QEMU |
+| Kernel, stacks and built-in words | about 57,000 bytes on the board |
 | Typed line | 256 characters. The rest is ignored |
 | Name of a word | 255 characters |
 | Counted string | 255 characters |
@@ -49,6 +49,13 @@ There is no `PAD`. No memory is read-only.
 - The case of the letters A to Z is ignored in names and in digits.
 - Any control character, such as a tab, counts as a space between names. For `WORD` and `PARSE`, only the character that you ask for counts.
 - In bases above 36, the digits after Z are the characters that follow it in ASCII. The first is `[`.
+
+## Looking around
+
+- `.S` shows the whole stack in the current base, with the top item last.
+- `WORDS` lists the vocabulary that is searched first, with the newest word first.
+- `DUMP` always uses base 16. Each line has an address, 16 bytes, and the same bytes as characters. A dot stands for a byte that cannot be printed.
+- `.S` and `DUMP` use the space for `<# ... #>`.
 
 ## Compiling
 
@@ -93,9 +100,10 @@ Forth makes few checks, so that its code stays short and easy to read.
 
 - Using `R>`, `DO` or `LOOP` at the prompt.
 - `I`, `J`, `LEAVE` or `UNLOOP` outside a loop, or `EXIT` from a loop without `UNLOOP`.
+- `PICK` with a number that is not less than the number of items below it.
 - Taking too much from the return stack, or filling either stack or the dictionary.
 - Giving back memory that holds definitions, with a negative `ALLOT`.
-- Reading or writing an address that is not in memory. All of Forth can be overwritten, including its built-in words.
+- Reading or writing an address that is not in memory, also with `DUMP`. All of Forth can be overwritten, including its built-in words.
 - Reading or writing a cell at an address that is not a multiple of 4. QEMU allows this, but the board does not. `,` needs `ALIGN` first if you have used `C,` or `ALLOT`.
 - `>BODY` or `DOES>` with a word that `CREATE` did not make.
 - `HOLD`, `#`, `#S` or `SIGN` outside `<# ... #>`, or with more than 68 characters.

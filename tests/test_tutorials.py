@@ -18,7 +18,7 @@ DOCS = Path(__file__).parent.parent / "docs"
 TWO_MINUTES = """1 2 + .
 5 dup * .
 7 8
-depth .
+.s
 + .
 16 base !
 ff 1 + .

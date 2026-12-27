@@ -42,7 +42,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 ## Layout
 
 - `src/risc_v_4th/metacompiler/` - the kernel, in Forth and for Forth's own assembler. `image.fs` has the words that build it. `tests/test_bootstrap.py` checks that the kernel can build itself
-- `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, then `assembler.fs`, then `greeting.fs`
+- `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, then `assembler.fs`, `tools.fs` and `greeting.fs`
 - `src/risc_v_4th/first_kernel/` - the frozen kernel that builds the current one, for the GNU assembler
 - `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds and runs it
 - `tests/` - tests
