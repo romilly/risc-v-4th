@@ -76,6 +76,7 @@ NAMES = {
     "create": "CREATE",
     "make_header": "MAKE-HEADER",
     "reveal": "REVEAL",
+    "newest": "NEWEST",
     "next_address": "NEXT",
     "synchronise": "FENCE.I",
     "get_current": "GET-CURRENT",

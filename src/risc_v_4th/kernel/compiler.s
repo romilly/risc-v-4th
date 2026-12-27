@@ -211,7 +211,12 @@ get_current:
 set_current:
         .word   enter, literal, current_vocabulary, store, exit
 
+# NEWEST ( -- address ) the cell that holds the address of the newest header.
+        header  "NEWEST"
+newest:
+        .word   variable_code
 newest_header:
         .word   0
+
 current_vocabulary:                     # where new words go
         .word   forth_words

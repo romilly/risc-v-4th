@@ -9,6 +9,7 @@
 ## How-to guides
 
 - [Load Forth onto the board](load-the-board.md)
+- [Write a word in assembly language](assembly-language.md)
 
 ## Reference
 

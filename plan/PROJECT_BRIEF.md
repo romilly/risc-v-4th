@@ -237,7 +237,7 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 3. **On the board (done):** the same, at a terminal connected to the Pico Plus 2 W.
 4. **Compiler (done):** `:`, `;`, `IF`, loops and `DOES>`. The rest of the system is loaded from Forth source, under QEMU and on the board.
 5. **Standard (done):** pass the core tests of the Forth 2012 suite. All 133 Core words are written, and John Hayes's core tests pass under QEMU and on the board. The choices that the standard leaves open are listed in [docs/standard.md](../docs/standard.md).
-6. **Assembler in Forth (started):** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does. The instructions and `CODE` work under QEMU. Labels, and the primitives themselves, come next.
+6. **Assembler in Forth (started):** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does. The instructions and `CODE` work under QEMU and on the board, and labels under QEMU. The primitives themselves come next.
 7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.
 8. **Self-sufficient:** the board rebuilds the whole kernel. The PC only stores and passes on text.
 9. **Mango Pi:** the shared tests pass on the 64-bit board, with 32-bit cells.

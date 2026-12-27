@@ -121,7 +121,62 @@ def test_any_number_can_be_loaded(number: int, tmp_path: Path) -> None:
         ("here 8 + j,", "j . + 8"),
         ("t1 jr,", "jr t1"),
         ("ret,", "ret"),
+        ("here 8 + call,", "jal ra, . + 8"),
+        ("t0 here 8 + beqz,", "beqz t0, . + 8"),
+        ("t0 here 8 + bnez,", "bnez t0, . + 8"),
+        ("t0 here 8 + bgez,", "bgez t0, . + 8"),
+        ("t0 here 8 + bltz,", "bltz t0, . + 8"),
+        ("t0 a1 here 8 + bgtu,", "bgtu t0, a1, . + 8"),
+        ("t0 a1 here 8 + bleu,", "bleu t0, a1, . + 8"),
     ],
 )
 def test_shorthands(forth: str, gnu: str, tmp_path: Path) -> None:
     check(forth, gnu, tmp_path)
+
+
+def test_labels_can_come_before_or_after_their_use(tmp_path: Path) -> None:
+    forth = """
+label first
+t0 zero to second beq,
+to second j,
+t0 a1 to first bltu,
+ra to third jal,
+label second
+t0 zero to third bne,
+to first j,
+label third
+to third j,"""
+    gnu = """
+first:
+beq t0, zero, second
+j second
+bltu t0, a1, first
+jal ra, third
+second:
+bne t0, zero, third
+j first
+third:
+j third"""
+    check(forth, gnu, tmp_path)
+
+
+def test_label_can_be_far_away(tmp_path: Path) -> None:
+    # A branch reaches almost 4096 bytes, and a jump much further.
+    forth = """
+t0 zero to near beq,
+to far j,
+4080 allot
+label near
+100000 allot
+label far
+dup @ u. cell+ @ u."""
+    gnu = """
+beq t0, zero, near
+j far
+.space 4080
+near:
+.space 100000
+far:"""
+    answer = QemuRunner().run(f"also assembler here{forth}\n").splitlines()[-1]
+    cells = [int(cell) for cell in answer.split() if cell.isdigit()]
+    assert_that(cells, equal_to(assemble_with_gnu(gnu, tmp_path)[:2]))

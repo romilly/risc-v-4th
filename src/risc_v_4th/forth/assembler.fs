@@ -121,6 +121,14 @@ decimal
 : j, ( address -- ) zero swap jal, ;
 : jr, ( register -- ) zero 0 rot jalr, ;
 : ret, ( -- ) ra jr, ;
+: call, ( address -- ) ra swap jal, ;
+
+: beqz, ( from address -- ) zero swap beq, ;
+: bnez, ( from address -- ) zero swap bne, ;
+: bgez, ( from address -- ) zero swap bge, ;
+: bltz, ( from address -- ) zero swap blt, ;
+: bgtu, ( from1 from2 address -- ) >r swap r> bltu, ;
+: bleu, ( from1 from2 address -- ) >r swap r> bgeu, ;
 
 \ Load any number. ADDI, can add from -2048 to 2047. A larger number needs LUI, first.
 \ If ADDI, will then subtract, LUI, must load one more. Adding 2048 does that.
@@ -130,10 +138,73 @@ decimal
   2dup 2048 + 12 rshift lui,
   dup 4095 and if over swap addi, else 2drop then ;
 
-\ The end of a word in machine code. Nothing can find the word until this has run.
-: end-code ( -- ) next j, fence.i reveal previous ;
+\ Labels. LABEL AGAIN gives a name to the next address, and TO AGAIN gives the address.
+\ TO also works before the label has been placed:
+\   tos to done beqz,  ...  label done
+\ In that case, the branch is compiled with no distance, and LABEL puts it right later.
+\
+\ A label is a word in a vocabulary of its own, but without a code field. It has two
+\ cells: its address, or 0 if it has not been placed, and a list of the branches that
+\ are waiting for it. Each item in the list is also two cells: the next item, and the
+\ address of the branch.
+\
+\ None of this can be at HERE, because the instructions are going there. So the labels
+\ have space of their own, and SWITCH-SPACE changes HERE from one to the other.
+wordlist constant labels
+create label-space 8192 allot
+variable label-here
+: switch-space ( -- ) here label-here @ here - allot label-here ! ;
+: new-labels ( -- ) 0 labels ! label-space label-here ! ;
+new-labels
 
-previous definitions
+\ Making a header changes which word is the newest, but that must still be the one that
+\ is being written in machine code.
+: make-label ( address length -- )
+  newest @ >r get-current >r
+  labels set-current switch-space
+  make-header reveal 0 , 0 ,
+  switch-space r> set-current r> newest ! ;
+
+: find-label ( "name" -- label )
+  parse-name 2dup labels search-wordlist 0=
+  if 2dup make-label labels search-wordlist drop else >r 2drop r> then ;
+
+\ Add the next instruction to the list of branches that are waiting for a label.
+: wait-for ( label -- )
+  cell+ here swap switch-space      \ ( branch list )
+  here over @ , swap ! ,
+  switch-space ;
+
+: to ( "name" -- address )
+  find-label dup @ ?dup if swap drop else wait-for here then ;
+
+\ Put the distance to HERE into a branch or a jump. The lowest 7 bits of an instruction
+\ say what kind it is, and 111 is a jump.
+: set-distance ( branch -- )
+  here over - over @ 127 and 111 =
+  if jump-distance else branch-distance then
+  over @ or swap ! ;
+
+: label ( "name" -- )
+  find-label
+  dup @ abort" this label has been used already"
+  here over ! cell+ @
+  begin dup while dup cell+ @ set-distance @ repeat drop ;
+
+\ Report a label that was never placed. The headers of the labels are a list, and the
+\ layout of a header is in headers.s.
+: label-name ( header -- address length ) 1+ count ;
+: check-labels ( -- )
+  labels @
+  begin dup while
+    dup label-name 2dup + aligned @ 0= if type ."  ?" cr abort then
+    2drop 1 cells - @
+  repeat drop ;
+
+\ The end of a word in machine code. Nothing can find the word until this has run.
+: end-code ( -- ) check-labels next j, fence.i reveal previous ;
+
+previous definitions also assembler
 
 \ Start a word in machine code. Its code field points to the instructions, which come
 \ just after it. Until END-CODE, the assembler's words can be used.
@@ -141,4 +212,6 @@ previous definitions
 : code ( "name" -- )
   parse-name make-header
   here cell+ ,
-  also assembler ;
+  new-labels also assembler ;
+
+previous

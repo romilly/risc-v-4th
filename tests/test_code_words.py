@@ -38,3 +38,51 @@ def test_unfinished_code_word_cannot_be_found() -> None:
     typed = "code bad frob\nonly bad\n5 .\n"
     expected = "code bad frob frob ?\nonly bad bad ?\n5 . 5 ok\n"
     assert_that(QemuRunner().run(typed), equal_to(expected))
+
+
+# The greatest number that divides two others. It jumps both forwards and back.
+GCD = """code gcd
+a0 0 psp lw,
+psp psp 4 addi,
+label again
+tos to done beqz,
+t2 a0 tos remu,
+a0 tos mv,
+tos t2 mv,
+to again j,
+label done
+tos a0 mv,
+end-code
+"""
+
+
+def last_answer(typed: str) -> str:
+    """Type some lines, and return what Forth shows for the last one."""
+    return QemuRunner().run(typed).splitlines()[-1]
+
+
+def test_code_word_can_loop_and_decide() -> None:
+    assert_that(last_answer(GCD + "48 18 gcd .\n"), equal_to("48 18 gcd . 6 ok"))
+
+
+def test_labels_belong_to_one_code_word() -> None:
+    # This uses the name DONE again, before saying where it is.
+    absolute = "code absolute\ntos to done bgez,\ntos tos neg,\nlabel done\nend-code\n"
+    typed = GCD + absolute + "-5 absolute . 6 absolute . 9 6 gcd .\n"
+    assert_that(
+        last_answer(typed),
+        equal_to("-5 absolute . 6 absolute . 9 6 gcd . 5 6 3 ok"),
+    )
+
+
+def test_missing_label_is_reported() -> None:
+    typed = "code bad to nowhere j, label here-it-is end-code\nonly bad\n"
+    expected = (
+        "code bad to nowhere j, label here-it-is end-code nowhere ?\nonly bad bad ?\n"
+    )
+    assert_that(QemuRunner().run(typed), equal_to(expected))
+
+
+def test_label_cannot_be_in_two_places() -> None:
+    answer = answer_to("code bad label twice label twice end-code")
+    assert_that(answer, equal_to("this label has been used already"))
