@@ -21,3 +21,20 @@ pytestmark = pytest.mark.skipif(
 )
 def test_backslash_ignores_the_rest_of_the_line(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+def answer_to(line: str) -> str:
+    """Type one line, and return what Forth writes after it."""
+    screen = QemuRunner().run(f"{line}\n")
+    return screen.removeprefix(f"{line} ").removesuffix("\n")
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (": six [ 2 3 * ] literal ; six .", "6 ok"),
+        (": double ['] dup execute + ; 4 double .", "8 ok"),
+    ],
+)
+def test_values_known_while_compiling(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
