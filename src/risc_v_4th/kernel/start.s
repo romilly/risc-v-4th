@@ -7,6 +7,7 @@
 #   t0   W     the word being run: the address of its code field
 #   t1   X     a working register
 
+        .globl  start                   # the linker needs to find this
 start:
         la      sp, data_stack_top      # both stacks grow down
         la      s1, return_stack_top

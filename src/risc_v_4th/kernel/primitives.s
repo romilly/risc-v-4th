@@ -11,6 +11,23 @@ next:
         lw      t1, 0(t0)               # X = the address of the machine code
         jr      t1
 
+# enter: start a word that is itself a thread. Its code field holds the address
+# of this code, and its thread comes straight after the code field.
+enter:
+        addi    s1, s1, -4              # remember where to carry on afterwards
+        sw      s2, 0(s1)
+        addi    s2, t0, 4               # W is the address of the code field
+        j       next
+
+# EXIT ( -- ) go back to the thread that called this one.
+        .balign 4
+exit:
+        .word   exit_code
+exit_code:
+        lw      s2, 0(s1)
+        addi    s1, s1, 4
+        j       next
+
 # LIT ( -- x ) push the number that comes next in the thread.
         .balign 4
 literal:

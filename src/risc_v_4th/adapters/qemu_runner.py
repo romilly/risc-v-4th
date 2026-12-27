@@ -8,7 +8,8 @@ from risc_v_4th.ports.forth_runner import ForthRunner
 
 KERNEL = Path(__file__).parent.parent / "kernel"
 # The files are joined in this order. QEMU begins at the start of the first.
-KERNEL_FILES = ["start.s", "primitives.s", "threads.s", "console_qemu.s"]
+KERNEL_FILES = ["start.s", "primitives.s", "console_qemu.s"]
+THREADS = (KERNEL / "threads.s").read_text()
 
 # Compressed instructions are not used, so every instruction is 4 bytes.
 ASSEMBLE = ["riscv64-unknown-elf-as", "-march=rv32ima", "-mabi=ilp32"]
@@ -24,14 +25,20 @@ TIME_LIMIT = 10
 
 
 class QemuRunner(ForthRunner):
+    """A test can replace the kernel's threads with its own, to try out primitives."""
+
+    def __init__(self, threads: str = THREADS) -> None:
+        self.threads = threads
+
     def run(self, source: str) -> str:
         with TemporaryDirectory() as folder:
-            kernel = build_kernel(Path(folder))
+            kernel = build_kernel(self.threads, Path(folder))
             return run_tool([*EMULATE, "-kernel", str(kernel)], source)
 
 
-def build_kernel(folder: Path) -> Path:
-    assembly = "\n".join((KERNEL / name).read_text() for name in KERNEL_FILES)
+def build_kernel(threads: str, folder: Path) -> Path:
+    files = [(KERNEL / name).read_text() for name in KERNEL_FILES]
+    assembly = "\n".join([*files, threads])
     code, kernel = folder / "kernel.o", folder / "kernel.elf"
     run_tool([*ASSEMBLE, "-", "-o", str(code)], assembly)
     run_tool([*LINK, str(code), "-o", str(kernel)])
