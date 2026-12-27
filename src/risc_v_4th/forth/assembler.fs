@@ -186,15 +186,19 @@ new-labels
 
 \ Making a header changes which word is the newest, but that must still be the one that
 \ is being written in machine code.
-: make-label ( address length -- )
+: make-label ( address length vocabulary -- )
   newest @ >r get-current >r
-  labels set-current switch-space
+  set-current switch-space
   make-header reveal 0 , 0 ,
   switch-space r> set-current r> newest ! ;
 
-: find-label ( "name" -- label )
-  parse-name 2dup labels search-wordlist 0=
-  if 2dup make-label labels search-wordlist drop else >r 2drop r> then ;
+\ Find a label, or make it if this is the first time that it is used.
+: label-in ( address length vocabulary -- label )
+  >r
+  2dup r@ search-wordlist 0=
+  if 2dup r@ make-label 2dup r@ search-wordlist drop then
+  r> drop >r 2drop r> ;
+: find-label ( "name" -- label ) parse-name labels label-in ;
 
 \ Add the next instruction or cell to the list of those that are waiting for a label.
 : wait-for ( label -- )
@@ -206,12 +210,14 @@ new-labels
   find-label dup @ ?dup if swap drop else wait-for here then ;
 
 \ Add a cell that holds the target address of a label.
-: address-of ( "name" -- )
-  find-label dup @ ?dup if swap drop >target , else wait-for 0 , then ;
+: label-cell ( label -- )
+  dup @ ?dup if swap drop >target , else wait-for 0 , then ;
+: address-of ( "name" -- ) find-label label-cell ;
 
 \ Finish something that was waiting for a label, which is now at HERE. A cell is still
-\ 0, and gets the target address. Anything else is an instruction, and gets the distance.
-\ Its lowest 7 bits say what kind it is: 111 is a jump, and 23 is the first of a pair.
+\ 0, and gets the target address. Anything else is an instruction, and gets the
+\ distance. Its lowest 7 bits say what kind it is: 111 is a jump, and 23 is the first
+\ of a pair.
 : add-bits ( bits address -- ) swap over @ or swap ! ;
 : connect-pair ( distance address -- )
   2dup cell+ swap lower-bits swap add-bits
@@ -224,11 +230,11 @@ new-labels
   if swap jump-distance else swap branch-distance then
   swap add-bits ;
 
-: label ( "name" -- )
-  find-label
+: place ( label -- )
   dup @ abort" this label has been used already"
   here over ! cell+ @
   begin dup while dup cell+ @ connect @ repeat drop ;
+: label ( "name" -- ) find-label place ;
 
 \ Report a label that was never placed. The headers of the labels are a list, and the
 \ layout of a header is in headers.s.

@@ -9,7 +9,7 @@ import struct
 from pathlib import Path
 
 import pytest
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, equal_to, has_items
 
 from risc_v_4th.adapters.kernel_builder import (
     KERNEL,
@@ -157,6 +157,59 @@ PIECES = find_pieces()
 PIECE_NAMES = [
     f"{label}-{'qemu' if board == QEMU else 'pico'}" for board, label, _ in PIECES
 ]
+
+
+def find_words(
+    labels: dict[str, int], memory: int, code: bytes
+) -> dict[str, tuple[int, int]]:
+    """Return where the header and the code field of each word are, by name."""
+    words: dict[str, tuple[int, int]] = {}
+    for header in find_headers(labels):
+        name = header - memory + 6
+        length = code[name - 1]
+        code_field = (header + 6 + length + 3) & -4
+        words[code[name : name + length].decode()] = header, code_field
+    return words
+
+
+# Words that are written in ordinary Forth, which the new kernel's compiler turns into
+# lists of addresses.
+DEFINITIONS = [
+    (board, name, part)
+    for path in sorted(SOURCE.glob("*.fs"))
+    if path.stem in MIXED_FILES
+    for part in path.read_text().split("\n\n")
+    for name in re.findall(r"^: (\S+)", part, flags=re.M)
+    for board in (QEMU, PICO)
+]
+DEFINITION_NAMES = [
+    f"{name}-{'qemu' if board == QEMU else 'pico'}" for board, name, _ in DEFINITIONS
+]
+
+
+def test_some_words_are_written_in_forth() -> None:
+    names = [name for _, name, _ in DEFINITIONS]
+    assert_that(names, has_items("CR", "SPACE"))
+
+
+@pytest.mark.parametrize(("board", "name", "part"), DEFINITIONS, ids=DEFINITION_NAMES)
+def test_definition_is_the_same_as_the_kernels(
+    board: Board, name: str, part: str, tmp_path: Path
+) -> None:
+    labels, memory, code = gnu_kernel(board, tmp_path)
+    words = find_words(labels, memory, code)
+    start, code_field = words[name]
+    end = min(
+        place
+        for place in [*find_headers(labels), *labels.values()]
+        if place > code_field
+    )
+    link = struct.unpack_from("<I", code, start - memory)[0]
+    used = {"LIT", "EXIT", *part.upper().split()} & set(words) - {name}
+    known = "\n".join(f"{words[word][1]} known-word {word}" for word in sorted(used))
+    enter = {"enter": labels["enter"]}
+    built = build_with_forth(f"{known}\n{part}", start, link, enter, board)
+    assert_that(built, equal_to(code[start - memory : end - memory]))
 
 
 @pytest.mark.parametrize(("board", "first", "part"), PIECES, ids=PIECE_NAMES)

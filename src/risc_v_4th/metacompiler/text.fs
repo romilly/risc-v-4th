@@ -1,5 +1,4 @@
-\ Reading and writing text. The words that are not primitives, CR and SPACE, are not
-\ here yet: the metacompiler will make them.
+\ Reading and writing text.
 
 \ TYPE ( address length -- ) write some characters.
 header TYPE
@@ -15,6 +14,13 @@ label type_next_character
   to send_character call,
   a1 a1 1 addi,
   to type_next_character j,
+
+\ CR ( -- ) start a new line. A terminal needs both characters: 13 goes back to the
+\ start of the line, and 10 moves down.
+: CR 13 emit 10 emit ;
+
+\ SPACE ( -- )
+: SPACE 32 emit ;
 
 \ ACCEPT ( address size -- length ) read a line, and show it as it is typed.
 \ Backspace rubs out the last character. If the line is too long for the space,
