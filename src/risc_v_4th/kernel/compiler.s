@@ -35,6 +35,31 @@ created_code:
         addi    s3, t0, 8               # skip the code field and the spare cell
         j       next
 
+# DOES> ( -- ) give the newest word, which CREATE has just made, an action. The
+# action is the rest of the definition that DOES> is in. So this puts the address
+# of the rest in the new word's spare cell, and then returns, as EXIT does.
+        header  "DOES>"
+does:
+        .word   does_code
+does_code:
+        lw      a0, newest_header
+        call    find_code_field
+        la      t1, run_action
+        sw      t1, 0(t0)
+        sw      s2, 4(t0)               # IP is the address of the rest
+        j       exit_code
+
+# run_action: what a word does after DOES> has changed it. Push the address of its
+# data, as created_code does, and then run its action as enter runs a thread.
+run_action:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        addi    s3, t0, 8
+        addi    s1, s1, -4              # remember where to carry on afterwards
+        sw      s2, 0(s1)
+        lw      s2, 4(t0)               # the spare cell
+        j       next
+
 # [ ( -- ) stop compiling, and run the words that follow. This is immediate, so
 # it works inside a definition.
         header  "[", IMMEDIATE

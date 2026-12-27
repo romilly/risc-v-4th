@@ -71,6 +71,7 @@ NAMES = {
     "here": "HERE",
     "comma": ",",
     "create": "CREATE",
+    "does": "DOES>",
     "colon": ":",
     "right_bracket": "]",
     "immediate": "IMMEDIATE",

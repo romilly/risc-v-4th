@@ -115,3 +115,26 @@ def test_do_counts_up_to_a_limit(line: str, answer: str) -> None:
 )
 def test_do_loops_can_be_nested_and_left(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+CONSTANT = ": const create , does> @ ; "
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (CONSTANT + "7 const x 8 const y x . y .", "7 8 ok"),
+        (CONSTANT + "7 const x : twice x x + ; twice .", "14 ok"),
+        # Words made by CREATE alone are not changed.
+        ("create z 5 , " + CONSTANT + "7 const x z @ .", "5 ok"),
+        # The action can call other words, and use what is on the stack.
+        (": array create does> swap 4 * + ; array a 10 , 11 , 12 , 2 a @ .",
+         "12 ok"),
+        (": now create , immediate does> @ . ; 3 now x : y x 4 ; y .", "3 4 ok"),
+        # From the standard's tests: the first use of a word changes its action.
+        (": weird: create does> 1 + does> 2 + ; weird: w here w swap - . w here - .",
+         "1 2 ok"),
+    ],
+)
+def test_does_gives_new_words_an_action(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))

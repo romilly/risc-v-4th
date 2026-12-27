@@ -24,10 +24,7 @@ leave_search_result:
         li      s3, 0
         j       next
 leave_word:
-        lbu     t0, HEADER_LENGTH(a0)   # the code field comes after the name
-        add     t0, t0, a0
-        addi    t0, t0, HEADER_NAME + 3 # round up to a multiple of 4
-        andi    t0, t0, -4
+        call    find_code_field
         sw      t0, 0(sp)
         lbu     t0, HEADER_FLAGS(a0)
         andi    t0, t0, IMMEDIATE
@@ -35,6 +32,15 @@ leave_word:
         bnez    t0, next
         li      s3, -1
         j       next
+
+# find_code_field: put the address of a word's code field in t0. Its header is at
+# a0. The code field comes after the name, at the next multiple of 4.
+find_code_field:
+        lbu     t0, HEADER_LENGTH(a0)
+        add     t0, t0, a0
+        addi    t0, t0, HEADER_NAME + 3
+        andi    t0, t0, -4
+        ret
 
 # FIND-IN-ORDER ( address length -- 0 | word 1 | word -1 ) look for a name in
 # each vocabulary of the search order. The first word found is the result.
