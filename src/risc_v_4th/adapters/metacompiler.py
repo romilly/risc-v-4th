@@ -49,10 +49,10 @@ def metacompile(
 def find_mistakes(source: str, screen: str) -> list[str]:
     """Return the lines where Forth says something other than ok.
 
-    After a mistake, Forth ignores the rest of the line and carries on with the next. So
-    it would still build a kernel, but with something missing. In the middle of a
-    definition, Forth shows only the line that was typed. At the end of a long one, there
-    is no space before ok.
+    After a mistake, Forth ignores the rest of the line and carries on with the next.
+    So it would still build a kernel, but with something missing. In the middle of a
+    definition, Forth shows only the line that was typed. At the end of a long one,
+    there is no space before ok.
     """
     typed = {line.rstrip() for line in source.splitlines()}
     shown = screen.partition("\nshow-image")[0].splitlines()

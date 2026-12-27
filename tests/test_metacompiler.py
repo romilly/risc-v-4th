@@ -69,6 +69,6 @@ class ForthWithAMistake(ForthRunner):
 
 
 def test_mistake_in_the_source_stops_the_build() -> None:
-    # Forth leaves out the rest of the line and carries on, so the kernel would be wrong.
+    # Forth leaves out the rest of the line and carries on, so the kernel is wrong.
     with pytest.raises(RuntimeError, match="this is too far away"):
         metacompile(PICO, ForthWithAMistake())
