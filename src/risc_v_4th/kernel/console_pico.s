@@ -1,4 +1,4 @@
-# The console for a Pico Plus 2 W, which is a UART. See uart_pico.s.
+# The console for a Pico 2 or a Pico Plus 2 W, which is a UART. See uart_pico.s.
 
         .equ    CANNOT_SEND, 0x20       # flag: the queue to send is full
         .equ    NOTHING_RECEIVED, 0x10  # flag: no character is waiting

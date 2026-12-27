@@ -1,4 +1,5 @@
-# Connects UART1 to the Qw/ST socket: GP4 sends, and GP5 receives.
+# Connects UART1 to two pins: GP4 sends, and GP5 receives. On a Pico 2 these are pins 6
+# and 7, and on a Pico Plus 2 W they are also in the Qw/ST socket.
 
         .equ    PERIPHERAL_CLOCK_CONTROL, 0x48  # in CLOCKS
         .equ    CLOCK_ENABLE, 0x800             # bit 11

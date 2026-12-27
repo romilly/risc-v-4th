@@ -37,7 +37,7 @@ These have not been discussed for this project. Please correct any that are wron
 | 4 | How `DOES>` works, and new code words | **decided: one spare cell in each `CREATE`d word** | 4 |
 | 5 | Dictionary layout, vocabularies and case | **decided: vocabularies; full names; ignore case** | 2 |
 | 6 | Errors | **decided: report and return to the prompt; few checks** | 2 |
-| 7 | Board and memory | **decided: Pico Plus 2 W, using only SRAM, loaded as a UF2 file** | 3 |
+| 7 | Board and memory | **decided: Pico 2, using only SRAM, loaded as a UF2 file** | 3 |
 | 8 | Console on the board | **decided: a UART, through an FTDI cable** | 3 |
 | 9 | Syntax of the Forth assembler | **decided: Forth style, with the instruction last** | 6 |
 
@@ -119,7 +119,7 @@ A word that is being defined is not linked into its vocabulary until `;`. The st
 
 ### 7. Board and memory
 
-**Decided:** use the Pico Plus 2 W, but only its 520 KB of SRAM. A plain Pico 2 should then also be able to run the kernel, and we can leave out COIL's PSRAM code. A Pico W cannot, because its RP2040 chip has only Arm cores.
+**Decided:** use only the 520 KB of SRAM, so that one kernel runs on both a Pico 2 and a Pico Plus 2 W, and we can leave out COIL's PSRAM code. Work began on a Pico Plus 2 W. On 27 December 2026 it moved to a Pico 2, because its header pins hold the wires more firmly. The kernel did not have to change. A Pico W cannot, because its RP2040 chip has only Arm cores.
 
 The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and copy the file.
 
@@ -130,18 +130,18 @@ The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and co
 
 **Decided:** a UART, joined to the PC by a 3.3 V FTDI cable. Any terminal program can then be used, and no debug probe is needed. It first worked on 27 December 2026, at 115200 bits per second.
 
-The board has no header pins, but its Qw/ST socket carries GP4 and GP5, which can act as UART1. A Qw/ST cable with loose ends avoids soldering:
+UART1 is on GP4 and GP5. On the Pico 2 these are header pins, next to a ground. The Pico Plus 2 W has no header pins, but its Qw/ST socket carries the same signals, so a Qw/ST cable with loose ends avoids soldering:
 
-| FTDI cable | Board | Usual Qw/ST colour |
-|---|---|---|
-| black, GND | GND | black |
-| yellow, RXD | GP4, UART1 TX | blue |
-| orange, TXD | GP5, UART1 RX | yellow |
-| **red: do not connect** | | red |
+| FTDI cable | Signal | Pico 2 | Usual Qw/ST colour |
+|---|---|---|---|
+| black, GND | GND | pin 8 | black |
+| yellow, RXD | GP4, UART1 TX | pin 6 | blue |
+| orange, TXD | GP5, UART1 RX | pin 7 | yellow |
+| **red: do not connect** | | | red |
 
-Both cables that we used have sockets, so jump wires join them. The 3-pin debug cable is not suitable: it carries the signals for the debugger.
+The 3-pin debug cable is not suitable: it carries the signals for the debugger.
 
-On FTDI's 3.3 V cable, only the signals are 3.3 V. The red wire is 5 V. If the header pins are used instead, UART0 is on GP0 and GP1.
+On FTDI's 3.3 V cable, only the signals are 3.3 V. The red wire is 5 V.
 
 COIL's debugger is still useful for tracing crashes.
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**risc-v-4th** is a bootstrapped Forth for RISC-V. It runs on a Pimoroni Pico Plus 2 W and under QEMU. In the end it should rebuild itself, including its own machine code.
+**risc-v-4th** is a bootstrapped Forth for RISC-V. It runs on a Raspberry Pi Pico 2, which is the board in use, a Pimoroni Pico Plus 2 W, and under QEMU. In the end it should rebuild itself, including its own machine code.
 
 Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the decisions, the open questions and the milestones. Keep it up to date when a decision is made or a milestone is finished.
 

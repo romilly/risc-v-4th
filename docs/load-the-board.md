@@ -2,10 +2,10 @@
 
 You need:
 
-- a Pimoroni Pico Plus 2 W
+- a Raspberry Pi Pico 2 with header pins. A [Pico Plus 2 W](#using-a-pico-plus-2-w) also works.
+- a USB cable for it that carries data. Some cables only carry power.
 - a **3.3 V** FTDI serial cable, such as the TTL-232R-3V3
-- a Qw/ST cable with **4 wires** and loose ends. It is also sold as Qwiic or STEMMA QT. A 3-wire debug cable will not do.
-- jump wires, if both cables have sockets
+- three jump wires, to join the serial cable to the pins
 - a terminal program, such as `tio`
 - a Linux PC with Python 3.12 or later, to make the file. Only Linux has been tried.
 
@@ -28,18 +28,16 @@ The last command checks the kernel, and writes it to `tests/output/forth.uf2`.
 
 ## 2. Connect the cables
 
-Unplug both USB cables first. Check the colours of your cables, because they can vary.
+Unplug both USB cables first. Hold the board with its USB socket at the top. Pin 1 is at the top left, and the numbers go down that side.
 
-| Qw/ST cable | FTDI cable |
+| Pico 2 | FTDI cable |
 |---|---|
-| black (GND) | black (GND) |
-| blue (GP4, the board sends) | yellow (RXD) |
-| yellow (GP5, the board receives) | orange (TXD) |
-| red (3.3 V): **do not connect** | red, brown and green: **do not connect** |
+| pin 6 (GP4, the board sends) | yellow (RXD) |
+| pin 7 (GP5, the board receives) | orange (TXD) |
+| pin 8 (GND) | black (GND) |
+| | red, brown and green: **do not connect** |
 
-The two yellow wires do not go together. The FTDI cable's red wire carries 5 V, which could damage the board.
-
-Push the Qw/ST plug into the 4-pin socket on the board.
+The FTDI cable's red wire carries 5 V, which could damage the board. Do not push the cable's own plug onto the pins, because its wires are in a different order.
 
 ## 3. Load Forth
 
@@ -52,10 +50,24 @@ Your flash is not changed. Forth is only in the board's working memory, so load 
 
 ## If nothing happens
 
-- Check that no wire has come loose, and that blue and yellow are the right way round at the FTDI cable.
+- If no disk appears, make sure that you are holding BOOTSEL as the USB cable goes in. Then try another cable, or plug it straight into the PC instead of a hub.
+- Check that no wire has come loose, and that yellow and orange are the right way round.
 - If the PC says that you are not authorized to mount the disk, you may be using its desktop through VNC. Mount the disk in a terminal, with `sudo mount`, or use the PC's own screen.
 - Test the FTDI cable on its own. Join its orange and yellow wires, and type in the terminal. The characters should appear.
 - If `tio` cannot open the port, you may need to join the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and in again.
+
+## Using a Pico Plus 2 W
+
+Pimoroni's Pico Plus 2 W runs the same file. It comes without header pins, but you can use its 4-pin Qw/ST socket. You need a Qw/ST cable with **4 wires** and loose ends, which is also sold as Qwiic or STEMMA QT. A 3-wire debug cable will not do. Check the colours of your cable, because they can vary.
+
+| Qw/ST cable | FTDI cable |
+|---|---|
+| black (GND) | black (GND) |
+| blue (GP4, the board sends) | yellow (RXD) |
+| yellow (GP5, the board receives) | orange (TXD) |
+| red (3.3 V): **do not connect** | red, brown and green: **do not connect** |
+
+The two yellow wires do not go together.
 
 Next, try the [Two Minute Tutorial](two-minute-tutorial.md).
 

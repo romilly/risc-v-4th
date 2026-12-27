@@ -1,4 +1,4 @@
-"""Makes a file that loads the Forth kernel onto a Pico Plus 2 W."""
+"""Makes a file that loads the Forth kernel onto a Pico 2 or a Pico Plus 2 W."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
