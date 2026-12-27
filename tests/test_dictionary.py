@@ -65,6 +65,8 @@ NAMES = {
     "here": "HERE",
     "comma": ",",
     "create": "CREATE",
+    "colon": ":",
+    "state": "STATE",
     "interpret": "INTERPRET",
     "quit": "QUIT",
     "abort": "ABORT",
@@ -126,6 +128,11 @@ def test_only_letters_have_case() -> None:
 
 def test_immediate_word_is_marked() -> None:
     found = search("NOW", "test_words", "swap 'now equals swap")
+    assert_that(found, equal_to([-1, 1]))
+
+
+def test_semicolon_is_immediate() -> None:
+    found = search(";", "forth_words", "swap 'semicolon equals swap")
     assert_that(found, equal_to([-1, 1]))
 
 

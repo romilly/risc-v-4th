@@ -68,8 +68,17 @@ depth_code:
         mv      s3, t1
         j       next
 
-# INTERPRET ( -- ) run each word in the rest of the line. If a name is not in
-# the dictionary, it should be a number.
+# STATE ( -- address ) the cell that says whether Forth is compiling. It is true
+# (-1) inside a definition, and false (0) at other times.
+        header  "STATE"
+state:
+        .word   variable_code
+state_contents:
+        .word   0
+
+# INTERPRET ( -- ) deal with each word in the rest of the line. Run it, or add it
+# to the definition if Forth is compiling. Immediate words are always run. If a
+# name is not in the dictionary, it should be a number.
         header  "INTERPRET"
 interpret:
         .word   enter
@@ -77,14 +86,23 @@ interpret_next_name:
         .word   parse_name
         .word   dup, zero_branch, end_of_line
         .word   over, over, find_in_order
-        .word   zero_branch, name_not_found
-        .word   to_r, drop, drop, r_from, execute
+        .word   dup, zero_branch, name_not_found
+        .word   to_r, to_r, drop, drop, r_from, r_from  # ( word 1|-1 )
+        # The number is -1, which has every bit set, unless the word is
+        # immediate. So this is true only for a word that must be compiled.
+        .word   zero_less_than, state, fetch, bit_and
+        .word   zero_branch, run_word
+        .word   comma, branch, interpret_next_name
+run_word:
+        .word   execute
         .word   depth, zero_less_than, zero_branch, interpret_next_name
         .word   literal, underflow_message, literal, UNDERFLOW_LENGTH, type
         .word   carriage_return, abort
-name_not_found:                                 # ( address length )
-        .word   number
+name_not_found:                                 # ( address length 0 )
+        .word   drop, number
         .word   zero_branch, name_is_unknown
+        .word   state, fetch, zero_branch, interpret_next_name
+        .word   literal, literal, comma, comma  # compile LIT, then the number
         .word   branch, interpret_next_name
 name_is_unknown:
         .word   type, literal, unknown_message, literal, UNKNOWN_LENGTH, type
@@ -92,12 +110,15 @@ name_is_unknown:
 end_of_line:
         .word   drop, drop, exit
 
-# QUIT ( -- ) forget what was running, and interpret lines for ever.
+# QUIT ( -- ) forget what was running, and interpret lines for ever. If a
+# definition was not finished, it is abandoned.
         header  "QUIT"
 quit:
         .word   quit_code
 quit_code:
         la      s1, return_stack_top
+        la      t0, state_contents
+        sw      zero, 0(t0)
         la      s2, read_lines
         j       next
         .balign 4
@@ -106,8 +127,10 @@ read_lines:
         .word   literal, source_length, store
         .word   literal, 0, to_in, store
         .word   space, interpret
-        .word   literal, ok_message, literal, OK_LENGTH, type, carriage_return
-        .word   branch, read_lines
+        .word   state, fetch, zero_equals, zero_branch, line_is_done
+        .word   literal, ok_message, literal, OK_LENGTH, type
+line_is_done:
+        .word   carriage_return, branch, read_lines
 
 # ABORT ( -- ) empty the data stack as well, then act as QUIT.
         header  "ABORT"

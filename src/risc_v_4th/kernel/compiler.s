@@ -35,6 +35,27 @@ created_code:
         addi    s3, t0, 8               # skip the code field and the spare cell
         j       next
 
+# : ( -- ) take a name from the line, and start to define it. The words that
+# follow are added to its thread, instead of being run. It cannot be found until
+# the definition is complete, so it can use an older word with the same name.
+        header  ":"
+colon:
+        .word   enter
+        .word   parse_name, make_header
+        .word   literal, enter, comma           # its code field
+        .word   literal, -1, state, store
+        .word   exit
+
+# ; ( -- ) finish a definition. This is immediate, so it runs while the rest of
+# the definition is being compiled.
+        header  ";", IMMEDIATE
+semicolon:
+        .word   enter
+        .word   literal, exit, comma
+        .word   reveal
+        .word   literal, 0, state, store
+        .word   exit
+
 # make_header ( address length -- ) add a header with this name to the
 # dictionary. See headers.s for its layout. The word cannot be found until
 # reveal has run.

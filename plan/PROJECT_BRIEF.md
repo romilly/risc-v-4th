@@ -109,6 +109,8 @@ Vocabularies keep apart words with the same name but different meanings. The met
 
 **Decided:** use the optional Search-Order set from Forth 2012, such as `WORDLIST`, `SET-ORDER`, `DEFINITIONS`, `ALSO`, `ONLY` and `PREVIOUS`. The standard asks for a search order of at least eight. It does not include the traditional `VOCABULARY`, so define that from the others: `VOCABULARY ASSEMBLER` makes a word that puts its vocabulary first in the search order.
 
+A word that is being defined is not linked into its vocabulary until `;`. The standard says that it must not be found before then, and a definition that is abandoned after a mistake then needs no tidying up, except that its memory is not reused.
+
 ### 6. Errors
 
 **Decided:** an unknown word prints its name and `?`, empties the stacks and returns to the prompt. Check for stack underflow after each word that is typed, but not inside definitions. That is normal for Forth, and keeps the primitives short. A wrong address can still crash the system, so the tests need a time limit.
@@ -229,7 +231,7 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 1. **Walking skeleton (done):** a hand-made thread prints one character under QEMU, through the test port. This proves `NEXT`, the literals and the console.
 2. **Text interpreter under QEMU (done):** type numbers and the words of the kernel, and see the results.
 3. **On the board (done):** the same, at a terminal connected to the Pico Plus 2 W.
-4. **Compiler:** `:`, `;`, `IF`, loops and `DOES>`. The rest of the system is loaded from Forth source, under QEMU and on the board.
+4. **Compiler (started):** `:`, `;`, `IF`, loops and `DOES>`. `HERE`, `,`, `CREATE`, `:` and `;` work under QEMU. The rest of the system is loaded from Forth source, under QEMU and on the board.
 5. **Standard:** pass the core tests of the Forth 2012 suite.
 6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
 7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.

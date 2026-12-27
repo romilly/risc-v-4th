@@ -30,6 +30,13 @@ ff 1 + . 100 ok
 a base ! ok
 ```
 
+You can add words of your own. `:` starts a definition and `;` ends it:
+
+```text
+: square dup * ; ok
+7 square . 49 ok
+```
+
 If Forth does not know a word, it says so and empties the stack:
 
 ```text

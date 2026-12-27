@@ -31,9 +31,10 @@ def test_comma_adds_a_cell_to_the_dictionary(typed: str, screen: str) -> None:
         ("create x here x - .\n", "create x here x - . 0 ok\n"),
         ("create x 7 , 8 ,\nx @ . x 4 + @ .\n",
          "create x 7 , 8 , ok\nx @ . x 4 + @ . 7 8 ok\n"),
-        # The space for a name is a multiple of 4, whatever its length.
-        ("create abc 5 , create abcd 6 ,\nabc @ . abcd @ .\n",
-         "create abc 5 , create abcd 6 , ok\nabc @ . abcd @ . 5 6 ok\n"),
+        # Data is aligned, whatever the length of the name. The Pico needs this,
+        # but QEMU does not.
+        ("create abc create abcd\nabc 3 and . abcd 3 and .\n",
+         "create abc create abcd ok\nabc 3 and . abcd 3 and . 0 0 ok\n"),
         # The kernel's words can still be found, and can be redefined.
         ("create dup 9 , 3 dup @ + .\n", "create dup 9 , 3 dup @ + . 12 ok\n"),
         # The name is kept, although the line that it was in is not.
@@ -42,4 +43,37 @@ def test_comma_adds_a_cell_to_the_dictionary(typed: str, screen: str) -> None:
     ],
 )
 def test_create_makes_a_word_for_some_data(typed: str, screen: str) -> None:
+    assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+@pytest.mark.parametrize(
+    ("typed", "screen"),
+    [
+        (": square dup * ; 5 square .\n", ": square dup * ; 5 square . 25 ok\n"),
+        (": ten 10 ; ten ten + .\n", ": ten 10 ; ten ten + . 20 ok\n"),
+        (": sq dup * ; : fourth sq sq ; 3 fourth .\n",
+         ": sq dup * ; : fourth sq sq ; 3 fourth . 81 ok\n"),
+        # A definition can use an older word with the same name.
+        (": gdx 123 ; : gdx gdx 234 ; gdx . .\n",
+         ": gdx 123 ; : gdx gdx 234 ; gdx . . 234 123 ok\n"),
+        # Forth does not say ok until the definition is finished.
+        (": square\ndup *\n; 5 square .\n",
+         ": square \ndup * \n; 5 square . 25 ok\n"),
+    ],
+)
+def test_colon_defines_a_word(typed: str, screen: str) -> None:
+    assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+@pytest.mark.parametrize(
+    ("typed", "screen"),
+    [
+        # Forth goes back to running what is typed.
+        (": bad frob\n1 2 + .\n", ": bad frob frob ?\n1 2 + . 3 ok\n"),
+        # The unfinished word cannot be found, but the older words can.
+        (": bad 1 frob\nbad\n", ": bad 1 frob frob ?\nbad bad ?\n"),
+        (": dup frob\n4 dup + .\n", ": dup frob frob ?\n4 dup + . 8 ok\n"),
+    ],
+)
+def test_mistake_abandons_the_definition(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))

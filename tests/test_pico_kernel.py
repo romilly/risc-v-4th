@@ -27,7 +27,19 @@ def test_start_up_code_is_first(tmp_path: Path) -> None:
     assert_that(labels["start_board"], equal_to(SRAM))
 
 
-@pytest.mark.parametrize("label", ["forth_words", "first_thread", "base_contents"])
+@pytest.mark.parametrize(
+    "label",
+    [
+        "forth_words",
+        "first_thread",
+        "base_contents",
+        "state_contents",
+        "here_contents",
+        "make_header",
+        "reveal",
+        "dictionary_space",
+    ],
+)
 def test_cells_are_aligned(label: str, tmp_path: Path) -> None:
     labels = find_labels(build_kernel(PICO, tmp_path))
     assert_that(labels[label] % 4, equal_to(0))
