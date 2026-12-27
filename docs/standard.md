@@ -28,7 +28,7 @@ The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to ea
 | Data stack | 1024 cells |
 | Return stack | 1024 cells. Each `DO` loop uses 3, and each call uses 1 |
 | Free memory for new words | about 479,000 bytes on the board, and 8,340,000 under QEMU |
-| Kernel, stacks and built-in words | about 53,000 bytes on the board |
+| Kernel, stacks and built-in words | about 54,000 bytes on the board |
 | Typed line | 256 characters. The rest is ignored |
 | Name of a word | 255 characters |
 | Counted string | 255 characters |

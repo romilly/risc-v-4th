@@ -66,7 +66,8 @@ variable last-header 0 last-header !
 \ Forth's own compiler does, but they are the addresses of words in the new kernel. It
 \ also works before those words have been made.
 \
-\ Some words must be run instead, such as ; at the end. They are in this vocabulary.
+\ Some words must be run instead, such as IF, and ; at the end. They are in this
+\ vocabulary.
 vocabulary image-compiler
 
 : compile-word ( address length -- ) image-word label-cell ;
@@ -76,14 +77,41 @@ vocabulary image-compiler
   if >r 2drop r> execute exit then
   number? if compile-number else compile-word then ;
 
+\ Compile names until ; says that the definition is complete. It can have many lines.
+variable compiling
+: compile-body ( -- )
+  s" enter" labels label-in label-cell
+  true compiling !
+  begin compiling @ while
+    parse-name dup
+    if compile-name
+    else 2drop cr refill 0= abort" this definition has no end" then
+  repeat ;
+
+\ These work like the words with the same names in core.fs, but the addresses that they
+\ compile are target addresses. Each word replaces the usual one from there on, so the
+\ ones that others need, such as IF and ;, come last.
 also image-compiler definitions
-: ; s" EXIT" compile-word ; immediate
+: [char] char compile-number ;
+: begin here ;
+: until s" 0BRANCH" compile-word >target , ;
+: repeat
+  s" BRANCH" compile-word >target ,         \ go back to BEGIN
+  here >target swap ! ;                     \ WHILE comes here at the end
+: while s" 0BRANCH" compile-word here 0 , swap ;
+: then here >target swap ! ;
+: else s" BRANCH" compile-word here 0 , swap here >target swap ! ;
+: if s" 0BRANCH" compile-word here 0 , ;
+: \ postpone \ ; immediate
+: ( postpone ( ; immediate
+: ; s" EXIT" compile-word false compiling ! ;
 previous definitions
+
+\ Define a word that has no header, because only the kernel uses it.
+: :internal ( "name" -- ) parse-name image-word place compile-body ;
 
 \ Define a word in the new kernel. This must come last in this file, because it takes
 \ the place of the usual : from here on.
-: : ( "name" -- )
-  header s" enter" labels label-in label-cell
-  begin parse-name dup while compile-name repeat 2drop ;
+: : ( "name" -- ) header compile-body ;
 
 previous definitions

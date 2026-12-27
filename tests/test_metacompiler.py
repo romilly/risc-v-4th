@@ -9,7 +9,7 @@ import struct
 from pathlib import Path
 
 import pytest
-from hamcrest import assert_that, equal_to, has_items
+from hamcrest import assert_that, ends_with, equal_to, has_items
 
 from risc_v_4th.adapters.kernel_builder import (
     KERNEL,
@@ -89,7 +89,8 @@ def build_with_forth(
     )
     typed = f"{SHOW}{image_words}\n{before}\n{part}\nshow\n"
     screen = QemuRunner().run(typed).splitlines()
-    mistakes = [line for line in screen if line.endswith(("?", "away", "already"))]
+    messages = (" ?", "underflow", "away", "already", "end")
+    mistakes = [line for line in screen if line.endswith(messages)]
     assert_that(mistakes, equal_to([]))
     cells = [int(cell) for cell in screen[-1].split()[1:-1]]
     return struct.pack(f"<{len(cells)}I", *cells)
@@ -179,7 +180,7 @@ DEFINITIONS = [
     for path in sorted(SOURCE.glob("*.fs"))
     if path.stem in MIXED_FILES
     for part in path.read_text().split("\n\n")
-    for name in re.findall(r"^: (\S+)", part, flags=re.M)
+    for name in re.findall(r"^:(?:internal)? (\S+)", part, flags=re.M)
     for board in (QEMU, PICO)
 ]
 DEFINITION_NAMES = [
@@ -189,7 +190,21 @@ DEFINITION_NAMES = [
 
 def test_some_words_are_written_in_forth() -> None:
     names = [name for _, name, _ in DEFINITIONS]
-    assert_that(names, has_items("CR", "SPACE"))
+    assert_that(names, has_items("CR", "SPACE", "NUMBER?", "print-digits", "U.", "."))
+
+
+def find_ends(labels: dict[str, int]) -> list[int]:
+    """Return every place where a word can end, because something else begins there.
+
+    In the kernel's files, blank lines separate the words. So a label that is not the
+    first after a blank line is inside a word.
+    """
+    parts = [
+        part for path in KERNEL.glob("*.s") for part in path.read_text().split("\n\n")
+    ]
+    first = [re.search(r"^(\w+):", part, flags=re.M) for part in parts]
+    starts = [labels[label[1]] for label in first if label and label[1] in labels]
+    return [*find_headers(labels), *starts]
 
 
 @pytest.mark.parametrize(("board", "name", "part"), DEFINITIONS, ids=DEFINITION_NAMES)
@@ -198,15 +213,20 @@ def test_definition_is_the_same_as_the_kernels(
 ) -> None:
     labels, memory, code = gnu_kernel(board, tmp_path)
     words = find_words(labels, memory, code)
-    start, code_field = words[name]
-    end = min(
-        place
-        for place in [*find_headers(labels), *labels.values()]
-        if place > code_field
-    )
+    # An internal word has no header. Its name is like its label in the kernel.
+    internal = labels.get(name.replace("-", "_"), 0)
+    start, code_field = words.get(name, (internal, internal))
+    end = min(place for place in find_ends(labels) if place > code_field)
     link = struct.unpack_from("<I", code, start - memory)[0]
-    used = {"LIT", "EXIT", *part.upper().split()} & set(words) - {name}
-    known = "\n".join(f"{words[word][1]} known-word {word}" for word in sorted(used))
+    places = {word: code_field for word, (_, code_field) in words.items()}
+    for word in set(part.split()) - set(places):
+        if label := labels.get(word.replace("-", "_")):
+            places[word] = label
+    compiled = {"LIT", "EXIT", "BRANCH", "0BRANCH"}
+    used = (compiled | set(part.split()) | set(part.upper().split())) - {name}
+    known = "\n".join(
+        f"{places[word]} known-word {word}" for word in sorted(used & set(places))
+    )
     enter = {"enter": labels["enter"]}
     built = build_with_forth(f"{known}\n{part}", start, link, enter, board)
     assert_that(built, equal_to(code[start - memory : end - memory]))
@@ -258,3 +278,36 @@ def test_no_machine_code_is_missing(name: str) -> None:
     placed |= {f"{label}_code" for label in placed}
     missing = machine_code_labels((KERNEL / f"{name}.s").read_text()) - placed
     assert_that(sorted(missing), equal_to([]))
+
+
+def test_new_kernels_loops_go_to_the_right_places(tmp_path: Path) -> None:
+    labels, memory, code = gnu_kernel(QEMU, tmp_path)
+    words = find_words(labels, memory, code)
+    exit_word, branch, zero_branch, dup = (
+        words[name][1] for name in ("EXIT", "BRANCH", "0BRANCH", "DUP")
+    )
+    known = f"""{branch} known-word BRANCH
+{zero_branch} known-word 0BRANCH
+{exit_word} known-word EXIT
+{dup} known-word DUP
+"""
+    loops = ":internal loops begin dup until\nbegin dup while dup repeat ;\n"
+    built = build_with_forth(known + loops, 4096, 0, {"enter": labels["enter"]}, QEMU)
+    assert_that(
+        struct.unpack(f"<{len(built) // 4}I", built),
+        equal_to(
+            (
+                labels["enter"],
+                *(dup, zero_branch, 4100),
+                *(dup, zero_branch, 4136, dup, branch, 4112),
+                exit_word,
+            )
+        ),
+    )
+
+
+def test_definition_without_an_end_is_reported() -> None:
+    # EVALUATE's text has no next line, where the end could be.
+    typed = ': try s" : BROKEN dup" evaluate ;\n' + (SOURCE / "image.fs").read_text()
+    screen = QemuRunner().run(f"{typed}\nalso assembler\n4096 image\ntry\n")
+    assert_that(screen, ends_with("this definition has no end\n"))

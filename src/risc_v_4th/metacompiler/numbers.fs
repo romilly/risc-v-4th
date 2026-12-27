@@ -1,5 +1,5 @@
-\ Converting numbers to text, and text to numbers. The words that are not primitives,
-\ BASE, NUMBER?, U. and . are not here yet: the metacompiler will make them.
+\ Converting numbers to text, and text to numbers. BASE is not here yet, because it is a
+\ variable.
 
 \ >NUMBER ( low high address length -- low high address length )
 \ Convert digits, adding them to the end of an unsigned 64-bit number. Stop at
@@ -40,3 +40,41 @@ label number_is_converted
   a3 8 psp sw,
   a5 4 psp sw,
   to next j,
+
+\ NUMBER? ( address length -- n -1 | address length 0 ) convert text to a number.
+\ If it is not a number, leave the text and a false flag.
+: NUMBER?
+  over c@ [char] - = >r     \ is there a minus sign?
+  over over                 \ keep the text, in case it is not a number
+  \ A true flag is -1, so this moves past a minus sign if there is one.
+  r@ + swap r@ - swap
+  dup if
+    >r >r 0 0 r> r> >number
+    0= if                   ( address length low high end )
+      drop drop
+      \ Negate the number if the flag is -1: change every bit and add 1.
+      r@ xor r> -
+      >r drop drop r> -1 exit
+    then
+    drop drop drop
+  else
+    drop drop
+  then                      ( address length )
+  r> drop 0 ;
+
+\ Print the digits of an unsigned number. All but the last digit are printed first, by
+\ running this word again.
+:internal print-digits
+  0 base @ um/mod           ( digit rest )
+  dup if print-digits else drop then
+  \ Skip the 7 characters between 9 and A if the digit is more than 9.
+  9 over < 7 and +
+  [char] 0 + emit ;
+
+\ U. ( u -- ) print an unsigned number and a space.
+: U. print-digits space ;
+
+\ . ( n -- ) print a signed number and a space.
+: .
+  dup 0< if [char] - emit 0 swap - then
+  u. ;

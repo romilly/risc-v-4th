@@ -59,20 +59,20 @@ number:
         .word   r_fetch, plus, swap, r_fetch, minus, swap
         .word   dup, zero_branch, no_digits
         .word   to_r, to_r, literal, 0, literal, 0, r_from, r_from
-        .word   to_number
-        .word   zero_branch, every_character_used
+        .word   to_number                       # ( address length low high end left )
+        .word   zero_equals, zero_branch, characters_are_left
+        .word   drop, drop
+        # Negate the number if the flag is -1: change every bit and add 1.
+        .word   r_fetch, bit_xor, r_from, minus
+        .word   to_r, drop, drop, r_from
+        .word   literal, -1, exit
+characters_are_left:                            # ( address length low high end )
         .word   drop, drop, drop
         .word   branch, not_a_number
 no_digits:
         .word   drop, drop
 not_a_number:                                   # ( address length )
         .word   r_from, drop, literal, 0, exit
-every_character_used:                           # ( address length low high end )
-        .word   drop, drop
-        # Negate the number if the flag is -1: change every bit and add 1.
-        .word   r_fetch, bit_xor, r_from, minus
-        .word   to_r, drop, drop, r_from
-        .word   literal, -1, exit
 
 # Print the digits of an unsigned number. All but the last digit are printed
 # first, by running this word again.
