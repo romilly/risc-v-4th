@@ -1,6 +1,6 @@
 # Blink the LED
 
-You need Forth [running on a Pico 2](load-the-board.md), with a terminal connected to it. The LED is on the top of the board, beside the USB socket. It is small, so look closely.
+You need Forth [running on a Pico 2](load-the-board.md), with a terminal connected to it. The LED is on the top of the board. With the USB socket at the top, it is just below the socket's left corner, above the BOOTSEL button. It is tiny, and has `LED` printed beside it.
 
 This will not work on a Pico Plus 2 W, because its LED is not connected to one of the processor's own pins.
 
@@ -13,7 +13,7 @@ The processor controls the LED with a pin called GP25. Give that number a name, 
 led pin-output ok
 ```
 
-Now turn the LED on, and then off:
+Now turn the LED on. Find it before you turn it off again:
 
 ```text
 led pin-high ok
@@ -35,10 +35,10 @@ This one takes a number from the stack, and blinks that many times:
 
 ```text
 : blinks 0 do blink loop ; ok
-5 blinks ok
+20 blinks ok
 ```
 
-Forth does not say `ok` until the blinking has finished. Nothing you type can stop it early, so do not ask for thousands.
+That takes 8 seconds. Forth does not say `ok` until the blinking has finished. Nothing you type can stop it early, so do not ask for thousands.
 
 Try making the LED blink faster, or give it a pattern of long and short blinks.
 

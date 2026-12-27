@@ -32,11 +32,12 @@ def use_memory(text: str) -> str:
 
 @cache
 def pretend_pico() -> QemuImageRunner:
-    """Return the Pico's Forth, with QEMU's timer and pretend pins."""
+    """Return the Pico's Forth, with pretend pins, and QEMU's timer made to run fast."""
     pico_timer = (FORTH_SOURCE / "timer_pico.fs").read_text()
     qemu_timer = (FORTH_SOURCE / "timer_qemu.fs").read_text()
+    fast_timer = qemu_timer.replace("10000 constant", "100 constant")
     before, after = core_text(PICO).split(pico_timer)
-    pins = use_memory(pico_timer) + qemu_timer + use_memory(after)
+    pins = use_memory(pico_timer) + fast_timer + use_memory(after)
     return QemuImageRunner(metacompile(QEMU, QemuRunner(), before + pins))
 
 
@@ -76,7 +77,7 @@ led pin-low
 : blink led pin-high 200 ms led pin-low 200 ms ;
 blink
 : blinks 0 do blink loop ;
-5 blinks
+20 blinks
 """
 
 
