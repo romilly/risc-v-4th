@@ -10,6 +10,10 @@
 
 - [Load Forth onto the board](load-the-board.md)
 
+## Reference
+
+- [How this Forth follows the standard](standard.md): sizes, choices, and what happens after a mistake
+
 ## Explanation
 
 - [Project brief](https://github.com/romilly/risc-v-4th/blob/main/plan/PROJECT_BRIEF.md): the design, the decisions behind it, and what comes next

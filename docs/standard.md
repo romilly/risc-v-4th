@@ -1,0 +1,104 @@
+# How this Forth follows the standard
+
+This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `TRUE` and `\` from the Core Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico Plus 2 W and under QEMU.
+
+The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to each system, and [asks for them to be listed](https://forth-standard.org/standard/doc). This page lists ours.
+
+## Numbers and memory
+
+| | |
+|---|---|
+| Cell | 4 bytes, 32 bits |
+| Character | 1 byte |
+| Address unit | 1 byte, 8 bits |
+| Address of a cell | must be a multiple of 4 |
+| Address of a character | any |
+| Signed numbers | two's complement, -2147483648 to 2147483647 |
+| Unsigned numbers | 0 to 4294967295 |
+| Double numbers | 64 bits, with the high half on top of the stack |
+| Overflow | the extra high bits are lost, so `2147483647 1+` is -2147483648 |
+| Division | rounds towards zero, so `-7 2 /` is -3 |
+| `LSHIFT` and `RSHIFT` | use only the lowest 5 bits of the count, so 32 acts as 0 |
+| True, and `STATE` while compiling | -1 |
+
+## Sizes
+
+| | |
+|---|---|
+| Data stack | 1024 cells |
+| Return stack | 1024 cells. Each `DO` loop uses 3, and each call uses 1 |
+| Free memory for new words | about 505,000 bytes on the Pico Plus 2 W, and 8,360,000 under QEMU |
+| Kernel, stacks and built-in words | about 27,000 bytes on the Pico Plus 2 W |
+| Typed line | 256 characters. The rest is ignored |
+| Name of a word | 255 characters |
+| Counted string | 255 characters |
+| Text from `PARSE` | the rest of the line |
+| Text for `ENVIRONMENT?` | any length |
+| Space used by `WORD` | 256 bytes, used again each time |
+| Space for `<# ... #>` | 68 characters |
+
+There is no `PAD`. No memory is read-only.
+
+## Typing and printing
+
+- The console is the serial port, for both input and output. There is no way to choose another.
+- Characters are 8 bits. `KEY` and `EMIT` pass on every value unchanged, including control characters.
+- `ACCEPT` ends at a carriage return or a new line, and shows nothing for it. Backspace and Delete rub out the last character. It has no other editing.
+- **Ctrl-D stops Forth** if it is typed while Forth is reading a line. The tests use this.
+- Forth shows `ok` after each line, unless it is in the middle of a definition.
+- The case of the letters A to Z is ignored in names and in digits.
+- Any control character, such as a tab, counts as a space between names. For `WORD` and `PARSE`, only the character that you ask for counts.
+- In bases above 36, the digits after Z are the characters that follow it in ASCII. The first is `[`.
+
+## Compiling
+
+- A definition is a list of addresses, in the same memory as data.
+- While compiling, `IF`, `BEGIN` and `DO` each keep one address on the data stack.
+- A word cannot be found until its `;`. `DOES>` does not change that.
+
+## Mistakes that Forth reports
+
+After these, it empties both stacks, abandons any unfinished definition and waits for a new line.
+
+| Mistake | Message |
+|---|---|
+| A name that is not a word or a number, also after `'`, `[']` or `POSTPONE` | the name and `?` |
+| `'` or `POSTPONE` at the end of a line, with no name | `?` |
+| Taking too much from the data stack | `stack underflow`. This is checked only after each word that is typed, not inside a definition |
+| `ABORT"` with a true flag | its own message |
+
+`ABORT` does the same without a message. `QUIT` keeps the data stack.
+
+## Mistakes that Forth does not report
+
+Forth makes few checks, so that its code stays short and easy to read.
+
+**These give a result that may surprise you:**
+
+| Mistake | What happens |
+|---|---|
+| Dividing by zero | the quotient is -1, or 1 if the number divided is negative. The remainder is the number itself |
+| A quotient that is too large for a cell | the result is wrong |
+| A typed number that is too large for a cell | the extra high bits are lost |
+| A flag used as a number, or any other wrong type | it is treated as a number |
+| `:` or `CREATE` with no name | makes a word that cannot be found. After `:`, Forth is compiling until you type `;` |
+| `>IN` set beyond the end of the line | the rest of the line is ignored |
+| `IF`, `BEGIN`, `S"` and similar words at the prompt | they add to the dictionary, and may leave an address on the stack |
+| `'` used on such a word | gives its address as usual |
+| `DOES>` at the prompt | damages the newest word, and ignores the rest of the line |
+| `RECURSE` after `DOES>` | runs the whole word again, not just the part after `DOES>` |
+| `IMMEDIATE` after a word with no name | marks that word |
+
+**These can damage Forth or stop it.** If it stops answering, load it again.
+
+- Using `R>`, `DO` or `LOOP` at the prompt.
+- `I`, `J`, `LEAVE` or `UNLOOP` outside a loop, or `EXIT` from a loop without `UNLOOP`.
+- Taking too much from the return stack, or filling either stack or the dictionary.
+- Giving back memory that holds definitions, with a negative `ALLOT`.
+- Reading or writing an address that is not in memory. All of Forth can be overwritten, including its built-in words.
+- Reading or writing a cell at an address that is not a multiple of 4. QEMU allows this, but the board does not. `,` needs `ALIGN` first if you have used `C,` or `ALLOT`.
+- `>BODY` or `DOES>` with a word that `CREATE` did not make.
+- `HOLD`, `#`, `#S` or `SIGN` outside `<# ... #>`, or with more than 68 characters.
+- Changing the text of a string or of the typed line is allowed, but writing past its end is not checked.
+
+[Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
