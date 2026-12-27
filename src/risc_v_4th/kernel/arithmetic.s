@@ -51,6 +51,14 @@ right_shift_code:
         srl     s3, t1, s3
         j       next
 
+# 2/ ( n1 -- n2 ) shift right by one bit, but keep the sign.
+        header  "2/"
+two_slash:
+        .word   two_slash_code
+two_slash_code:
+        srai    s3, s3, 1
+        j       next
+
 # UM* ( u1 u2 -- low high ) multiply unsigned numbers, keeping all 64 bits.
         header  "UM*"
 um_times:

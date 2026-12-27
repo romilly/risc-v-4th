@@ -234,7 +234,7 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 2. **Text interpreter under QEMU (done):** type numbers and the words of the kernel, and see the results.
 3. **On the board (done):** the same, at a terminal connected to the Pico Plus 2 W.
 4. **Compiler (done):** `:`, `;`, `IF`, loops and `DOES>`. The rest of the system is loaded from Forth source, under QEMU and on the board.
-5. **Standard:** pass the core tests of the Forth 2012 suite.
+5. **Standard (started):** pass the core tests of the Forth 2012 suite. 104 of the 133 Core words are written. Strings, division, number formatting and a few others remain.
 6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
 7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.
 8. **Self-sufficient:** the board rebuilds the whole kernel. The PC only stores and passes on text.

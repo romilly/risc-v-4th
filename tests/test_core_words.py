@@ -56,3 +56,56 @@ def test_words_for_data_space(line: str, answer: str) -> None:
 )
 def test_words_that_store_numbers(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+SMALLEST = "-2147483648"
+LARGEST = "2147483647"
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        # The top item is printed first.
+        ("1 2 3 2drop . depth .", "1 0 ok"),
+        ("1 2 2dup . . . .", "2 1 2 1 ok"),
+        ("1 2 3 4 2swap . . . .", "2 1 4 3 ok"),
+        ("1 2 3 4 2over . . . . . .", "2 1 4 3 2 1 ok"),
+        ("7 0 ?dup . .", "0 7 ok"),
+        ("7 -1 ?dup . . .", "-1 -1 7 ok"),
+    ],
+)
+def test_words_for_pairs_of_items(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ("5 1+ . 5 1- .", "6 4 ok"),
+        ("5 negate . -5 negate .", "-5 5 ok"),
+        ("0 invert . 5 invert .", "-1 -6 ok"),
+        ("5 abs . -5 abs . 0 abs .", "5 5 0 ok"),
+        (f"{SMALLEST} abs u.", "2147483648 ok"),
+        ("4000 2* . -1 2* .", "8000 -2 ok"),
+        # The sign is kept, and the result is rounded down.
+        ("4000 2/ . 1 2/ . -1 2/ . -7 2/ .", "2000 0 -1 -4 ok"),
+        ("5 s>d . . -5 s>d . .", "0 5 -1 -5 ok"),
+    ],
+)
+def test_words_that_change_one_number(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ("1 0 > . 0 1 > . 1 1 > .", "-1 0 0 ok"),
+        (f"{LARGEST} {SMALLEST} > . {SMALLEST} {LARGEST} > .", "-1 0 ok"),
+        ("1 2 max . 2 1 max . -1 1 max . 1 1 max .", "2 2 1 1 ok"),
+        ("1 2 min . 2 1 min . -1 1 min . 1 1 min .", "1 1 -1 1 ok"),
+        (f"{LARGEST} {SMALLEST} max . {LARGEST} {SMALLEST} min .",
+         f"{LARGEST} {SMALLEST} ok"),
+    ],
+)
+def test_words_that_compare_two_numbers(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))

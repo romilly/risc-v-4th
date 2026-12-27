@@ -37,6 +37,7 @@ NAMES = {
     "times": "*",
     "left_shift": "LSHIFT",
     "right_shift": "RSHIFT",
+    "two_slash": "2/",
     "um_times": "UM*",
     "um_divide": "UM/MOD",
     "bit_and": "AND",

@@ -67,3 +67,24 @@
     source >in @ swap <
     if >in @ + c@ 41 = 1 >in +! else drop -1 then
   until ; immediate
+
+\ Pairs of items on the stack.
+: 2drop ( a b -- ) drop drop ;
+: 2dup ( a b -- a b a b ) over over ;
+: 2swap ( a b c d -- c d a b ) rot >r rot r> ;
+: 2over ( a b c d -- a b c d a b ) >r >r 2dup r> r> 2swap ;
+: ?dup ( x -- 0 | x x ) dup if dup then ;
+
+\ Arithmetic.
+: 1+ ( n -- n+1 ) 1 + ;
+: 1- ( n -- n-1 ) 1 - ;
+: negate ( n -- -n ) 0 swap - ;
+: invert ( x -- y ) -1 xor ;
+: abs ( n -- u ) dup 0< if negate then ;
+: 2* ( x -- 2x ) 1 lshift ;
+: s>d ( n -- low high ) dup 0< ;
+
+\ Comparisons.
+: > ( n1 n2 -- flag ) swap < ;
+: max ( n1 n2 -- n3 ) 2dup < if swap then drop ;
+: min ( n1 n2 -- n3 ) 2dup > if swap then drop ;
