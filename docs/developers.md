@@ -51,9 +51,9 @@ second_generation = metacompile(QEMU, QemuRunner())
 print(QemuImageRunner(second_generation).run("1 2 + .\n"))
 ```
 
-`metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. The new kernel gets its text of `core.fs`, `assembler.fs` and `greeting.fs` from the Forth that builds it. So after a change to one of those files, start again from the GNU assembler's kernel, as above.
+`metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. This also sends the text of `core.fs`, `assembler.fs` and `greeting.fs`, which the new kernel will hold. So you can change those files without using the GNU assembler.
 
-A board can build its own kernel too. [Load Forth](load-the-board.md) first, and close the terminal so that Python can use the serial port:
+A board can build its own kernel too. [Load Forth](load-the-board.md) again before each build, because the last one leaves its own version of `:` behind. Then close the terminal, so that Python can use the serial port:
 
 ```python
 from pathlib import Path

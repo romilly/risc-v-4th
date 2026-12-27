@@ -14,6 +14,25 @@ also assembler definitions
 wordlist constant image-words
 : image-word ( address length -- label ) image-words label-in ;
 
+\ The new kernel holds the text of core.fs and the files that follow it, and compiles it
+\ each time that it starts. RECEIVE-TEXT stores that text, and must be used before the
+\ image is started. It takes the lines that are typed after it, without running them,
+\ until it has this many characters. It answers ok to each line, so that a program can
+\ tell when to send more.
+variable new-text
+variable new-text-length
+: new-source ( -- address length ) new-text @ new-text-length @ ;
+: receive-text ( length -- )
+  dup new-text-length !
+  here new-text !
+  here +                            \ where the text will end
+  begin here over < while
+    ."  ok" cr
+    refill drop source text, 10 c,  \ 10 is the end of a line
+  repeat drop
+  source >in ! drop                 \ do not interpret the last line
+  align ;
+
 \ Start an image that will run at this target address. See IMAGE-OFFSET in assembler.fs.
 \ A whole kernel uses about 6700 of the 8192 bytes that the assembler has for labels.
 variable image-start

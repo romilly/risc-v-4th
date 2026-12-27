@@ -1,8 +1,7 @@
 \ The part of Forth that is written in core.fs and assembler.fs. Their text, and that of
 \ greeting.fs, is in the kernel, and is compiled each time that Forth starts.
 
-\ CORE-SOURCE ( -- address length ) the text. The metacompiler copies it to the kernel
-\ that it builds.
+\ CORE-SOURCE ( -- address length ) the text.
 : CORE-SOURCE address-of core_source address-of core_length @ ;
 
 \ load-core ( -- ) interpret the text of those files. This is done a line at a
@@ -42,9 +41,9 @@ label push_both_parts
   tos a2 a3 sub,
   to next j,
 
-\ The text, with its length first. It is copied from the Forth that is running now.
+\ The text, with its length first. RECEIVE-TEXT has stored it.
 label core_length
-  core-source swap drop ,
+  new-source swap drop ,
 label core_source
-  core-source text,
+  new-source text,
   zeros-to-align

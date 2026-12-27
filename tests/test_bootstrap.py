@@ -12,7 +12,7 @@ import pytest
 from hamcrest import assert_that, ends_with, equal_to
 
 from risc_v_4th.adapters.kernel_builder import PICO, QEMU, Board, kernel_bytes
-from risc_v_4th.adapters.metacompiler import metacompile
+from risc_v_4th.adapters.metacompiler import CORE_TEXT, metacompile
 from risc_v_4th.adapters.qemu_runner import QemuImageRunner, QemuRunner
 
 pytestmark = pytest.mark.skipif(
@@ -55,3 +55,11 @@ def test_second_generation_runs_forth() -> None:
     typed = ": square dup * ; 7 square ."
     screen = QemuImageRunner(second_generation(QEMU)).run(f"{typed}\n")
     assert_that(screen, ends_with(f"\n{typed} 49 ok\n"))
+
+
+def test_new_text_does_not_need_the_gnu_assembler() -> None:
+    changed = CORE_TEXT.replace("risc-v-4th 0.1.0", "This is new")
+    changed += ": thrice dup dup + + ;\n"
+    kernel = metacompile(QEMU, QemuRunner(), changed)
+    screen = QemuImageRunner(kernel).run("5 thrice .\n")
+    assert_that(screen, equal_to("This is new\n5 thrice . 15 ok\n"))

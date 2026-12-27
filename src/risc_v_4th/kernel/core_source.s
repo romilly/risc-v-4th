@@ -1,8 +1,7 @@
 # The part of Forth that is written in Forth. Its text is in the kernel, and is
 # compiled each time that Forth starts.
 
-# CORE-SOURCE ( -- address length ) the text. The metacompiler copies it to the kernel
-# that it builds.
+# CORE-SOURCE ( -- address length ) the text.
         header  "CORE-SOURCE"
 core_text:
         .word   enter, literal, core_source, literal, core_length, fetch, exit
