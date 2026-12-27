@@ -83,7 +83,7 @@ The primitives are assembly language in any case. The question is how high-level
 - **With a Python cross-compiler** that reads the Forth source. Each word is written once, but we must write and test a second compiler, including `IF` and `DO` loops.
 - **With Gforth on the PC,** running our metacompiler from the start. Also written once, but the metacompiler comes before there is a Forth of our own to try, and must cope with Gforth's 64-bit cells.
 
-**Decided: by hand,** keeping the first kernel to just what is needed to load the rest from Forth source. Once generation 2 works, the first kernel is frozen and used only to start the bootstrap. **It was frozen at version 0.2.0,** when generations 1, 2 and 3 were byte for byte the same. It is in `src/risc_v_4th/first_kernel/`. From then on, the Forth version is the only one that changes, and generation 2 must be the same as generation 3.
+**Decided: by hand,** keeping the first kernel to just what is needed to load the rest from Forth source. Once generation 2 works, the first kernel is frozen and used only to start the bootstrap. **It was frozen at version 0.2.0,** when generations 1, 2 and 3 were byte for byte the same. It is in `src/risc_v_4th/first_kernel/`. From then on, the Forth version is the only one that changes, and generation 2 must be the same as generation 3. A Pico 2 passes the standard's core tests with version 0.2.1, the first that Forth built from the frozen kernel.
 
 **Decided:** the words written in Forth are in `core.fs`. The build puts its text into the kernel, which compiles it each time it starts. The board then needs nothing more to be sent to it.
 
