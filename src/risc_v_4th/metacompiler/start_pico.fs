@@ -2,12 +2,13 @@
 \ starts Forth in the same way as on any other board.
 \
 \ The chip looks for the marker after the code, which says that this is a RISC-V program
-\ for the RP2350. It then switches from Arm to RISC-V if it needs to, and runs the
-\ program from its first address (section 5.9.5).
+\ for the RP2350. It then switches from Arm to RISC-V if it needs to, and starts the
+\ program (section 5.9.5).
 \
 \ The marker also has a load map, for a kernel that is stored in flash. It tells the
 \ chip to copy the whole kernel into memory first (section 5.10.3). If the kernel is
-\ there already, the chip copies nothing.
+\ there already, the chip copies nothing. The entry point makes the chip run the copy in
+\ memory. Otherwise it would run the one in flash, where Forth cannot change anything.
 label start_board
   to set_up_clock call,
   to set_up_uart call,
@@ -15,11 +16,14 @@ label start_board
   hex
   ffffded3 ,                \ the marker starts here
   11010142 ,                \ a program, for RISC-V, on an RP2350
+  00000344 ,                \ an entry point (section 5.9.3.4)
+  memory-start ,            \ where to start
+  memory-end ,              \ a stack pointer, which Forth soon replaces
   01000406 ,                \ a load map, with one part to copy
-  -14 ,                     \ how far the kernel's start is from the load map
+  -20 ,                     \ how far the kernel's start is from the load map
   memory-start ,            \ where to copy it
   image-length              \ how much to copy
-  000005ff ,                \ there is nothing more to say, after 5 cells
+  000008ff ,                \ there is nothing more to say, after 8 cells
   0 ,                       \ and there are no more markers
   ab123579 ,                \ the marker ends here
   decimal

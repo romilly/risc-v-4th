@@ -11,18 +11,29 @@ from risc_v_4th.adapters.pico_kernel import FLASH, SRAM, make_image, write_uf2
 START_OF_MARKER = 0xFFFFDED3
 RISCV_PROGRAM = 0x11010142  # table 504
 LOAD_MAP = 0x01000406  # one entry, with a relative address (table 505)
-END_OF_ITEMS = 0x000005FF  # the items above take 5 words
+ENTRY_POINT = 0x00000344  # where to start, and the first stack pointer (table 497)
+END_OF_ITEMS = 0x000008FF  # the items above take 8 words
 END_OF_MARKER = 0xAB123579
 
 OUTPUT = Path(__file__).parent / "output"
 
 
+def marker() -> tuple[int, ...]:
+    """Return the cells of the marker, which comes after the first three instructions."""
+    return struct.unpack("<12I", make_image()[12:60])
+
+
 def test_chip_can_recognise_the_kernel() -> None:
-    # It must be in the first 4096 bytes. The chip starts running at the first address,
-    # so the three instructions that start the board come before the marker.
-    words = struct.unpack("<9I", make_image()[12:48])
-    assert_that(words[:3], equal_to((START_OF_MARKER, RISCV_PROGRAM, LOAD_MAP)))
-    assert_that(words[6:], equal_to((END_OF_ITEMS, 0, END_OF_MARKER)))
+    # It must be in the first 4096 bytes.
+    cells = marker()
+    assert_that(cells[:2], equal_to((START_OF_MARKER, RISCV_PROGRAM)))
+    assert_that(cells[9:], equal_to((END_OF_ITEMS, 0, END_OF_MARKER)))
+
+
+def test_chip_starts_the_copy_in_memory() -> None:
+    # Without this, the chip would run the copy that is still in flash. That cannot
+    # work, because Forth changes its own variables.
+    assert_that(marker()[2:4], equal_to((ENTRY_POINT, SRAM)))
 
 
 def test_chip_can_copy_the_kernel_from_flash() -> None:
