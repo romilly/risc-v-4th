@@ -19,7 +19,7 @@ OUTPUT = Path(__file__).parent / "output"
 
 
 def marker() -> tuple[int, ...]:
-    """Return the cells of the marker, which comes after the first three instructions."""
+    """Return the cells of the marker, which follows the first three instructions."""
     return struct.unpack("<12I", make_image()[12:60])
 
 
