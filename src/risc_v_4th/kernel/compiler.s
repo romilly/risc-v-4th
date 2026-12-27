@@ -17,6 +17,7 @@ comma:
 allot:
         .word   enter, here, plus, literal, here_contents, store, exit
 
+# The next free address. New words go in the space after the stacks at first.
 here_contents:
         .word   dictionary_space        # the linker script says where this is
 
@@ -134,10 +135,10 @@ tick:
         header  "POSTPONE", IMMEDIATE
 postpone:
         .word   enter
-        .word   find_name, zero_less_than, zero_branch, postpone_immediate_word
+        .word   find_name, zero_less_than, zero_branch, compile_word
         .word   literal, literal, comma, comma
-        .word   literal, comma, comma, exit
-postpone_immediate_word:
+        .word   literal, comma
+compile_word:
         .word   comma, exit
 
 # find_name ( -- word 1|-1 ) take a name from the line, and look for it. The
@@ -147,10 +148,10 @@ postpone_immediate_word:
 find_name:
         .word   enter
         .word   parse_name, over, over, find_in_order
-        .word   dup, zero_branch, no_word_has_this_name
+        .word   dup, zero_equals, zero_branch, name_has_a_word
+        .word   drop, unknown_name              # ( address length 0 )
+name_has_a_word:
         .word   to_r, to_r, drop, drop, r_from, r_from, exit
-no_word_has_this_name:                          # ( address length 0 )
-        .word   drop, unknown_name
 
 # MAKE-HEADER ( address length -- ) add a header with this name to the
 # dictionary. See headers.s for its layout. The word cannot be found until
@@ -218,5 +219,6 @@ newest:
 newest_header:
         .word   0
 
-current_vocabulary:                     # where new words go
+# The vocabulary where new words go.
+current_vocabulary:
         .word   forth_words

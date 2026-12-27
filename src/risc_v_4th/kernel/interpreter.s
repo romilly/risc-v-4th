@@ -98,17 +98,27 @@ interpret_next_name:
         .word   comma, branch, interpret_next_name
 run_word:
         .word   execute
-        .word   depth, zero_less_than, zero_branch, interpret_next_name
+        .word   depth, zero_less_than, zero_branch, stack_is_right
+        .word   branch, say_underflow
+underflow_message:
+        .ascii  "stack underflow"
+        .equ    UNDERFLOW_LENGTH, . - underflow_message
+        .balign 4, 0
+say_underflow:
         .word   literal, underflow_message, literal, UNDERFLOW_LENGTH, type
         .word   carriage_return, abort
+stack_is_right:
+        .word   branch, interpret_next_name
 name_not_found:                                 # ( address length 0 )
         .word   drop, number
         .word   zero_branch, name_is_unknown
-        .word   state, fetch, zero_branch, interpret_next_name
+        .word   state, fetch, zero_branch, number_is_done
         .word   literal, literal, comma, comma  # compile LIT, then the number
+number_is_done:
         .word   branch, interpret_next_name
 name_is_unknown:
         .word   unknown_name
+        .word   branch, interpret_next_name
 end_of_line:
         .word   drop, drop, exit
 
@@ -117,8 +127,15 @@ end_of_line:
         .balign 4
 unknown_name:
         .word   enter
-        .word   type, literal, unknown_message, literal, UNKNOWN_LENGTH, type
-        .word   carriage_return, abort
+        .word   type
+        .word   branch, say_unknown
+unknown_message:
+        .ascii  " ?"
+        .equ    UNKNOWN_LENGTH, . - unknown_message
+        .balign 4, 0
+say_unknown:
+        .word   literal, unknown_message, literal, UNKNOWN_LENGTH, type
+        .word   carriage_return, abort, exit
 
 # EVALUATE ( address length -- ) interpret some text as if it were a line, then
 # carry on with the line that was being interpreted before.
@@ -166,15 +183,30 @@ quit_code:
         la      s1, return_stack_top
         la      t0, state_contents
         sw      zero, 0(t0)
-        la      s2, read_lines
+        la      s2, quit_thread
         j       next
+
+# The thread that QUIT starts.
+        .balign 4
+quit_thread:
+        .word   read_lines
+
+# read_lines ( -- ) interpret lines for ever.
         .balign 4
 read_lines:
+        .word   enter
+interpret_next_line:
         .word   read_line, space, interpret
         .word   state, fetch, zero_equals, zero_branch, line_is_done
+        .word   branch, say_ok
+ok_message:
+        .ascii  "ok"
+        .equ    OK_LENGTH, . - ok_message
+        .balign 4, 0
+say_ok:
         .word   literal, ok_message, literal, OK_LENGTH, type
 line_is_done:
-        .word   carriage_return, branch, read_lines
+        .word   carriage_return, branch, interpret_next_line, exit
 
 # ABORT ( -- ) empty the data stack as well, then act as QUIT.
         header  "ABORT"
@@ -184,16 +216,7 @@ abort_code:
         la      sp, data_stack_top
         j       quit_code
 
-ok_message:
-        .ascii  "ok"
-        .equ    OK_LENGTH, . - ok_message
-unknown_message:
-        .ascii  " ?"
-        .equ    UNKNOWN_LENGTH, . - unknown_message
-underflow_message:
-        .ascii  "stack underflow"
-        .equ    UNDERFLOW_LENGTH, . - underflow_message
-
+# The text that is being interpreted, and the space for a line that is typed.
         .balign 4, 0
 source_address:
         .word   line_buffer

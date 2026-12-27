@@ -62,7 +62,7 @@ label quit_code
   rsp to return_stack_top la,
   t0 to state_contents la,
   zero 0 t0 sw,
-  ip to read_lines la,      \ a thread
+  ip to quit_thread la,
   to next j,
 
 \ ABORT ( -- ) empty the data stack as well, then act as QUIT.

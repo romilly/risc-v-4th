@@ -7,7 +7,7 @@
 # next.
         .balign 4
 load_core:
-        .word   enter, literal, core_source, literal, CORE_LENGTH
+        .word   enter, literal, core_source, literal, core_length, fetch
 load_next_line:                                 # ( address length )
         .word   dup, zero_branch, core_is_loaded
         .word   split_line, to_r, to_r, evaluate
@@ -42,7 +42,10 @@ push_both_parts:
         sub     s3, a2, a3
         j       next
 
+# The text, with its length first.
+core_length:
+        .word   core_source_end - core_source
 core_source:
         .incbin "core.fs"
         .incbin "assembler.fs"
-        .equ    CORE_LENGTH, . - core_source
+core_source_end:
