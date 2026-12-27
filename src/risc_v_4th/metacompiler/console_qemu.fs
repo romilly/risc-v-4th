@@ -10,6 +10,10 @@ label wait_until_ready
   a0 0 t0 sb,
   ret,
 
+\ outside_interrupt: only the console makes interrupts here.
+label outside_interrupt
+  to console_interrupt j,
+
 \ read_character: return the code of the character that is waiting in a0, or -1 if there
 \ is none. Uses t0.
 label read_character

@@ -69,11 +69,19 @@ fabaa0 constant enable-crystal      \ for a crystal of 1 to 15 MHz
 38 constant uart-interrupts
 50 constant when-received           \ the queue is filling, or has waited for a time
 
-\ Interrupts that come from outside the processor have numbers. UART1 has 34 (section
-\ 3.2). This register allows them, in groups of 16. The low bits choose the group, and
-\ the high bits have one for each number in it (section 3.8.6.1.1).
+\ Interrupts that come from outside the processor have numbers. The pins have 21 and
+\ UART1 has 34 (section 3.2). MEIEA allows them, in groups of 16. The low bits choose
+\ the group, and the high bits have one for each number in it (section 3.8.6.1.1).
 be0 constant meiea
+00200001 constant allow-pin-interrupts      \ group 1, number 5
 00040002 constant allow-uart-interrupt      \ group 2, number 2
+
+\ MEIPRA says which go first, in groups of 4 with 4 bits for each. The others have 0.
+be3 constant meipra
+01000008 constant put-uart-first            \ group 8, number 2
+
+be4 constant meinext                \ 4 times the number of the interrupt to deal with
+88 constant uart-interrupt-number   \ 4 times 34
 
 decimal
 previous definitions

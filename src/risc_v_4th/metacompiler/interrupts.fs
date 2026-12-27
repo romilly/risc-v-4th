@@ -1,12 +1,13 @@
-\ Interrupts. There are two kinds: a character has arrived, or the timer has reached the
-\ time that it was set to. The processor does not allow another interrupt before MRET,.
+\ Interrupts. There are three kinds: a character has arrived, the timer has reached the
+\ time that it was set to, or another device needs something, such as a pin that has
+\ changed. The processor does not allow another interrupt before MRET,.
 
 \ interrupt: find out which kind it is. TRAP has put the cause in t0, and has kept what
 \ was there before.
 label interrupt
   t0 t0 is-from-outside andi,
-  t0 to timer_interrupt beqz,
-  to console_interrupt j,
+  t0 to run_handler beqz,
+  to outside_interrupt j,   \ this depends on the board
 
 \ When a character arrives, the processor stops what it is doing, and comes
 \ here to put the character in a buffer. Then it carries on. Ctrl-C is not put there: it
@@ -91,10 +92,10 @@ label wait_for_character
   t0 0 t1 sw,
   to listen_to_console j,   \ there is room now, and that code returns for us
 
-\ timer_interrupt: run the word whose address is in TIMER-HANDLER. It has stacks of its
-\ own, so it does not matter what the program was doing with its stacks. It can change
-\ any register that Forth uses, so save them all.
-label timer_interrupt
+\ run_handler: run the word whose address is in TIMER-HANDLER or DEVICE-HANDLER. It has
+\ stacks of its own, so it does not matter what the program was doing with its stacks.
+\ It can change any register that Forth uses, so save them all.
+label run_handler
   t0 to saved_registers la,
   t1 0 t0 sw,
   t2 4 t0 sw,
@@ -117,19 +118,35 @@ label timer_interrupt
   tos 72 t0 sw,
   psp to handler_data_stack_top la,
   rsp to handler_return_stack_top la,
-  ip to timer_thread la,
+  ip to handler_thread la,
   to next j,
 
-label timer_thread
-word-cell run-timer-handler
+label handler_thread
+word-cell run-right-handler
 word-cell end-handler
 
-:internal run-timer-handler timer-handler @ execute ;
+:internal run-right-handler
+  interrupt-is-from-outside if device-handler else timer-handler then @ execute ;
+
+\ interrupt-is-from-outside ( -- flag ) The processor remembers the cause.
+internal interrupt-is-from-outside
+code-field
+  psp psp -4 addi,
+  tos 0 psp sw,
+  tos mcause csrr,
+  tos tos is-from-outside andi,
+  to next j,
 
 \ TIMER-HANDLER ( -- address ) the cell that says which word to run.
 header TIMER-HANDLER
 address-of variable_code
-label timer_handler_contents
+  0 ,
+
+\ DEVICE-HANDLER ( -- address ) the same, for devices other than the timer and the
+\ console. That word must deal with whatever the device needs, or the interrupt will
+\ happen again at once.
+header DEVICE-HANDLER
+address-of variable_code
   0 ,
 
 \ end-handler ( -- ) go back to the program that was interrupted.

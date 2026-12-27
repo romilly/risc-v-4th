@@ -20,13 +20,16 @@ pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
-BLINK = Path(__file__).parent.parent / "docs" / "blink.md"
+DOCS = Path(__file__).parent.parent / "docs"
 
 
 def use_memory(text: str) -> str:
     """Replace the address of each group of registers with some space in memory."""
     return re.sub(
-        r"^[0-9a-f]{8} constant (\S+)", r"create \1 200 allot", text, flags=re.M
+        r"^[0-9a-f]{8} constant (\S+)",
+        r"create \1 400 allot \1 400 0 fill",
+        text,
+        flags=re.M,
     )
 
 
@@ -70,6 +73,45 @@ def test_pin_words_use_the_right_registers(line: str, answer: str) -> None:
     assert_that(last_answer(line), equal_to(answer))
 
 
+# In PRESS, the numbers are the bits that the chip sets when pin 10 or 15 changes.
+PINS = """hex variable count
+: add-1 1 count +! ; : add-10 10 count +! ;
+: show count @ . ;
+: cell-of pin-functions + @ u. ;
+: press pin-functions 27c + ! run-pin-words ;
+"""
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        # Pins 8 to 15 share the second register of each kind. 1 of its 4 bits for each
+        # pin is for falling, and 1 for rising.
+        ("' add-1 f when-pin-falls 24c cell-of", "40000000 ok"),
+        ("' add-1 f when-pin-rises 24c cell-of", "80000000 ok"),
+        ("' add-1 0 when-pin-falls 248 cell-of", "4 ok"),
+        # A pin has one word, and either falls or rises. Other pins are left alone.
+        ("' add-1 f when-pin-falls ' add-1 a when-pin-falls "
+         "' add-1 f when-pin-rises 24c cell-of", "80000400 ok"),
+        ("' add-1 f when-pin-falls ' add-1 a when-pin-falls f ignore-pin 24c cell-of",
+         "400 ok"),
+        # Older changes are forgotten.
+        ("' add-1 f when-pin-falls 234 cell-of", "C0000000 ok"),
+        # Only the word of the pin that changed is run, and then the change is cleared.
+        ("' add-1 f when-pin-falls ' add-10 a when-pin-falls 40000000 press show "
+         "234 cell-of", "1 C0000000 ok"),
+        ("' add-1 f when-pin-falls ' add-10 a when-pin-falls 40000400 press show",
+         "11 ok"),
+        ("' add-1 f when-pin-falls 0 press show depth .", "0 0 ok"),
+        # The interrupt runs them.
+        ("device-handler @ ' run-pin-words = .", "-1 ok"),
+    ],
+)
+def test_word_runs_when_a_pin_changes(line: str, answer: str) -> None:
+    screen = pretend_pico().run(f"{PINS}{line}\n").splitlines()[-1]
+    assert_that(screen.removeprefix(f"{line} "), equal_to(answer))
+
+
 BLINKING = """25 constant led
 led pin-output
 led pin-high
@@ -81,7 +123,28 @@ blink
 """
 
 
-def test_blink_tutorial_shows_what_forth_does() -> None:
-    shown = "".join(re.findall(r"```text\n(.*?)```", BLINK.read_text(), flags=re.S))
-    _, screen = pretend_pico().run(BLINKING).split("\n", 1)
+BUTTON = """15 constant button
+button pin-input
+variable presses
+: count-press 1 presses +! ;
+' count-press button when-pin-falls
+: is-pressed 10 ms button pin-read 0= button forget-changes ;
+: count-press is-pressed if 1 presses +! then ;
+0 presses !
+' count-press button when-pin-falls
+25 constant led
+led pin-output
+: change-led is-pressed if led pin-toggle then ;
+' change-led button when-pin-falls
+: slow 10000 ms ;
+"""
+
+
+@pytest.mark.parametrize(
+    ("page", "typed"), [("blink.md", BLINKING), ("button.md", BUTTON)]
+)
+def test_tutorial_shows_what_forth_does(page: str, typed: str) -> None:
+    text = (DOCS / page).read_text()
+    shown = "".join(re.findall(r"```text\n(.*?)```", text, flags=re.S))
+    _, screen = pretend_pico().run(typed).split("\n", 1)
     assert_that(shown, equal_to(screen))

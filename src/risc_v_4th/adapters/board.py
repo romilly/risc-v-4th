@@ -25,5 +25,5 @@ QEMU = Board("qemu", (), ("timer_qemu",))
 PICO = Board(
     "pico",
     ("start_pico", "clock_pico", "uart_pico"),
-    ("timer_pico", "pins_pico"),
+    ("timer_pico", "pins_pico", "pin_changes_pico"),
 )

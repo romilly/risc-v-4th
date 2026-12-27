@@ -10,6 +10,14 @@ label wait_until_ready
   a0 uart-data t0 sw,
   ret,
 
+\ outside_interrupt: find out whether it is from the console, or from a pin. The number
+\ of the interrupt is already multiplied by 4. Uses t0.
+label outside_interrupt
+  t0 meinext csrr,
+  t0 t0 uart-interrupt-number negate addi,
+  t0 to run_handler bnez,
+  to console_interrupt j,
+
 \ read_character: return the code of the character that is waiting in a0, or -1 if there
 \ is none. Uses t0.
 label read_character
@@ -23,9 +31,14 @@ label nothing_is_waiting
   a0 -1 li,
   ret,
 
-\ set_up_console_interrupt: tell the processor to accept the UART's interrupts, and the
-\ UART to make them. Uses t0 and t1.
+\ set_up_console_interrupt: tell the processor to accept interrupts from the UART and
+\ the pins, and the UART to make them. The UART goes first if both are waiting, so that
+\ Ctrl-C works even if a pin never stops changing. Uses t0 and t1.
 label set_up_console_interrupt
+  t0 put-uart-first li,
+  zero t0 meipra csrrw,
+  t0 allow-pin-interrupts li,
+  zero t0 meiea csrrw,
   t0 allow-uart-interrupt li,
   zero t0 meiea csrrw,
 

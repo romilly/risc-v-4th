@@ -24,6 +24,19 @@ This waits for you to press it:
 wait-for-button
 ```
 
+## Run a word when a pin changes
+
+These make the chip interrupt Forth, so they work while you type or run a program. The [button tutorial](button.md) uses them.
+
+| Type | To |
+|---|---|
+| `' word 15 when-pin-falls` | run `word` each time that GP15 goes from high to low |
+| `' word 15 when-pin-rises` | run `word` each time that GP15 goes from low to high |
+| `15 ignore-pin` | stop doing either |
+| `15 forget-changes` | ignore any change that has not been dealt with yet |
+
+Each pin has one word, for falling or for rising. Use `pin-input` or `pin-output` first. The word must follow the [same rules](timer.md#what-the-word-can-do) as one that the timer runs. If it makes a mistake, Forth shows the message and returns to the prompt, but the pin keeps its word.
+
 ## Pins to leave alone
 
 - **GP4 and GP5** are the serial port. If you change them, Forth cannot hear you, and you have to [load it](load-the-board.md) again.

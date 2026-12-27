@@ -7,6 +7,7 @@
 - [Two Minute Tutorial](two-minute-tutorial.md)
 - [Five Minute Tutorial](five-minute-tutorial.md): from `if` to machine code
 - [Blink the LED](blink.md) on a Pico 2
+- [A button that interrupts](button.md), also on a Pico 2
 
 ## How-to guides
 
