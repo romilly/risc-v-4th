@@ -24,6 +24,7 @@
 
 ## Explanation
 
+- [How Forth builds itself](metacompiler.md): the metacompiler, with a very small example to try
 - [Project brief](https://github.com/romilly/risc-v-4th/blob/main/plan/PROJECT_BRIEF.md): the design, the decisions behind it, and what comes next
 
 ## Installation and development

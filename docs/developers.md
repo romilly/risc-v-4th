@@ -41,6 +41,8 @@ print(QemuRunner().run("1 2 + .\n"))
 
 ## Let Forth build itself
 
+[How Forth builds itself](metacompiler.md) explains the ideas.
+
 The GNU assembler builds the first kernel, which builds the current one. `QemuRunner` does both of these the first time that you use it.
 
 The current kernel can also build itself. This types the kernel's source at a running Forth, which builds a new kernel. Then it runs the new one:

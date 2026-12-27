@@ -248,7 +248,7 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 ## Main risks
 
-- **The metacompiler** is the hardest part to understand, because words such as `IF` have a meaning in the old Forth and another in the new one. Write its explanation as we go.
+- **The metacompiler** is the hardest part to understand, because words such as `IF` have a meaning in the old Forth and another in the new one. `docs/metacompiler.md` explains it, with an example that a student can check by hand.
 - **Silent crashes.** Forth has no safety net. Build a stack display and a memory dump early, and test each primitive on its own.
 - **Two copies of the high-level words** (decision 3) can drift apart. Freeze the first kernel as soon as possible.
 - **Assumptions about the hardware.** Check RP2350 details against the datasheet, not memory.

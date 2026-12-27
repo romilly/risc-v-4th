@@ -2,6 +2,7 @@
 
 import os
 import pty
+import re
 import select
 import shutil
 import signal
@@ -240,3 +241,11 @@ def test_missing_port_is_explained() -> None:
     )
     assert_that(result.returncode, equal_to(1))
     assert_that(result.stderr, contains_string("There is no /dev/no-such-port"))
+
+
+def test_metacompiler_page_shows_what_forth_does() -> None:
+    page = Path(__file__).parent.parent / "docs" / "metacompiler.md"
+    text = "".join(re.findall(r"```text\n(.*?)```", page.read_text(), flags=re.S))
+    typed = [line[2:] for line in text.splitlines() if line.startswith("> ")]
+    shown = re.sub(r"^> .*\n", "", text, flags=re.M)
+    assert_that(shown_after(*typed), equal_to(shown))
