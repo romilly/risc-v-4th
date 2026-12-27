@@ -34,7 +34,7 @@ These have not been discussed for this project. Please correct any that are wron
 | 1 | Threading | **decided: indirect** | 1 |
 | 2 | Standard | **decided: all Forth 2012 Core words, reached in stages** | 2 |
 | 3 | How to write the first kernel's high-level words | **decided: by hand, as lists of addresses** | 1 |
-| 4 | How `DOES>` works, and new code words | one spare cell in each `CREATE`d word | 2 |
+| 4 | How `DOES>` works, and new code words | **decided: one spare cell in each `CREATE`d word** | 2 |
 | 5 | Dictionary layout, vocabularies and case | **decided: vocabularies; full names; ignore case** | 2 |
 | 6 | Errors | **decided: report and return to the prompt; few checks** | 2 |
 | 7 | Board and memory | Pico Plus 2 W, using only SRAM | 4 |
@@ -89,7 +89,7 @@ The primitives are assembly language in any case. The question is how high-level
 
 [Part 3](https://www.bradrodriguez.com/papers/moving3.htm) explains the problem with `DOES>`. The usual solution puts a machine instruction after it, which would lose the main benefit of indirect threading.
 
-**Recommendation:** every word made by `CREATE` has one spare cell before its data, which `DOES>` fills with the address of the code to run. Part 3 has two objections to the similar fig-Forth method. Using the same layout for every `CREATE`d word avoids the first, inconsistent layouts. The second, one extra cell per word, remains.
+**Decided:** every word made by `CREATE` has one spare cell before its data, which `DOES>` fills with the address of the code to run. Part 3 has two objections to the similar fig-Forth method. Using the same layout for every `CREATE`d word avoids the first, inconsistent layouts. The second, one extra cell per word, remains.
 
 This does not stop anyone from adding words in machine code. `CODE` makes a header and a code field that points just after itself. The instructions follow, and `END-CODE` adds the jump to `next`. RISC-V needs a `fence.i` instruction before running new code, so `END-CODE` does that too. A trial under QEMU on 27 December 2026 made and ran such a word while Forth was running.
 
@@ -107,7 +107,7 @@ This does not stop anyone from adding words in machine code. `CODE` makes a head
 
 Vocabularies keep apart words with the same name but different meanings. The metacompiler needs this for its own versions of words such as `IF`, and the assembler for its registers and labels.
 
-**Recommendation for the words themselves:** use the optional Search-Order set from Forth 2012, such as `WORDLIST`, `SET-ORDER`, `DEFINITIONS`, `ALSO`, `ONLY` and `PREVIOUS`. The standard asks for a search order of at least eight. It does not include the traditional `VOCABULARY`, so define that from the others: `VOCABULARY ASSEMBLER` makes a word that puts its vocabulary first in the search order.
+**Decided:** use the optional Search-Order set from Forth 2012, such as `WORDLIST`, `SET-ORDER`, `DEFINITIONS`, `ALSO`, `ONLY` and `PREVIOUS`. The standard asks for a search order of at least eight. It does not include the traditional `VOCABULARY`, so define that from the others: `VOCABULARY ASSEMBLER` makes a word that puts its vocabulary first in the search order.
 
 ### 6. Errors
 
@@ -185,9 +185,8 @@ The [`xfel`](https://github.com/xboot/xfel) tool can load programs into a D1 ove
 ## The bootstrap
 
 1. **Generation 1:** the GNU assembler builds the first kernel, which loads more of Forth from source.
-2. **Generation 2:** generation 1 runs the metacompiler on the kernel's Forth source. At first it copies the primitives' machine code from generation 1.
+2. **Generation 2:** generation 1 runs the metacompiler on the kernel's Forth source. It builds the primitives with the Forth assembler.
 3. **Generation 3:** generation 2 does the same. Generations 2 and 3 must be identical.
-4. **Later:** the Forth assembler builds the primitives too. Its output is compared with the GNU assembler's, and steps 2 and 3 are repeated.
 
 The new kernel is written to the console as hexadecimal text, as in COIL, and loaded by QEMU or the debugger. QEMU and the Pico have memory at different addresses, so the metacompiler must be told where the new kernel will run.
 
@@ -220,12 +219,12 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 3. **Forth in Forth:** the rest of the system is loaded from Forth source.
 4. **On the board:** pass the shared tests, then use it interactively.
 5. **Standard:** pass the core tests of the Forth 2012 suite.
-6. **Metacompiler:** generations 2 and 3 are identical, with the primitives copied.
-7. **Assembler in Forth:** the primitives are built by Forth, with the same machine code as the GNU assembler gives.
+6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
+7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.
 8. **Self-sufficient:** the board rebuilds the whole kernel. The PC only stores and passes on text.
 9. **Mango Pi:** the shared tests pass on the 64-bit board, with 32-bit cells.
 
-Milestones 5 and 6 could be swapped. Doing the standard first gives the metacompiler a tested base.
+The standard comes first, to give the assembler and metacompiler a tested base. The assembler comes before the metacompiler, so that the metacompiler can build the primitives itself.
 
 ## Main risks
 
