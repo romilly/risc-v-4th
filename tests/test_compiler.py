@@ -77,3 +77,9 @@ def test_colon_defines_a_word(typed: str, screen: str) -> None:
 )
 def test_mistake_abandons_the_definition(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+def test_brackets_run_words_inside_a_definition() -> None:
+    typed = ": five [ 1 2 + . ] 5 ; five .\n"
+    expected = ": five [ 1 2 + . ] 5 ; five . 3 5 ok\n"
+    assert_that(QemuRunner().run(typed), equal_to(expected))

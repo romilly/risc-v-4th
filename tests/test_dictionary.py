@@ -66,6 +66,7 @@ NAMES = {
     "comma": ",",
     "create": "CREATE",
     "colon": ":",
+    "right_bracket": "]",
     "state": "STATE",
     "interpret": "INTERPRET",
     "quit": "QUIT",
@@ -131,8 +132,11 @@ def test_immediate_word_is_marked() -> None:
     assert_that(found, equal_to([-1, 1]))
 
 
-def test_semicolon_is_immediate() -> None:
-    found = search(";", "forth_words", "swap 'semicolon equals swap")
+@pytest.mark.parametrize(
+    ("label", "name"), [("semicolon", ";"), ("left_bracket", "[")]
+)
+def test_kernel_word_is_immediate(label: str, name: str) -> None:
+    found = search(name, "forth_words", f"swap '{label} equals swap")
     assert_that(found, equal_to([-1, 1]))
 
 

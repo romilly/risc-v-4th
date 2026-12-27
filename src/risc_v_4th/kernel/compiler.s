@@ -35,6 +35,17 @@ created_code:
         addi    s3, t0, 8               # skip the code field and the spare cell
         j       next
 
+# [ ( -- ) stop compiling, and run the words that follow. This is immediate, so
+# it works inside a definition.
+        header  "[", IMMEDIATE
+left_bracket:
+        .word   enter, literal, 0, state, store, exit
+
+# ] ( -- ) start compiling, or carry on after [.
+        header  "]"
+right_bracket:
+        .word   enter, literal, -1, state, store, exit
+
 # : ( -- ) take a name from the line, and start to define it. The words that
 # follow are added to its thread, instead of being run. It cannot be found until
 # the definition is complete, so it can use an older word with the same name.
@@ -43,8 +54,7 @@ colon:
         .word   enter
         .word   parse_name, make_header
         .word   literal, enter, comma           # its code field
-        .word   literal, -1, state, store
-        .word   exit
+        .word   right_bracket, exit
 
 # ; ( -- ) finish a definition. This is immediate, so it runs while the rest of
 # the definition is being compiled.
@@ -52,9 +62,7 @@ colon:
 semicolon:
         .word   enter
         .word   literal, exit, comma
-        .word   reveal
-        .word   literal, 0, state, store
-        .word   exit
+        .word   reveal, left_bracket, exit
 
 # make_header ( address length -- ) add a header with this name to the
 # dictionary. See headers.s for its layout. The word cannot be found until
