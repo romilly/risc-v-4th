@@ -16,4 +16,7 @@ SECTIONS
     data_stack_top = .;
     . += STACK_SIZE;
     return_stack_top = .;
+
+    /* New words use the rest of the memory. */
+    dictionary_space = .;
 }

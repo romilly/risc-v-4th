@@ -15,6 +15,7 @@ SHARED_FILES = [
     "text.s",
     "numbers.s",
     "interpreter.s",
+    "compiler.s",
     "dictionary.s",
 ]
 THREADS = (KERNEL / "threads.s").read_text()

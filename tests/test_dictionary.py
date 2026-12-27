@@ -62,6 +62,8 @@ NAMES = {
     "number": "NUMBER?",
     "u_dot": "U.",
     "dot": ".",
+    "here": "HERE",
+    "comma": ",",
     "interpret": "INTERPRET",
     "quit": "QUIT",
     "abort": "ABORT",
