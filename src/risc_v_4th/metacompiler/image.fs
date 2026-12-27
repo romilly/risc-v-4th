@@ -42,6 +42,13 @@ variable image-end
   here - image-offset !
   here image-start ! ;
 
+\ Add a cell for the length of the image, which is only known at the end. END-IMAGE
+\ fills it in.
+variable length-cell 0 length-cell !
+: image-length ( -- ) here length-cell ! 0 , ;
+: fill-in-length ( -- )
+  length-cell @ ?dup if image-end @ image-start @ - swap ! then ;
+
 \ Give an address to a label or a word that is outside the image.
 : known-label ( target "name" -- ) image-offset @ - find-label ! ;
 : known-word ( target "name" -- ) image-offset @ - parse-name image-word ! ;
@@ -84,6 +91,7 @@ variable last-header 0 last-header !
 : place-label ( address length -- ) labels label-in place ;
 : end-image ( -- )
   here image-end !
+  fill-in-length
   begin here >target 15 and while 1 allot repeat    \ go to a multiple of 16
   stack-size allot s" data_stack_top" place-label
   stack-size allot s" return_stack_top" place-label

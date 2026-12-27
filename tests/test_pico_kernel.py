@@ -5,10 +5,14 @@ from pathlib import Path
 
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.pico_kernel import make_image, write_uf2
+from risc_v_4th.adapters.pico_kernel import FLASH, SRAM, make_image, write_uf2
 
-# The smallest marker for a RISC-V program, from table 504 in the RP2350 datasheet.
-MARKER = struct.pack("<5I", 0xFFFFDED3, 0x11010142, 0x000001FF, 0, 0xAB123579)
+# The marker that the chip looks for. Table numbers are from the RP2350 datasheet.
+START_OF_MARKER = 0xFFFFDED3
+RISCV_PROGRAM = 0x11010142  # table 504
+LOAD_MAP = 0x01000406  # one entry, with a relative address (table 505)
+END_OF_ITEMS = 0x000005FF  # the items above take 5 words
+END_OF_MARKER = 0xAB123579
 
 OUTPUT = Path(__file__).parent / "output"
 
@@ -16,14 +20,36 @@ OUTPUT = Path(__file__).parent / "output"
 def test_chip_can_recognise_the_kernel() -> None:
     # It must be in the first 4096 bytes. The chip starts running at the first address,
     # so the three instructions that start the board come before the marker.
-    assert_that(make_image().index(MARKER), equal_to(12))
+    words = struct.unpack("<9I", make_image()[12:48])
+    assert_that(words[:3], equal_to((START_OF_MARKER, RISCV_PROGRAM, LOAD_MAP)))
+    assert_that(words[6:], equal_to((END_OF_ITEMS, 0, END_OF_MARKER)))
 
 
-def test_uf2_file_holds_the_kernel() -> None:
-    """This leaves a file that can be copied to the board."""
-    OUTPUT.mkdir(exist_ok=True)
-    write_uf2(OUTPUT / "forth.uf2")
-    uf2 = (OUTPUT / "forth.uf2").read_bytes()
-    payloads = [uf2[start + 32 : start + 288] for start in range(0, len(uf2), 512)]
+def test_chip_can_copy_the_kernel_from_flash() -> None:
+    """Follow the load map, as the chip does when it starts from flash."""
     image = make_image()
-    assert_that(b"".join(payloads)[: len(image)], equal_to(image))
+    place = image.index(struct.pack("<I", LOAD_MAP))
+    distance, destination, length = struct.unpack("<iII", image[place + 4 : place + 16])
+    # The kernel starts this far from the load map, wherever it is stored.
+    assert_that(place + distance, equal_to(0))
+    assert_that(destination, equal_to(SRAM))
+    assert_that(length, equal_to(len(image)))
+    assert_that(length % 4, equal_to(0))
+
+
+def contents(uf2: bytes) -> tuple[int, bytes]:
+    """Return the first address in a UF2 file, and everything that it holds."""
+    blocks = [uf2[start : start + 512] for start in range(0, len(uf2), 512)]
+    (address,) = struct.unpack("<I", blocks[0][12:16])
+    return address, b"".join(block[32:288] for block in blocks)
+
+
+def test_uf2_files_hold_the_kernel() -> None:
+    """This leaves files that can be copied to the board."""
+    OUTPUT.mkdir(exist_ok=True)
+    image = make_image()
+    for name, place in [("forth.uf2", SRAM), ("forth-flash.uf2", FLASH)]:
+        write_uf2(OUTPUT / name, place)
+        address, held = contents((OUTPUT / name).read_bytes())
+        assert_that(address, equal_to(place))
+        assert_that(held[: len(image)], equal_to(image))

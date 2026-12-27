@@ -24,7 +24,7 @@ pip install -e .
 pytest tests/test_pico_kernel.py
 ```
 
-The last command builds the kernel under QEMU, and writes it to `tests/output/forth.uf2`.
+The last command builds the kernel under QEMU, and writes two files in `tests/output`. `forth.uf2` runs until you unplug the board. `forth-flash.uf2` [stays on the board](#keep-forth-on-the-board).
 
 ## 2. Connect the cables
 
@@ -44,9 +44,20 @@ The FTDI cable's red wire carries 5 V, which could damage the board. Do not push
 1. Plug in the FTDI cable, and run `tio /dev/ttyUSB0`.
 2. Hold down BOOTSEL on the board while you plug in its own USB cable. A disk called `RP2350` appears.
 3. Copy `tests/output/forth.uf2` to that disk. The disk vanishes, and Forth starts.
-4. Forth says its name and version, such as `risc-v-4th 0.2.4`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
+4. Forth says its name and version, such as `risc-v-4th 0.2.5`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
 
 Your flash is not changed. Forth is only in the board's working memory, so load it again after you unplug the board.
+
+## Keep Forth on the board
+
+Flash keeps what is in it when the power is off. If Forth is there, it starts whenever the board has power, from a PC or any other USB supply.
+
+**This replaces the program that is in the board's flash now.** Follow the same steps as before, but copy `tests/output/forth-flash.uf2` instead. After that, just plug the board in, without holding BOOTSEL.
+
+- The words that you define are not kept. They are only in the working memory.
+- To put a newer Forth in flash, do the same again.
+- You can still load `forth.uf2`. It runs until you unplug the board, and leaves the flash alone.
+- Holding BOOTSEL always gives you the disk, whatever is in the flash, because that part of the chip cannot be changed.
 
 ## If nothing happens
 

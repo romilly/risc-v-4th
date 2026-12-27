@@ -65,7 +65,7 @@ It also tells you if you take a number that is not there:
 drop stack underflow
 ```
 
-`bye` stops Forth. You then have to load it again.
+`bye` stops Forth. You then have to load it again, or unplug the board and plug it in if you [keep Forth on the board](load-the-board.md#keep-forth-on-the-board).
 
 Next, try the [Five Minute Tutorial](five-minute-tutorial.md).
 
