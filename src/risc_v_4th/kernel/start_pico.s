@@ -1,5 +1,5 @@
-# The first code to run on a Pico 2 or a Pico Plus 2 W. It sets up the board, then starts
-# Forth in the same way as on any other board. Section numbers in the Pico's
+# The first code to run on a Pico 2 or a Pico Plus 2 W. It sets up the board, then
+# starts Forth in the same way as on any other board. Section numbers in the Pico's
 # files refer to the RP2350 datasheet.
 
 # Writing to a register's address plus this clears only the bits that are 1 in

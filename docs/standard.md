@@ -1,6 +1,6 @@
 # How this Forth follows the standard
 
-This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `TRUE` and `\` from the Core Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico Plus 2 W and under QEMU.
+This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `TRUE` and `\` from the Core Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
 
 The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to each system, and [asks for them to be listed](https://forth-standard.org/standard/doc). This page lists ours.
 
