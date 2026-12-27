@@ -118,6 +118,19 @@ variable last-header 0 last-header !
 8 constant loop-end
 12 constant loop-size
 
+\ Some registers are only for controlling the processor. They have instructions of their
+\ own, which are not in the assembler of the first kernel.
+hex
+00001073 register-format csrrw,     \ to from register csrrw, writes it
+00002073 register-format csrrs,     \ with ZERO as from, this only reads it
+: csrr, ( to register -- ) zero swap csrrs, ;
+: csrw, ( register from -- ) swap zero rot rot csrrw, ;
+: mret, ( -- ) 30200073 , ;         \ leave a trap
+305 constant mtvec                  \ where to go when there is a trap
+341 constant mepc                   \ where MRET, goes
+342 constant mcause                 \ what caused the trap
+decimal
+
 \ Characters that ACCEPT deals with.
 4 constant end-of-input             \ tests send this when there is no more
 8 constant backspace-key

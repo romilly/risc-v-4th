@@ -26,6 +26,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - After text, align with `zeros-to-align`. `ALIGN` would leave whatever was in the memory before.
 - Never change `src/risc_v_4th/first_kernel/`. It is frozen, and only builds the current kernel. So `image.fs` can only use words that it has.
 - `forth` is the only command, in `terminal.py`. Do not add another unless asked. Python code should also work when pasted into a Jupyter notebook.
+- `traps.fs` reports mistakes that the processor finds. QEMU allows a cell at any address, so only the board can show that one.
 - Forth sends XON (17) when it is ready for a line. `Conversation` depends on this, and both runners hide it.
 
 ## Copyright

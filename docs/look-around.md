@@ -59,6 +59,6 @@ numbers 12 dump
 
 Each line has an address, up to 16 bytes, and the same bytes as characters. A dot stands for a byte that cannot be printed. The lowest byte of a number comes first, so 10 is `0A 00 00 00`.
 
-Only look at memory that exists. On the board, any other address can stop Forth, and you will have to [load it](load-the-board.md) again.
+If there is no memory at an address, Forth says `bad address`. Some addresses on the board control parts of the chip, and reading them can have an effect.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

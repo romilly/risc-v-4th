@@ -80,6 +80,12 @@ After these, it empties both stacks, abandons any unfinished definition and wait
 | `'` or `POSTPONE` at the end of a line, with no name | `?` |
 | Taking too much from the data stack | `stack underflow`. This is checked only after each word that is typed, not inside a definition |
 | `ABORT"` with a true flag | its own message |
+| Using an address where there is no memory, or that cannot be changed | `bad address` |
+| Using a cell at an address that is not a multiple of 4. QEMU allows this. `,` needs `ALIGN` first if you have used `C,` or `ALLOT` | `address is not a multiple of 4` |
+| Running something that is not machine code | `bad instruction` |
+
+The processor finds the last three, inside a definition too. It cannot find every mistake: an address that is wrong but does exist looks the same as a right one.
+
 
 `ABORT` does the same without a message. `QUIT` keeps the data stack.
 
@@ -110,8 +116,7 @@ Forth makes few checks, so that its code stays short and easy to read.
 - `PICK` with a number that is not less than the number of items below it.
 - Taking too much from the return stack, or filling either stack or the dictionary.
 - Giving back memory that holds definitions, with a negative `ALLOT`.
-- Reading or writing an address that is not in memory, also with `DUMP`. All of Forth can be overwritten, including its built-in words.
-- Reading or writing a cell at an address that is not a multiple of 4. QEMU allows this, but the board does not. `,` needs `ALIGN` first if you have used `C,` or `ALLOT`.
+- Writing to the wrong address. All of Forth can be overwritten, including its built-in words.
 - `>BODY` or `DOES>` with a word that `CREATE` did not make.
 - `HOLD`, `#`, `#S` or `SIGN` outside `<# ... #>`, or with more than 68 characters.
 - Changing the text of a string or of the typed line is allowed, but writing past its end is not checked.

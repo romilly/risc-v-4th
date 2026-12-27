@@ -7,6 +7,8 @@
 \   t0   W     the word being run: the address of its code field
 \   t1   X     a working register
 label start
+  t0 to trap la,
+  mtvec t0 csrw,
   psp to data_stack_top la,         \ both stacks grow down
   rsp to return_stack_top la,
   ip to first_thread la,
