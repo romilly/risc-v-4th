@@ -1,4 +1,4 @@
-\ Traps. When the processor cannot carry out an instruction, it goes to this code instead.
+\ Traps. When the processor cannot carry out an instruction, it comes here instead.
 \ The program cannot carry on, so say what was wrong and return to the prompt.
 
 \ trap: run the word report-trap, with the cause on the stack. The mistake may have
