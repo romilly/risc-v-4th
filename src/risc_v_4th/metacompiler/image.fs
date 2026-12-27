@@ -46,4 +46,12 @@ variable last-header 0 last-header !
 13 constant return-key
 127 constant delete-key
 
+\ Where each part is in a header, and the flag for a word that runs even when Forth is
+\ compiling. The layout is in headers.s.
+-4 constant header-link
+0 constant header-flags
+1 constant header-length
+2 constant header-name
+1 constant immediate-flag
+
 previous definitions

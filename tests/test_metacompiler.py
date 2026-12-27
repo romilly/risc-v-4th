@@ -12,6 +12,7 @@ import pytest
 from hamcrest import assert_that, equal_to
 
 from risc_v_4th.adapters.kernel_builder import (
+    KERNEL,
     PICO,
     QEMU,
     Board,
@@ -46,34 +47,50 @@ SHARED = [
 ]
 
 
-def gnu_part(board: Board, words: tuple[str, str], folder: Path) -> tuple[int, bytes]:
-    """Return the address and the bytes of some words that are next to each other."""
+def gnu_kernel(board: Board, folder: Path) -> tuple[dict[str, int], int, bytes]:
+    """Return the kernel's labels, the address where it begins, and its bytes."""
     kernel, binary = build_kernel(board, folder), folder / "kernel.bin"
     objcopy = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
     run_tool([*objcopy, str(kernel), str(binary)])
     labels = find_labels(kernel)
-    # A header begins with its link, 6 bytes before the name.
-    headers = sorted(
+    memory = min(labels["start"], labels.get("start_board", labels["start"]))
+    return labels, memory, binary.read_bytes()
+
+
+def find_headers(labels: dict[str, int]) -> list[int]:
+    """Return where each header begins: at its link, 6 bytes before the name."""
+    return sorted(
         address - 6
         for label, address in labels.items()
-        if label.startswith("name_") and not label.startswith("name_end")
+        if re.fullmatch(r"name_\d+", label)
     )
+
+
+def gnu_part(board: Board, words: tuple[str, str], folder: Path) -> tuple[int, bytes]:
+    """Return the address and the bytes of some words that are next to each other."""
+    labels, memory, code = gnu_kernel(board, folder)
+    headers = find_headers(labels)
     first, last = (labels[word] for word in words)
     # The kernel's first code comes before any header.
     start = max((header for header in headers if header < first), default=first)
     end = min(header for header in headers if header > last)
-    memory = min(labels["start"], labels.get("start_board", labels["start"]))
-    return start, binary.read_bytes()[start - memory : end - memory]
+    return start, code[start - memory : end - memory]
 
 
-def build_with_forth(part: str, start: int, link: int, outside: dict[str, int]) -> bytes:
+def build_with_forth(
+    part: str, start: int, link: int, outside: dict[str, int], board: Board
+) -> bytes:
     """Assemble part of the kernel, given the labels that it needs from the rest."""
     known = "\n".join(f"{place} known-label {name}" for name, place in outside.items())
     before = f"also assembler\n{start} image {link} last-header !\n{known}\nhere"
-    image_words = (SOURCE / "image.fs").read_text()
+    constants = "constants_qemu.fs" if board == QEMU else "constants_pico.fs"
+    image_words = "".join(
+        (SOURCE / name).read_text() for name in ["image.fs", constants]
+    )
     typed = f"{SHOW}{image_words}\n{before}\n{part}\nshow\n"
     screen = QemuRunner().run(typed).splitlines()
-    assert_that([line for line in screen if line.endswith("?")], equal_to([]))
+    mistakes = [line for line in screen if line.endswith(("?", "away", "already"))]
+    assert_that(mistakes, equal_to([]))
     cells = [int(cell) for cell in screen[-1].split()[1:-1]]
     return struct.pack(f"<{len(cells)}I", *cells)
 
@@ -93,31 +110,98 @@ def test_part_is_the_same_as_the_kernels(
     # The first header in a part has a link to the one before, or 0 if it is the first.
     link = 0 if labels["next"] == start else struct.unpack_from("<I", expected)[0]
     part = (SOURCE / name).read_text()
-    assert_that(build_with_forth(part, start, link, outside), equal_to(expected))
+    assert_that(build_with_forth(part, start, link, outside, board), equal_to(expected))
 
 
-# Some files also have words that are lists of addresses, which are not written for
-# Forth's assembler. So the primitives in these files are checked one at a time.
-MIXED_FILES = {
-    "text.fs": ["type", "accept"],
-    "numbers.fs": ["to_number"],
-}
-PRIMITIVES = [(file, word) for file, words in MIXED_FILES.items() for word in words]
+# Other files also have data, and words that are lists of addresses. Those are not
+# written for Forth's assembler, so each piece of machine code is checked on its own.
+# Pieces are separated by blank lines, and each has a label.
+MIXED_FILES = [
+    "text",
+    "numbers",
+    "interpreter",
+    "dictionary",
+    "compiler",
+    "core_source",
+    "start",
+    "console_qemu",
+    "start_pico",
+    "clock_pico",
+    "uart_pico",
+    "console_pico",
+]
 
 
-@pytest.mark.parametrize("board", [QEMU, PICO], ids=["qemu", "pico"])
-@pytest.mark.parametrize(("file", "word"), PRIMITIVES)
-def test_primitive_is_the_same_as_the_kernels(
-    file: str, word: str, board: Board, tmp_path: Path
+def find_pieces() -> list[tuple[Board, str, str]]:
+    """Return the board, the first label and the code of every piece."""
+    pieces: list[tuple[Board, str, str]] = []
+    for name in MIXED_FILES:
+        boards = [
+            board
+            for board, other in [(QEMU, "pico"), (PICO, "qemu")]
+            if not name.endswith(other)
+        ]
+        source = SOURCE / f"{name}.fs"
+        text = source.read_text() if source.exists() else ""
+        for part in text.split("\n\n"):
+            if labels := placed_labels(part):
+                pieces += [(board, labels[0], part) for board in boards]
+    return pieces
+
+
+def placed_labels(forth: str) -> list[str]:
+    return re.findall(r"^label (\w+)", forth, flags=re.M)
+
+
+PIECES = find_pieces()
+PIECE_NAMES = [
+    f"{label}-{'qemu' if board == QEMU else 'pico'}" for board, label, _ in PIECES
+]
+
+
+@pytest.mark.parametrize(("board", "first", "part"), PIECES, ids=PIECE_NAMES)
+def test_piece_is_the_same_as_the_kernels(
+    board: Board, first: str, part: str, tmp_path: Path
 ) -> None:
-    start, expected = gnu_part(board, (word, word), tmp_path)
-    labels = find_labels(tmp_path / "kernel.elf")
-    # Each word starts with a line for its header, and then its label.
-    words = re.split(r"^(?=header )", (SOURCE / file).read_text(), flags=re.M)
-    (part,) = [text for text in words if f"\nlabel {word}\n" in text]
-    code = re.sub(r"\\ .*", "", part)
-    needed = set(re.findall(r"\b(?:to|address-of) (\w+)", code))
-    outside = needed - set(re.findall(r"^label (\w+)", part, flags=re.M))
-    link = struct.unpack_from("<I", expected)[0]
-    known = {label: labels[label] for label in sorted(outside)}
-    assert_that(build_with_forth(part, start, link, known), equal_to(expected))
+    labels, memory, code = gnu_kernel(board, tmp_path)
+    headers = find_headers(labels)
+    start, link = labels[first], 0
+    if re.search("^header ", part, flags=re.M):
+        start = max(header for header in headers if header < start)
+        link = struct.unpack_from("<I", code, start - memory)[0]
+    placed = placed_labels(part)
+    # The piece ends at the next header, or at the next label that it does not have.
+    # CODE-FIELD does the work of the first word's label for its code.
+    ours = {*placed, f"{first}_code"}
+    others = [address for label, address in labels.items() if label not in ours]
+    end = min(place for place in [*headers, *others] if place > labels[first])
+    needed = re.findall(r"\b(?:to|address-of) (\w+)", re.sub(r"\\ .*", "", part))
+    outside = {label: labels[label] for label in sorted(set(needed) - set(placed))}
+    built = build_with_forth(part, start, link, outside, board)
+    assert_that(built, equal_to(code[start - memory : end - memory]))
+
+
+def machine_code_labels(assembly: str) -> set[str]:
+    """Return the labels in a file that are followed by an instruction."""
+    found: set[str] = set()
+    waiting: set[str] = set()
+    for line in re.sub(r"#.*", "", assembly).splitlines():
+        if label := re.match(r"(\w+):", line):
+            waiting.add(label[1])
+        elif line.strip():
+            if not line.split()[0].startswith((".", "header")):
+                found |= waiting
+            waiting = set()
+    return found
+
+
+FILES = [path.stem for path in sorted(KERNEL.glob("*.s")) if path.stem != "headers"]
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_no_machine_code_is_missing(name: str) -> None:
+    source = SOURCE / f"{name}.fs"
+    placed = set(placed_labels(source.read_text() if source.exists() else ""))
+    placed |= {f"{label}_code" for label in placed}
+    missing = machine_code_labels((KERNEL / f"{name}.s").read_text()) - placed
+    assert_that(sorted(missing), equal_to([]))

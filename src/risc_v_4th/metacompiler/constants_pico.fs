@@ -1,0 +1,68 @@
+\ Numbers for a Pico 2 or a Pico Plus 2 W. Section numbers refer to the RP2350
+\ datasheet.
+
+also assembler definitions
+hex
+
+\ Writing to a register's address plus CLEAR-BITS clears only the bits that are 1 in the
+\ word written, and plus SET-BITS sets them (section 2.1.3).
+2000 constant set-bits
+3000 constant clear-bits
+
+\ Each part of the chip has a bit in these registers.
+40020000 constant resets
+08 constant reset-done
+4000 constant pll-reset             \ bit 14
+08000000 constant uart1-reset       \ bit 27
+200 constant pads-reset             \ bit 9
+40 constant pins-reset              \ bit 6
+
+40010000 constant clocks
+3c constant system-clock-control
+44 constant system-clock-selected
+48 constant peripheral-clock-control
+800 constant clock-enable           \ bit 11
+
+40048000 constant crystal
+04 constant crystal-status
+0c constant crystal-startup
+fabaa0 constant enable-crystal      \ for a crystal of 1 to 15 MHz
+
+\ The PLL makes a fast clock from the crystal.
+40050000 constant pll
+04 constant pll-power
+08 constant pll-multiplier
+0c constant pll-dividers
+0c constant all-but-dividers        \ what to power on first
+04 constant everything              \ and then
+52000 constant divide-by-10         \ 5 in bits 16 to 18, 2 in bits 12 to 14
+
+40028000 constant pins              \ what each pin is connected to
+24 constant pin-4-function
+2c constant pin-5-function
+2 constant uart-function
+
+\ The electrics of each pin. Pins are cut off from the chip until bit 8 is cleared.
+\ Bit 6 lets the chip read the pin, bit 4 is for medium strength, and bit 1 ignores
+\ electrical noise. Bit 3 pulls the receiving pin high, so that it is quiet when no
+\ cable is connected.
+40038000 constant pads
+14 constant pad-4
+18 constant pad-5
+52 constant sending-pad
+5a constant receiving-pad
+
+40078000 constant uart              \ UART1 (section 12.1)
+00 constant uart-data
+18 constant uart-flags
+24 constant uart-divisor
+28 constant uart-divisor-fraction
+2c constant uart-format
+30 constant uart-control
+70 constant 8-bits-and-queues       \ 8 bits, and queues for 32 characters
+301 constant uart-on                \ turn on receiving, sending and the UART
+20 constant cannot-send             \ flag: the queue to send is full
+10 constant nothing-received        \ flag: no character is waiting
+
+decimal
+previous definitions
