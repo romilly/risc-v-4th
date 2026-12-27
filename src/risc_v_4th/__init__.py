@@ -1,3 +1,3 @@
 """Risc V 4th - A Python project following TDD principles."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

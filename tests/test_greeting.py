@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
+from risc_v_4th import __version__
 from risc_v_4th.adapters.qemu_runner import QemuRunner
 from tests.answers import screen_after
 
@@ -20,6 +21,11 @@ PROJECT = Path(__file__).parent.parent / "pyproject.toml"
 def test_forth_starts_with_its_name_and_version() -> None:
     version = tomllib.loads(PROJECT.read_text())["project"]["version"]
     assert_that(QemuRunner().run(""), equal_to(f"risc-v-4th {version}\n"))
+
+
+def test_python_package_has_the_same_version() -> None:
+    version = tomllib.loads(PROJECT.read_text())["project"]["version"]
+    assert_that(__version__, equal_to(version))
 
 
 def test_greeting_is_not_repeated_after_a_mistake() -> None:
