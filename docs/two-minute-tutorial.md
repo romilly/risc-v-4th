@@ -65,4 +65,6 @@ drop stack underflow
 
 `bye` stops Forth. You then have to load it again.
 
+Next, try the [Five Minute Tutorial](five-minute-tutorial.md).
+
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

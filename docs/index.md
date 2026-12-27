@@ -5,6 +5,7 @@
 ## Tutorials
 
 - [Two Minute Tutorial](two-minute-tutorial.md)
+- [Five Minute Tutorial](five-minute-tutorial.md): from `if` to machine code
 
 ## How-to guides
 
