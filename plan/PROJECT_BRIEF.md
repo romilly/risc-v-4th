@@ -34,11 +34,11 @@ These have not been discussed for this project. Please correct any that are wron
 | 1 | Threading | **decided: indirect** | 1 |
 | 2 | Standard | **decided: all Forth 2012 Core words, reached in stages** | 2 |
 | 3 | How to write the first kernel's high-level words | **decided: by hand, as lists of addresses** | 1 |
-| 4 | How `DOES>` works, and new code words | **decided: one spare cell in each `CREATE`d word** | 2 |
+| 4 | How `DOES>` works, and new code words | **decided: one spare cell in each `CREATE`d word** | 4 |
 | 5 | Dictionary layout, vocabularies and case | **decided: vocabularies; full names; ignore case** | 2 |
 | 6 | Errors | **decided: report and return to the prompt; few checks** | 2 |
-| 7 | Board and memory | Pico Plus 2 W, using only SRAM | 4 |
-| 8 | Console on the board | debugger buffers first, UART later | 4 |
+| 7 | Board and memory | **decided: Pico Plus 2 W, using only SRAM, loaded as a UF2 file** | 3 |
+| 8 | Console on the board | **decided: a UART, through an FTDI cable** | 3 |
 | 9 | Syntax of the Forth assembler | none yet | 6 |
 
 ### 1. Threading
@@ -115,19 +115,29 @@ Vocabularies keep apart words with the same name but different meanings. The met
 
 ### 7. Board and memory
 
-**Recommendation:** use the Pico Plus 2 W that already works with COIL, but only its 520 KB of SRAM. CamelForth for the 8051 takes about 6 KB. I expect ours to need tens of kilobytes, but that is not measured. If this works, a plain Pico 2 should also be able to run it, and we can leave out COIL's PSRAM code.
+**Decided:** use the Pico Plus 2 W, but only its 520 KB of SRAM. A plain Pico 2 should then also be able to run the kernel, and we can leave out COIL's PSRAM code. A Pico W cannot, because its RP2040 chip has only Arm cores.
 
-Starting from flash, so that Forth runs when the board is plugged in, is a possible later step.
+The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and copy the file.
+
+- The UF2 file says that it holds RISC-V code (family `0xe48bff5a`). The kernel contains a marker of 20 bytes, and the chip then switches from Arm to RISC-V by itself. See sections 5.1.20 and 5.9.5 of the [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
+- At first it loads into SRAM. That leaves the flash alone, but is lost when the power goes off. Starting from flash is a possible later step.
 
 ### 8. Console on the board
 
-QEMU has an emulated UART, which is already interactive. The board is harder, because it has no header pins.
+**Decided:** a UART, joined to the PC by a 3.3 V FTDI cable. Any terminal program can then be used, and no debug probe is needed. It has not been tried yet.
 
-- **Buffers in SRAM,** filled and read by the debugger. This works in COIL, but only in batches: the input is loaded before the program starts, and the output is read when it halts. It is enough for tests and the bootstrap, but it is not interactive.
-- **A UART:** truly interactive, and simple code. It needs soldered pins, or another connection to the board.
-- **USB:** needs only the ordinary cable, but a USB stack is large and would dominate the project.
+The board has no header pins, but its Qw/ST socket carries GP4 and GP5, which can act as UART1. A Qw/ST cable with loose ends avoids soldering:
 
-**Recommendation:** buffers first, then a UART. Milestone 4 needs the UART for the board to be interactive, so **check first whether you are willing to solder.** If not, we could try having the debugger exchange characters with the buffers while Forth runs. COIL has not tried that.
+| FTDI cable | Board | Usual Qw/ST colour |
+|---|---|---|
+| black, GND | GND | black |
+| yellow, RXD | GP4, UART1 TX | blue |
+| orange, TXD | GP5, UART1 RX | yellow |
+| **red: do not connect** | | red |
+
+On FTDI's 3.3 V cable, only the signals are 3.3 V. The red wire is 5 V. If the header pins are used instead, UART0 is on GP0 and GP1.
+
+COIL's debugger is still useful for tracing crashes.
 
 ### 9. Syntax of the Forth assembler
 
@@ -215,9 +225,9 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 ## Milestones
 
 1. **Walking skeleton:** a hand-made thread prints one character under QEMU, through the test port. This proves `NEXT`, the literals and the console.
-2. **Interactive Forth under QEMU:** the text interpreter and the compiler, with `:`, `;`, `IF`, loops and `DOES>`.
-3. **Forth in Forth:** the rest of the system is loaded from Forth source.
-4. **On the board:** pass the shared tests, then use it interactively.
+2. **Text interpreter under QEMU:** type numbers and the words of the kernel, and see the results.
+3. **On the board:** the same, at a terminal connected to the Pico Plus 2 W.
+4. **Compiler:** `:`, `;`, `IF`, loops and `DOES>`. The rest of the system is loaded from Forth source, under QEMU and on the board.
 5. **Standard:** pass the core tests of the Forth 2012 suite.
 6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
 7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.

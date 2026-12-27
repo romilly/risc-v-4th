@@ -25,7 +25,8 @@ THREADS = (KERNEL / "threads.s").read_text()
 ASSEMBLE = ["riscv64-unknown-elf-as", "-march=rv32ima", "-mabi=ilp32"]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv", "-T", str(KERNEL / "qemu.ld")]
 
-MACHINE = ["-machine", "virt", "-bios", "none"]
+# Leaving out unused devices and memory makes QEMU start much faster.
+MACHINE = ["-machine", "virt", "-bios", "none", "-nodefaults", "-m", "8M"]
 # Connect the emulated UART to standard input and output, and nothing else.
 CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
 EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
