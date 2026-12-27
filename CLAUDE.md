@@ -41,7 +41,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 
 - `src/risc_v_4th/kernel/` - Forth, in assembly language
 - `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, then `assembler.fs`
-- `src/risc_v_4th/metacompiler/` - the kernel's source for Forth's own assembler. `image.fs` has the words that build a new kernel. `tests/test_metacompiler.py` checks each part against the GNU assembler's, and `tests/test_bootstrap.py` checks whole kernels
+- `src/risc_v_4th/metacompiler/` - the kernel's source for Forth's own assembler. `image.fs` has the words that build a new kernel. `tests/test_bootstrap.py` checks that the result is the same as the GNU assembler's kernel
 - `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds and runs it
 - `tests/` - tests
 - `docs/` - documentation for users and developers
