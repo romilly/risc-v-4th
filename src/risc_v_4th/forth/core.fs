@@ -88,3 +88,39 @@
 : > ( n1 n2 -- flag ) swap < ;
 : max ( n1 n2 -- n3 ) 2dup < if swap then drop ;
 : min ( n1 n2 -- n3 ) 2dup > if swap then drop ;
+
+\ Numbers that take two cells, with the high half on top.
+: dnegate ( low high -- low high ) invert swap negate swap over 0= - ;
+: dabs ( low high -- low high ) dup 0< if dnegate then ;
+
+\ Signed multiplication and division. Work with numbers that have no sign, and then
+\ put the sign right. Exclusive-or gives a negative number when two signs differ.
+: m* ( n1 n2 -- low high )
+  2dup xor >r
+  abs swap abs um*
+  r> 0< if dnegate then ;
+
+\ Divide, rounding towards zero. The remainder has the sign of the dividend.
+: sm/rem ( low high divisor -- remainder quotient )
+  2dup xor >r             \ the sign of the quotient
+  over >r                 \ the sign of the remainder
+  abs >r dabs r> um/mod
+  swap r> 0< if negate then
+  swap r> 0< if negate then ;
+
+\ Divide, rounding down. If rounding towards zero left a remainder with the wrong
+\ sign, the quotient is one too many.
+: fm/mod ( low high divisor -- remainder quotient )
+  dup >r sm/rem
+  over if                 \ is there a remainder?
+    over r@ xor 0<        \ is its sign different from the divisor's?
+    if 1- swap r@ + swap then
+  then
+  r> drop ;
+
+\ The other words for division round towards zero.
+: /mod ( n1 n2 -- remainder quotient ) >r s>d r> sm/rem ;
+: / ( n1 n2 -- quotient ) /mod swap drop ;
+: mod ( n1 n2 -- remainder ) /mod drop ;
+: */mod ( n1 n2 n3 -- remainder quotient ) >r m* r> sm/rem ;
+: */ ( n1 n2 n3 -- quotient ) */mod swap drop ;

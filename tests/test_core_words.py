@@ -109,3 +109,59 @@ def test_words_that_change_one_number(line: str, answer: str) -> None:
 )
 def test_words_that_compare_two_numbers(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+# In these tests the quotient is printed first, and then the remainder.
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        # Rounding towards zero gives a remainder with the sign of the dividend.
+        ("7 s>d 3 sm/rem . . -7 s>d 3 sm/rem . .", "2 1 -2 -1 ok"),
+        ("7 s>d -3 sm/rem . . -7 s>d -3 sm/rem . .", "-2 1 2 -1 ok"),
+        # Rounding down gives a remainder with the sign of the divisor.
+        ("7 s>d 3 fm/mod . . -7 s>d 3 fm/mod . .", "2 1 -3 2 ok"),
+        ("7 s>d -3 fm/mod . . -7 s>d -3 fm/mod . .", "-3 -2 2 -1 ok"),
+        # They agree when nothing is left over.
+        ("-6 s>d 3 sm/rem . . -6 s>d 3 fm/mod . .", "-2 0 -2 0 ok"),
+        # The dividend can need both cells.
+        ("-1 1 4 sm/rem . . -1 1 4 fm/mod . .", f"{LARGEST} 3 {LARGEST} 3 ok"),
+        (f"{SMALLEST} dup m* {SMALLEST} sm/rem . .", f"{SMALLEST} 0 ok"),
+        (f"{SMALLEST} dup m* {SMALLEST} fm/mod . .", f"{SMALLEST} 0 ok"),
+        (f"{SMALLEST} {LARGEST} m* {LARGEST} sm/rem . .", f"{SMALLEST} 0 ok"),
+        (f"{SMALLEST} {LARGEST} m* {LARGEST} fm/mod . .", f"{SMALLEST} 0 ok"),
+        (f"{SMALLEST} s>d 1 sm/rem . . {SMALLEST} s>d 1 fm/mod . .",
+         f"{SMALLEST} 0 {SMALLEST} 0 ok"),
+    ],
+)
+def test_double_numbers_can_be_divided(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        # The high half is printed first.
+        ("3 3 m* . . -3 3 m* . . -3 -3 m* . .", "0 9 -1 -9 0 9 ok"),
+        (f"0 {SMALLEST} m* . . 2 {SMALLEST} m* . .", "0 0 -1 0 ok"),
+        (f"{SMALLEST} dup m* . .", "1073741824 0 ok"),
+        (f"{LARGEST} dup m* . .", "1073741823 1 ok"),
+    ],
+)
+def test_signed_product_can_need_two_cells(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        # These all round towards zero.
+        ("7 2 / . -7 2 / . 7 -2 / . -7 -2 / .", "3 -3 -3 3 ok"),
+        ("7 2 mod . -7 2 mod . 7 -2 mod . -7 -2 mod .", "1 -1 1 -1 ok"),
+        ("-7 2 /mod . .", "-3 -1 ok"),
+        # The product is too large for one cell.
+        ("1000000 1000000 1000003 */ .", "999997 ok"),
+        ("-1000000 1000000 1000003 */mod . .", "-999997 -9 ok"),
+    ],
+)
+def test_single_numbers_can_be_divided(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
