@@ -105,10 +105,17 @@ name_not_found:                                 # ( address length 0 )
         .word   literal, literal, comma, comma  # compile LIT, then the number
         .word   branch, interpret_next_name
 name_is_unknown:
-        .word   type, literal, unknown_message, literal, UNKNOWN_LENGTH, type
-        .word   carriage_return, abort
+        .word   unknown_name
 end_of_line:
         .word   drop, drop, exit
+
+# unknown_name ( address length -- ) report a name that Forth does not know, and
+# return to the prompt.
+        .balign 4
+unknown_name:
+        .word   enter
+        .word   type, literal, unknown_message, literal, UNKNOWN_LENGTH, type
+        .word   carriage_return, abort
 
 # QUIT ( -- ) forget what was running, and interpret lines for ever. If a
 # definition was not finished, it is abandoned.

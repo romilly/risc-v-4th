@@ -76,6 +76,23 @@ immediate_code:
         sb      t1, HEADER_FLAGS(t0)
         j       next
 
+# ' ( -- word ) take a name from the line, and find the word that it belongs to.
+        header  "'"
+tick:
+        .word   enter, find_name, drop, exit
+
+# find_name ( -- word 1|-1 ) take a name from the line, and look for it. The
+# number is 1 for an immediate word, and -1 for any other. If there is no such
+# word, say so and return to the prompt.
+        .balign 4
+find_name:
+        .word   enter
+        .word   parse_name, over, over, find_in_order
+        .word   dup, zero_branch, no_word_has_this_name
+        .word   to_r, to_r, drop, drop, r_from, r_from, exit
+no_word_has_this_name:                          # ( address length 0 )
+        .word   drop, unknown_name
+
 # make_header ( address length -- ) add a header with this name to the
 # dictionary. See headers.s for its layout. The word cannot be found until
 # reveal has run.

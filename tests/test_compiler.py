@@ -101,3 +101,17 @@ def test_brackets_run_words_inside_a_definition() -> None:
 )
 def test_immediate_word_runs_while_compiling(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+@pytest.mark.parametrize(
+    ("typed", "screen"),
+    [
+        ("3 ' dup execute + .\n", "3 ' dup execute + . 6 ok\n"),
+        # Inside a definition, it takes the name when the definition runs.
+        (": seven 7 ; : run ' execute ; run seven .\n",
+         ": seven 7 ; : run ' execute ; run seven . 7 ok\n"),
+        ("' frob 1 .\n", "' frob 1 . frob ?\n"),
+    ],
+)
+def test_tick_finds_a_word(typed: str, screen: str) -> None:
+    assert_that(QemuRunner().run(typed), equal_to(screen))

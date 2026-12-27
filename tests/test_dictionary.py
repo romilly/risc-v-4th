@@ -68,6 +68,7 @@ NAMES = {
     "colon": ":",
     "right_bracket": "]",
     "immediate": "IMMEDIATE",
+    "tick": "'",
     "state": "STATE",
     "interpret": "INTERPRET",
     "quit": "QUIT",
