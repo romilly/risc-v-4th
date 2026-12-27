@@ -5,8 +5,7 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
-from tests.answers import answer_to
+from tests.answers import answer_to, screen_after
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -287,7 +286,7 @@ def test_abort_quote_stops_if_a_flag_is_true() -> None:
         ': check abort" too big" 7 . ; ok\n0 check 7 ok\n'
         "5 1 check 8 . too big\ndepth . 0 ok\n"
     )
-    assert_that(QemuRunner().run(typed), equal_to(expected))
+    assert_that(screen_after(typed), equal_to(expected))
 
 
 QUERY = ": query bl word count environment? . ; "

@@ -1,11 +1,11 @@
-\ The part of Forth that is written in core.fs and assembler.fs. Their text is in the
-\ kernel, and is compiled each time that Forth starts.
+\ The part of Forth that is written in core.fs and assembler.fs. Their text, and that of
+\ greeting.fs, is in the kernel, and is compiled each time that Forth starts.
 
 \ CORE-SOURCE ( -- address length ) the text. The metacompiler copies it to the kernel
 \ that it builds.
 : CORE-SOURCE address-of core_source address-of core_length @ ;
 
-\ load-core ( -- ) interpret core.fs, and then assembler.fs. This is done a line at a
+\ load-core ( -- ) interpret the text of those files. This is done a line at a
 \ time, because that is what a comment ends with. What is left of the text waits on
 \ the return stack, so that a definition can use the data stack from one line to the
 \ next.

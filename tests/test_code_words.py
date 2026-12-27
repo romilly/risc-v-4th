@@ -5,8 +5,7 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
-from tests.answers import answer_to
+from tests.answers import answer_to, screen_after
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -37,7 +36,7 @@ def test_code_words_run(line: str, answer: str) -> None:
 def test_unfinished_code_word_cannot_be_found() -> None:
     typed = "code bad frob\nonly bad\n5 .\n"
     expected = "code bad frob frob ?\nonly bad bad ?\n5 . 5 ok\n"
-    assert_that(QemuRunner().run(typed), equal_to(expected))
+    assert_that(screen_after(typed), equal_to(expected))
 
 
 # The greatest number that divides two others. It jumps both forwards and back.
@@ -58,7 +57,7 @@ end-code
 
 def last_answer(typed: str) -> str:
     """Type some lines, and return what Forth shows for the last one."""
-    return QemuRunner().run(typed).splitlines()[-1]
+    return screen_after(typed).splitlines()[-1]
 
 
 def test_code_word_can_loop_and_decide() -> None:
@@ -100,7 +99,7 @@ def test_missing_label_is_reported() -> None:
     expected = (
         "code bad to nowhere j, label here-it-is end-code nowhere ?\nonly bad bad ?\n"
     )
-    assert_that(QemuRunner().run(typed), equal_to(expected))
+    assert_that(screen_after(typed), equal_to(expected))
 
 
 def test_label_cannot_be_in_two_places() -> None:

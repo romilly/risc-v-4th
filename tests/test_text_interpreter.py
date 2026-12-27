@@ -3,7 +3,8 @@ import shutil
 import pytest
 from hamcrest import assert_that, ends_with, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import screen_after
+
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -31,7 +32,7 @@ pytestmark = pytest.mark.skipif(
     ],
 )
 def test_typed_lines_are_interpreted(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 # These store text as a number, whose lowest byte is the first character.
@@ -41,21 +42,21 @@ UNKNOWN = int.from_bytes(b"zz  ", "little")
 
 def test_evaluate_runs_text_then_the_rest_of_the_line() -> None:
     typed = f"create t {ONE_TWO} , t 4 evaluate + .\n"
-    assert_that(QemuRunner().run(typed), equal_to(f"{typed[:-1]} 3 ok\n"))
+    assert_that(screen_after(typed), equal_to(f"{typed[:-1]} 3 ok\n"))
 
 
 def test_typed_lines_are_read_after_a_mistake_in_evaluated_text() -> None:
     typed = f"create t {UNKNOWN} , t 4 evaluate 1 ."
     expected = f"{typed} zz ?\n2 . 2 ok\n"
-    assert_that(QemuRunner().run(f"{typed}\n2 .\n"), equal_to(expected))
+    assert_that(screen_after(f"{typed}\n2 .\n"), equal_to(expected))
 
 
 def test_refill_reads_the_next_line() -> None:
-    screen = QemuRunner().run("5 refill . .\n. 6 . .\n")
+    screen = screen_after("5 refill . .\n. 6 . .\n")
     # What is left of the first line is forgotten.
     assert_that(screen, equal_to("5 refill . . . 6 . .-1 6 5 ok\n"))
 
 
 def test_refill_gives_false_for_evaluated_text() -> None:
     typed = ': try s" refill 7" evaluate ; try . .\n'
-    assert_that(QemuRunner().run(typed), ends_with("7 0 ok\n"))
+    assert_that(screen_after(typed), ends_with("7 0 ok\n"))

@@ -3,8 +3,8 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
 from tests.stack import stack_after
+from tests.answers import screen_after
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -231,7 +231,7 @@ def test_new_words_go_into_the_current_vocabulary() -> None:
         ": secret 5 ;\nset-current\nsecret\n"
         "bl word secret count mine search-wordlist . execute .\n"
     )
-    last_two_lines = QemuRunner().run(typed).splitlines()[-2:]
+    last_two_lines = screen_after(typed).splitlines()[-2:]
     assert_that(
         last_two_lines,
         equal_to([

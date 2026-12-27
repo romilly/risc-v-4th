@@ -23,7 +23,7 @@ The tests that need QEMU are skipped if it is not installed. No board is needed.
 ## Where things are
 
 - `src/risc_v_4th/kernel/`: Forth itself, in assembly language. Files ending in `_qemu` or `_pico` are for one board.
-- `src/risc_v_4th/forth/core.fs`: the part of Forth that is written in Forth. `assembler.fs`, next to it, is the assembler. The kernel holds the text of both, and compiles it each time it starts. If it has a mistake, Forth reports it at start-up.
+- `src/risc_v_4th/forth/core.fs`: the part of Forth that is written in Forth. `assembler.fs`, next to it, is the assembler, and `greeting.fs` prints the name and version. The kernel holds the text of all three, and compiles it each time it starts. If it has a mistake, Forth reports it at start-up.
 - `src/risc_v_4th/metacompiler/`: the kernel again, written in Forth and for Forth's own assembler. Forth can build itself from this. The result must have the same bytes as the GNU assembler's kernel, so any change to the kernel must be made in both places.
 - `src/risc_v_4th/adapters/`: Python code that builds the kernel, runs it under QEMU and makes the UF2 file.
 - `tests/`: `test_text_interpreter.py` types lines at Forth and checks its answers. `test_forth_2012.py` runs the standard's own tests of the Core words. Most of the others test single words.
@@ -51,6 +51,6 @@ second_generation = metacompile(QEMU, QemuRunner())
 print(QemuImageRunner(second_generation).run("1 2 + .\n"))
 ```
 
-`metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. The new kernel gets its text of `core.fs` and `assembler.fs` from the Forth that builds it. So after a change to one of those files, start again from the GNU assembler's kernel, as above.
+`metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. The new kernel gets its text of `core.fs`, `assembler.fs` and `greeting.fs` from the Forth that builds it. So after a change to one of those files, start again from the GNU assembler's kernel, as above.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

@@ -5,7 +5,8 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import screen_after
+
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -21,7 +22,7 @@ pytestmark = pytest.mark.skipif(
     ],
 )
 def test_comma_adds_a_cell_to_the_dictionary(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 @pytest.mark.parametrize(
@@ -43,7 +44,7 @@ def test_comma_adds_a_cell_to_the_dictionary(typed: str, screen: str) -> None:
     ],
 )
 def test_create_makes_a_word_for_some_data(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 @pytest.mark.parametrize(
@@ -62,7 +63,7 @@ def test_create_makes_a_word_for_some_data(typed: str, screen: str) -> None:
     ],
 )
 def test_colon_defines_a_word(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 @pytest.mark.parametrize(
@@ -76,13 +77,13 @@ def test_colon_defines_a_word(typed: str, screen: str) -> None:
     ],
 )
 def test_mistake_abandons_the_definition(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 def test_brackets_run_words_inside_a_definition() -> None:
     typed = ": five [ 1 2 + . ] 5 ; five .\n"
     expected = ": five [ 1 2 + . ] 5 ; five . 3 5 ok\n"
-    assert_that(QemuRunner().run(typed), equal_to(expected))
+    assert_that(screen_after(typed), equal_to(expected))
 
 
 @pytest.mark.parametrize(
@@ -100,7 +101,7 @@ def test_brackets_run_words_inside_a_definition() -> None:
     ],
 )
 def test_immediate_word_runs_while_compiling(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 @pytest.mark.parametrize(
@@ -114,7 +115,7 @@ def test_immediate_word_runs_while_compiling(typed: str, screen: str) -> None:
     ],
 )
 def test_tick_finds_a_word(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 @pytest.mark.parametrize(
@@ -131,4 +132,4 @@ def test_tick_finds_a_word(typed: str, screen: str) -> None:
     ],
 )
 def test_postpone_delays_a_word(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))

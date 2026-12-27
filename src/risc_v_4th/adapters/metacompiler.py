@@ -10,7 +10,7 @@ SOURCE = Path(__file__).parent.parent / "metacompiler"
 
 
 def metacompile(board: Board, runner: ForthRunner) -> bytes:
-    """Type the kernel's source at a running Forth, and return the kernel it builds."""
+    """Type the kernel's source at a running Forth, and return the new kernel."""
     screen = runner.run(metacompiler_source(board))
     image = re.search(r"^show-image\s([0-9A-F\s]+) ok$", screen, flags=re.M)
     if not image:

@@ -9,7 +9,7 @@ import shutil
 from functools import cache
 
 import pytest
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, ends_with, equal_to
 
 from risc_v_4th.adapters.kernel_builder import PICO, QEMU, Board, kernel_bytes
 from risc_v_4th.adapters.metacompiler import metacompile
@@ -54,4 +54,4 @@ def test_third_generation_is_the_same_as_the_second(board: Board) -> None:
 def test_second_generation_runs_forth() -> None:
     typed = ": square dup * ; 7 square ."
     screen = QemuImageRunner(second_generation(QEMU)).run(f"{typed}\n")
-    assert_that(screen, equal_to(f"{typed} 49 ok\n"))
+    assert_that(screen, ends_with(f"\n{typed} 49 ok\n"))

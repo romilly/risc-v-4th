@@ -7,7 +7,7 @@
 core_text:
         .word   enter, literal, core_source, literal, core_length, fetch, exit
 
-# load_core ( -- ) interpret core.fs, and then assembler.fs. This is done a line at a
+# load_core ( -- ) interpret the files at the end of this one. This is done a line at a
 # time, because that is what a comment ends with. What is left of the text waits on
 # the return stack, so that a definition can use the data stack from one line to the
 # next.
@@ -54,4 +54,5 @@ core_length:
 core_source:
         .incbin "core.fs"
         .incbin "assembler.fs"
+        .incbin "greeting.fs"
 1:

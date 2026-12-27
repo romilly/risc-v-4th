@@ -5,8 +5,7 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
-from tests.answers import answer_to
+from tests.answers import answer_to, screen_after
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -21,7 +20,7 @@ pytestmark = pytest.mark.skipif(
     ],
 )
 def test_backslash_ignores_the_rest_of_the_line(typed: str, screen: str) -> None:
-    assert_that(QemuRunner().run(typed), equal_to(screen))
+    assert_that(screen_after(typed), equal_to(screen))
 
 
 @pytest.mark.parametrize(
@@ -52,7 +51,7 @@ def test_if_chooses_what_to_run(line: str, answer: str) -> None:
 def test_if_can_be_spread_over_several_lines() -> None:
     typed = ": test\nif 1\nelse 2 then ;\n0 test .\n"
     expected = ": test \nif 1 \nelse 2 then ; ok\n0 test . 2 ok\n"
-    assert_that(QemuRunner().run(typed), equal_to(expected))
+    assert_that(screen_after(typed), equal_to(expected))
 
 
 @pytest.mark.parametrize(

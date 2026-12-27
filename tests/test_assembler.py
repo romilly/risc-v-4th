@@ -8,7 +8,7 @@ import pytest
 from hamcrest import assert_that, equal_to
 
 from risc_v_4th.adapters.kernel_builder import ASSEMBLE, LINK, run_tool
-from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import screen_after
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -19,7 +19,7 @@ SHOW = ": show begin dup here < while dup @ u. cell+ repeat drop ;\n"
 
 def assemble_with_forth(code: str) -> list[int]:
     typed = f"{SHOW}also assembler here\n{code}\nshow\n"
-    answer = QemuRunner().run(typed).splitlines()[-1]
+    answer = screen_after(typed).splitlines()[-1]
     return [int(cell) for cell in answer.split()[1:-1]]
 
 
@@ -182,7 +182,7 @@ j far
 near:
 .space 100000
 far:"""
-    answer = QemuRunner().run(f"also assembler here{forth}\n").splitlines()[-1]
+    answer = screen_after(f"also assembler here{forth}\n").splitlines()[-1]
     cells = [int(cell) for cell in answer.split() if cell.isdigit()]
     assert_that(cells, equal_to(assemble_with_gnu(gnu, tmp_path)[:2]))
 

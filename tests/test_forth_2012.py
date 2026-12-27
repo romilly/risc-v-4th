@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, empty, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import screen_after
+
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -19,7 +20,7 @@ REPORT = "decimal cr #errors @ .\n"
 def run_core_tests(before: str = "") -> list[str]:
     """Return what Forth shows. The last line has the number of errors."""
     tests = [(SUITE / name).read_text() for name in ("tester.fr", "core.fr")]
-    return QemuRunner().run("".join([before, *tests, REPORT])).splitlines()
+    return screen_after("".join([before, *tests, REPORT])).splitlines()
 
 
 def test_core_words_pass_the_standard_tests() -> None:
