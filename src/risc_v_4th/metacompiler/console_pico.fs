@@ -10,14 +10,41 @@ label wait_until_ready
   a0 uart-data t0 sw,
   ret,
 
-\ receive_character: wait for a character, and return its code in a0. Uses t0.
-label receive_character
+\ read_character: return the code of the character that is waiting in a0, or -1 if there
+\ is none. Uses t0.
+label read_character
   t0 uart li,
-label wait_for_character
   a0 uart-flags t0 lw,
   a0 a0 nothing-received andi,
-  a0 to wait_for_character bnez,
+  a0 to nothing_is_waiting bnez,
   a0 uart-data t0 lbu,      \ the other bits say what went wrong
+  ret,
+label nothing_is_waiting
+  a0 -1 li,
+  ret,
+
+\ set_up_console_interrupt: tell the processor to accept the UART's interrupts, and the
+\ UART to make them. Uses t0 and t1.
+label set_up_console_interrupt
+  t0 allow-uart-interrupt li,
+  zero t0 meiea csrrw,
+
+\ listen_to_console: make interrupts when characters arrive. Uses t0 and t1.
+label listen_to_console
+  t0 uart li,
+  t1 when-received li,
+  t1 uart-interrupts t0 sw,
+  ret,
+
+\ ignore_console: make no interrupts, but keep the characters. Uses t0.
+label ignore_console
+  t0 uart li,
+  zero uart-interrupts t0 sw,
+  ret,
+
+\ accept_interrupt: there is nothing to do. The UART's interrupt ends when all of its
+\ characters have been read.
+label accept_interrupt
   ret,
 
 \ stop: do nothing until the board is reset. This does not return.

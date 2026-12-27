@@ -17,6 +17,7 @@ SHARED_FILES = [
     "numbers",
     "interpreter",
     "traps",
+    "interrupts",
     "compiler",
     "core_source",
     "dictionary",

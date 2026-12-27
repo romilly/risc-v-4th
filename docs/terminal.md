@@ -14,7 +14,7 @@ Close `tio` first, because only one program can use the port. The board needs ve
 
 ```text
 $ forth --qemu
-risc-v-4th 0.2.7
+risc-v-4th 0.2.8
 > 1 2 + .
 3 ok
 ```
@@ -50,6 +50,19 @@ Correct the file and load it again. The words from before the mistake are still 
 
 The prompt comes back when Forth is ready for another line. Until then, any keys that you press go to the program, for words such as `key`.
 
-Nothing can interrupt a program on the board. Ctrl-C stops the `forth` command, but the program carries on. If it never ends, unplug the board, or press its reset button if it has one.
+Ctrl-C stops the program, and brings the prompt back. Your words are kept, but the stacks are emptied:
+
+```text
+> : forever begin 0 until ;
+ok
+> forever
+
+stopped
+> 
+```
+
+At the prompt, Ctrl-C forgets the line that you are typing.
+
+If Ctrl-C does nothing, press Ctrl-\ to end the `forth` command. The program carries on, so unplug the board to stop it. This can happen if the program has damaged Forth, or is in a [critical word](standard.md#interrupts) that never ends.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

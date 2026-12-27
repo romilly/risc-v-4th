@@ -9,6 +9,9 @@
 label start
   t0 to trap la,
   mtvec t0 csrw,
+  to set_up_console_interrupt call,
+  t0 from-outside li,
+  mie t0 csrw,                      \ QUIT turns interrupts on
   psp to data_stack_top la,         \ both stacks grow down
   rsp to return_stack_top la,
   ip to first_thread la,

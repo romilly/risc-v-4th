@@ -23,10 +23,15 @@ class TerminalConsole(Console):
         self.has_keys = sys.stdin.isatty()
 
     def read_line(self) -> str | None:
-        try:
-            return input(PROMPT if self.has_keys else "")
-        except EOFError:
-            return None
+        while True:
+            try:
+                return input(PROMPT if self.has_keys else "")
+            except EOFError:
+                return None
+            except KeyboardInterrupt:
+                if not self.has_keys:
+                    raise
+                print()  # Ctrl-C forgets the line, so ask for another
 
     def write(self, text: str) -> None:
         sys.stdout.write(text)
@@ -39,10 +44,20 @@ class TerminalConsole(Console):
             return
         settings = termios.tcgetattr(self.keyboard)
         tty.setcbreak(self.keyboard)
+        self.pass_ctrl_c()
         try:
             yield
         finally:
             termios.tcsetattr(self.keyboard, termios.TCSANOW, settings)
+
+    def pass_ctrl_c(self) -> None:
+        """Make Ctrl-C a key like any other, so that it stops Forth and not this."""
+        settings = termios.tcgetattr(self.keyboard)
+        control_characters = settings[6]
+        control_characters[termios.VINTR] = os.fpathconf(
+            self.keyboard, "PC_VDISABLE"
+        ).to_bytes()
+        termios.tcsetattr(self.keyboard, termios.TCSANOW, settings)
 
     def typed_keys(self) -> str:
         if self.has_keys and select.select([self.keyboard], [], [], 0)[0]:

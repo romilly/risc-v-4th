@@ -42,8 +42,10 @@ There is no `PAD`. No memory is read-only.
 ## Typing and printing
 
 - The console is the serial port, for both input and output. There is no way to choose another.
-- Characters are 8 bits. `KEY` and `EMIT` pass on every value unchanged, including control characters.
+- Characters are 8 bits. `EMIT` passes on every value unchanged, and so does `KEY`, except for Ctrl-C (3).
 - `ACCEPT` ends at a carriage return or a new line, and shows nothing for it. Backspace and Delete rub out the last character. It has no other editing.
+- **Ctrl-C stops the program** that is running, and Forth says `stopped`. Forth then does the same as `ABORT`. It also forgets any characters that no program has read.
+- Up to 255 characters can wait to be read. If more arrive, Ctrl-C does not work until some are read, and the board can lose characters.
 - **Ctrl-D stops Forth** if it is typed while Forth is reading a line. The tests use this.
 - Forth sends the control character XON (17) each time that it is ready for a line. Terminals do not show it. The [forth command](terminal.md) uses it.
 - Forth shows `ok` after each line, unless it is in the middle of a definition.
@@ -62,7 +64,13 @@ There is no `PAD`. No memory is read-only.
 ## Time
 
 - `MS` uses a timer that counts 150 million times a second on the board, and 10 million under QEMU. It waits a little longer than you ask, because Forth takes some time to count.
-- Forth does nothing else while it waits, and nothing can interrupt it.
+- Forth does nothing else while it waits, but Ctrl-C can stop it.
+
+## Interrupts
+
+- `CRITICAL ( word -- )` runs a word and holds back interrupts until it has finished. `' update critical` runs `update`. The word can use the stack as usual, and can run other critical words. This is not a standard word.
+- Ctrl-C uses an interrupt, so it waits for a critical word to finish. Keep critical words short, and do not use `KEY` or `ACCEPT` in them. They would wait for ever, because characters arrive by interrupt too.
+- A mistake or `ABORT` in a critical word turns interrupts on again.
 
 ## Compiling
 

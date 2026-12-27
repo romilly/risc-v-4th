@@ -66,6 +66,14 @@ fabaa0 constant enable-crystal      \ for a crystal of 1 to 15 MHz
 301 constant uart-on                \ turn on receiving, sending and the UART
 20 constant cannot-send             \ flag: the queue to send is full
 10 constant nothing-received        \ flag: no character is waiting
+38 constant uart-interrupts
+50 constant when-received           \ the queue is filling, or has waited for a time
+
+\ Interrupts that come from outside the processor have numbers. UART1 has 34 (section
+\ 3.2). This register allows them, in groups of 16. The low bits choose the group, and
+\ the high bits have one for each number in it (section 3.8.6.1.1).
+be0 constant meiea
+00040002 constant allow-uart-interrupt      \ group 2, number 2
 
 decimal
 previous definitions

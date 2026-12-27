@@ -10,14 +10,49 @@ label wait_until_ready
   a0 0 t0 sb,
   ret,
 
-\ receive_character: wait for a character, and return its code in a0. Uses t0.
-label receive_character
+\ read_character: return the code of the character that is waiting in a0, or -1 if there
+\ is none. Uses t0.
+label read_character
   t0 uart li,
-label wait_for_character
   a0 uart-status t0 lbu,
   a0 a0 has-received andi,
-  a0 to wait_for_character beqz,
+  a0 to nothing_is_waiting beqz,
   a0 0 t0 lbu,
+  ret,
+label nothing_is_waiting
+  a0 -1 li,
+  ret,
+
+\ set_up_console_interrupt: tell the interrupt controller to pass on the UART's
+\ interrupts, and the UART to make them. Uses t0 and t1.
+label set_up_console_interrupt
+  t1 1 li,
+  t0 uart-priority li,
+  t1 0 t0 sw,               \ 0 would mean never
+  t0 interrupts-enabled li,
+  t1 uart-interrupt li,
+  t1 0 t0 sw,
+
+\ listen_to_console: make an interrupt for each character that arrives. Uses t0 and t1.
+label listen_to_console
+  t0 uart li,
+  t1 1 li,
+  t1 uart-interrupts t0 sb,
+  ret,
+
+\ ignore_console: make no interrupts, but keep the characters. Uses t0.
+label ignore_console
+  t0 uart li,
+  zero uart-interrupts t0 sb,
+  ret,
+
+\ accept_interrupt: tell the interrupt controller that this interrupt has been dealt
+\ with. Do this before reading the UART, so that a character which arrives meanwhile
+\ makes another one. Uses t0 and t1.
+label accept_interrupt
+  t0 interrupt-claim li,
+  t1 0 t0 lw,               \ which interrupt it is
+  t1 0 t0 sw,
   ret,
 
 \ stop: end the emulation. This does not return.

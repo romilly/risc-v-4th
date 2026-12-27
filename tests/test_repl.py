@@ -26,6 +26,15 @@ pytestmark = pytest.mark.skipif(
 
 FORTH = [sys.executable, "-m", "risc_v_4th.adapters.terminal"]
 
+# Ctrl-C only reaches a program that has a terminal of its own. It is ignored if the
+# tests were started in the background, so turn it on again.
+START_LIKE_A_SHELL = """
+import os, signal, sys
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+os.login_tty(0)
+os.execv(sys.argv[1], sys.argv[1:])
+"""
+
 
 def shown_after(*lines: str, keys: str = "") -> str:
     """Type some lines at the prompt, and return what the user sees."""
@@ -70,19 +79,25 @@ def test_command_can_take_its_lines_from_a_file() -> None:
     assert_that(result.stdout, contains_string("\n3 ok\n"))
 
 
+class Screen:
+    """What a program shows on a terminal, as seen from the keyboard's end."""
+
+    def __init__(self, keyboard: int) -> None:
+        self.keyboard = keyboard
+        self.unread = b""
+
+    def read_until(self, expected: bytes) -> None:
+        """Wait for some text, and forget everything up to there."""
+        while expected not in self.unread:
+            if not select.select([self.keyboard], [], [], 10)[0]:
+                raise TimeoutError(f"{expected!r} is not in {self.unread!r}")
+            self.unread += os.read(self.keyboard, 4096)
+        self.unread = self.unread.split(expected, 1)[1]
+
+
 def test_command_works_at_a_real_terminal() -> None:
     keyboard, terminal = pty.openpty()
-    screen = b""
-
-    def read_until(expected: bytes) -> None:
-        """Wait for some text, and forget everything up to there."""
-        nonlocal screen
-        while expected not in screen:
-            if not select.select([keyboard], [], [], 10)[0]:
-                raise TimeoutError(f"{expected!r} is not in {screen!r}")
-            screen += os.read(keyboard, 4096)
-        screen = screen.split(expected, 1)[1]
-
+    read_until = Screen(keyboard).read_until
     command = [*FORTH, "--qemu"]
     with subprocess.Popen(command, stdin=terminal, stdout=terminal) as forth:
         try:
@@ -97,6 +112,37 @@ def test_command_works_at_a_real_terminal() -> None:
             read_until(b"shout")
             os.write(keyboard, b"\x15bye\n")  # Ctrl-U clears it
             assert_that(forth.wait(timeout=10), equal_to(0))
+        finally:
+            forth.terminate()
+            os.close(keyboard)
+            os.close(terminal)
+
+
+def test_ctrl_c_stops_the_program_but_not_the_command() -> None:
+    keyboard, terminal = pty.openpty()
+    read_until = Screen(keyboard).read_until
+    command = [sys.executable, "-c", START_LIKE_A_SHELL, *FORTH, "--qemu"]
+    with subprocess.Popen(command, stdin=terminal, stdout=terminal) as forth:
+        try:
+            read_until(b"> ")
+            os.write(keyboard, b": forever 33 emit begin 0 until ;\n")
+            read_until(b"ok\r\n> ")
+            os.write(keyboard, b"forever\n")
+            read_until(b"\n!")
+            os.write(keyboard, b"\x03")
+            read_until(b"stopped\r\n> ")
+            os.write(keyboard, b"1 2 3")
+            read_until(b"1 2 3")
+            # On a busy computer, input() can miss Ctrl-C straight after another key.
+            time.sleep(0.2)
+            os.write(keyboard, b"\x03")  # at the prompt, it forgets the line
+            read_until(b"\n> ")
+            os.write(keyboard, b"depth .\n")
+            read_until(b"\n0 ok\r\n> ")
+            os.write(keyboard, b"forever\n")
+            read_until(b"\n!")
+            os.write(keyboard, b"\x1c")  # Ctrl-\\ ends the command, whatever happens
+            assert_that(forth.wait(timeout=10), equal_to(1))
         finally:
             forth.terminate()
             os.close(keyboard)

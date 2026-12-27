@@ -17,7 +17,7 @@ from risc_v_4th.ports.forth_link import ForthLink
 USUAL_PORT = "/dev/ttyUSB0"
 # How many seconds Forth may take to say that it is ready.
 START_TIME = 3
-ENDINGS = (signal.SIGHUP, signal.SIGTERM)
+ENDINGS = (signal.SIGHUP, signal.SIGTERM, signal.SIGQUIT)
 
 
 def main() -> None:
@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument("--qemu", action="store_true", help="run without a board")
     choices = parser.parse_args()
     # Tidy up as usual if the terminal's window is closed, so that QEMU stops too.
+    # Ctrl-\ sends SIGQUIT, for when Forth does not answer Ctrl-C.
     for ending in ENDINGS:
         signal.signal(ending, stop)
     try:
@@ -35,7 +36,7 @@ def main() -> None:
             greet(link, choices.port, choices.qemu)
             Repl(Conversation(link), TerminalConsole(), DiskFiles()).run()
     except KeyboardInterrupt:
-        sys.exit("\nStopped. If a program is still running on a board, it carries on.")
+        sys.exit("\nStopped.")
     except (EOFError, OSError) as problem:
         sys.exit(f"The connection has ended: {problem}")
 

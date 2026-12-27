@@ -124,10 +124,14 @@ label push_this_vocabulary
 
 \ SET-ORDER ( vocabularies count -- ) change the search order. If the count is
 \ -1, search only the kernel's words. There is room for 8 vocabularies, and
-\ nothing checks that there are no more.
+\ nothing checks that there are no more. If Ctrl-C stopped this part of the way through,
+\ Forth might not be able to find any of its words, so turn interrupts off.
 header SET-ORDER
 label set_order
 code-field
+  t0 interrupts-on li,
+  a2 t0 mstatus csrrc,      \ a2 = whether they were on
+  a2 a2 interrupts-on andi,
   t0 -1 li,
   tos t0 to set_length bne,
   t0 to forth_words la,     \ act as if this and 1 were given
@@ -149,6 +153,7 @@ label pop_next_vocabulary
 label order_is_set
   tos 0 psp lw,
   psp psp 4 addi,
+  zero a2 mstatus csrrs,    \ turn them on again if they were
   to next j,
 
 label search_order_length

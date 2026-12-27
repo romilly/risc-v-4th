@@ -124,7 +124,8 @@ label state_contents
   address-of line_buffer dup 256 accept set-source ;
 
 \ QUIT ( -- ) forget what was running, and interpret lines for ever. If a
-\ definition was not finished, it is abandoned.
+\ definition was not finished, it is abandoned. Interrupts may have been off, if there
+\ was a mistake in a critical word, so turn them on.
 header QUIT
 label quit
 code-field
@@ -132,6 +133,8 @@ label quit_code
   rsp to return_stack_top la,
   t0 to state_contents la,
   zero 0 t0 sw,
+  t0 interrupts-on li,
+  zero t0 mstatus csrrs,
   ip to quit_thread la,
   to next j,
 

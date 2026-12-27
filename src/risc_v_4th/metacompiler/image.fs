@@ -123,15 +123,22 @@ variable last-header 0 last-header !
 hex
 00001073 register-format csrrw,     \ to from register csrrw, writes it
 00002073 register-format csrrs,     \ with ZERO as from, this only reads it
+00003073 register-format csrrc,     \ clears the bits that are 1 in from
 : csrr, ( to register -- ) zero swap csrrs, ;
 : csrw, ( register from -- ) swap zero rot rot csrrw, ;
 : mret, ( -- ) 30200073 , ;         \ leave a trap
+300 constant mstatus
+8 constant interrupts-on            \ a bit in MSTATUS
+304 constant mie                    \ which kinds of interrupt to allow
+800 constant from-outside           \ a bit in MIE, for all but timers and programs
 305 constant mtvec                  \ where to go when there is a trap
+340 constant mscratch               \ not used by the processor
 341 constant mepc                   \ where MRET, goes
 342 constant mcause                 \ what caused the trap
 decimal
 
 \ Characters that ACCEPT deals with.
+3 constant ctrl-c                   \ this never reaches ACCEPT
 4 constant end-of-input             \ tests send this when there is no more
 8 constant backspace-key
 10 constant new-line
