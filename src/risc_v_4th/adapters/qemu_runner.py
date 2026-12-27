@@ -16,6 +16,9 @@ KERNEL_FILES = [
     "arithmetic.s",
     "logic.s",
     "memory.s",
+    "text.s",
+    "numbers.s",
+    "interpreter.s",
     "dictionary.s",
     "console_qemu.s",
 ]
@@ -31,6 +34,9 @@ MACHINE = ["-machine", "virt", "-bios", "none", "-nodefaults", "-m", "8M"]
 CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
 EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
+# The kernel stops at this character, because a UART has no end of file.
+END_OF_INPUT = "\x04"
+
 # A mistake in Forth can make it run for ever.
 TIME_LIMIT = 10
 
@@ -44,7 +50,7 @@ class QemuRunner(ForthRunner):
     def run(self, source: str) -> str:
         with TemporaryDirectory() as folder:
             kernel = build_kernel(self.threads, Path(folder))
-            return run_tool([*EMULATE, "-kernel", str(kernel)], source)
+            return run_tool([*EMULATE, "-kernel", str(kernel)], source + END_OF_INPUT)
 
 
 def build_kernel(threads: str, folder: Path) -> Path:

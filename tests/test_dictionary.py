@@ -49,6 +49,22 @@ NAMES = {
     "find_in_order": "FIND-IN-ORDER",
     "get_order": "GET-ORDER",
     "set_order": "SET-ORDER",
+    "type": "TYPE",
+    "carriage_return": "CR",
+    "space": "SPACE",
+    "accept": "ACCEPT",
+    "source": "SOURCE",
+    "to_in": ">IN",
+    "parse_name": "PARSE-NAME",
+    "depth": "DEPTH",
+    "base": "BASE",
+    "to_number": ">NUMBER",
+    "number": "NUMBER?",
+    "u_dot": "U.",
+    "dot": ".",
+    "interpret": "INTERPRET",
+    "quit": "QUIT",
+    "abort": "ABORT",
 }
 
 # A vocabulary with an ordinary word, an immediate one and a redefined one.

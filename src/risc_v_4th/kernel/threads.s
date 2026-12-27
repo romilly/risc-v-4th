@@ -1,7 +1,5 @@
-# The threads that are written by hand, as lists of addresses.
+# What Forth does when it starts.
 
-        .balign 4
+        .balign 4, 0
 first_thread:
-        .word   literal, 'A'
-        .word   emit
-        .word   bye
+        .word   quit

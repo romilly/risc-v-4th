@@ -37,3 +37,11 @@ c_store_code:
         lw      s3, 4(sp)
         addi    sp, sp, 8
         j       next
+
+# variable_code: push the address of the data that comes just after the word's
+# code field. Built-in variables use this.
+variable_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        addi    s3, t0, 4               # W is the address of the code field
+        j       next

@@ -1,0 +1,134 @@
+# The text interpreter: read a line, and run each word in it.
+
+        .equ    LINE_SIZE, 256
+
+# SOURCE ( -- address length ) the line that is being interpreted.
+        header  "SOURCE"
+source:
+        .word   enter, literal, line_buffer, literal, source_length, fetch, exit
+
+# >IN ( -- address ) the cell that says how much of the line has been used.
+        header  ">IN"
+to_in:
+        .word   variable_code
+to_in_contents:
+        .word   0
+
+# PARSE-NAME ( -- address length ) take the next name from the line. Names are
+# separated by spaces, or by control characters such as tabs. At the end of the
+# line, the length is 0.
+        header  "PARSE-NAME"
+parse_name:
+        .word   parse_name_code
+parse_name_code:
+        la      a1, line_buffer
+        lw      a2, source_length
+        add     a2, a2, a1              # a2 = the end of the line
+        lw      a3, to_in_contents
+        add     a3, a3, a1              # a3 = the next character
+        li      t1, ' '
+skip_next_space:
+        bgeu    a3, a2, name_starts
+        lbu     a0, 0(a3)
+        bgtu    a0, t1, name_starts
+        addi    a3, a3, 1
+        j       skip_next_space
+name_starts:
+        mv      a4, a3                  # a4 = the start of the name
+find_end_of_name:
+        bgeu    a3, a2, name_ends
+        lbu     a0, 0(a3)
+        bleu    a0, t1, name_ends
+        addi    a3, a3, 1
+        j       find_end_of_name
+name_ends:
+        addi    sp, sp, -8
+        sw      s3, 4(sp)
+        sw      a4, 0(sp)
+        sub     s3, a3, a4
+        bgeu    a3, a2, save_position
+        addi    a3, a3, 1               # the space after the name is used too
+save_position:
+        sub     a3, a3, a1
+        la      t0, to_in_contents
+        sw      a3, 0(t0)
+        j       next
+
+# DEPTH ( -- n ) how many items were on the data stack. After an underflow, this
+# is negative.
+        header  "DEPTH"
+depth:
+        .word   depth_code
+depth_code:
+        la      t1, data_stack_top
+        sub     t1, t1, sp
+        srai    t1, t1, 2               # each item takes 4 bytes
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        mv      s3, t1
+        j       next
+
+# INTERPRET ( -- ) run each word in the rest of the line. If a name is not in
+# the dictionary, it should be a number.
+        header  "INTERPRET"
+interpret:
+        .word   enter
+interpret_next_name:
+        .word   parse_name
+        .word   dup, zero_branch, end_of_line
+        .word   over, over, find_in_order
+        .word   zero_branch, name_not_found
+        .word   to_r, drop, drop, r_from, execute
+        .word   depth, zero_less_than, zero_branch, interpret_next_name
+        .word   literal, underflow_message, literal, UNDERFLOW_LENGTH, type
+        .word   carriage_return, abort
+name_not_found:                                 # ( address length )
+        .word   number
+        .word   zero_branch, name_is_unknown
+        .word   branch, interpret_next_name
+name_is_unknown:
+        .word   type, literal, unknown_message, literal, UNKNOWN_LENGTH, type
+        .word   carriage_return, abort
+end_of_line:
+        .word   drop, drop, exit
+
+# QUIT ( -- ) forget what was running, and interpret lines for ever.
+        header  "QUIT"
+quit:
+        .word   quit_code
+quit_code:
+        la      s1, return_stack_top
+        la      s2, read_lines
+        j       next
+        .balign 4
+read_lines:
+        .word   literal, line_buffer, literal, LINE_SIZE, accept
+        .word   literal, source_length, store
+        .word   literal, 0, to_in, store
+        .word   space, interpret
+        .word   literal, ok_message, literal, OK_LENGTH, type, carriage_return
+        .word   branch, read_lines
+
+# ABORT ( -- ) empty the data stack as well, then act as QUIT.
+        header  "ABORT"
+abort:
+        .word   abort_code
+abort_code:
+        la      sp, data_stack_top
+        j       quit_code
+
+ok_message:
+        .ascii  "ok"
+        .equ    OK_LENGTH, . - ok_message
+unknown_message:
+        .ascii  " ?"
+        .equ    UNKNOWN_LENGTH, . - unknown_message
+underflow_message:
+        .ascii  "stack underflow"
+        .equ    UNDERFLOW_LENGTH, . - underflow_message
+
+        .balign 4, 0
+source_length:
+        .word   0
+line_buffer:
+        .space  LINE_SIZE

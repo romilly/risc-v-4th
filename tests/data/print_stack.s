@@ -7,6 +7,8 @@
 print_stack:
         .word   print_stack_code
 print_stack_code:
+        li      a0, 10                  # start a new line
+        call    send_character
         addi    sp, sp, -4              # put the top item with the others
         sw      s3, 0(sp)
         la      s4, data_stack_top      # s4 = the item to print

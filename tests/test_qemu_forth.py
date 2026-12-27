@@ -9,6 +9,12 @@ pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
+PRINT_A = """
+        .balign 4
+first_thread:
+        .word   literal, 'A', emit, bye
+"""
+
 # The inner word calls nothing. The outer word must carry on after calling it.
 NESTED_WORDS = """
         .balign 4
@@ -63,7 +69,7 @@ first_thread:
 
 
 def test_kernel_runs_a_thread_that_prints_a_character() -> None:
-    assert_that(QemuRunner().run(""), equal_to("A"))
+    assert_that(QemuRunner(threads=PRINT_A).run(""), equal_to("A"))
 
 
 def test_word_returns_to_the_word_that_called_it() -> None:
