@@ -28,3 +28,13 @@
 : until postpone 0branch , ; immediate
 : while postpone if swap ; immediate
 : repeat postpone branch , postpone then ; immediate
+
+\ Loops that count.
+\   limit first DO ... LOOP           adds 1 each time
+\   limit first DO ... step +LOOP     adds any number, which can be negative
+\ The kernel's word (DO) is followed by a cell for the address of the loop's end,
+\ which LEAVE uses. DO keeps the address of that cell on the stack. The loop goes
+\ back to just after the cell, and +LOOP fills it in.
+: do postpone (do) here 0 , ; immediate
+: +loop postpone (+loop) dup 4 + , here swap ! ; immediate
+: loop 1 postpone literal postpone +loop ; immediate

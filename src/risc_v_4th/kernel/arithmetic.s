@@ -94,3 +94,30 @@ divide_step_done:
         sw      a1, 0(sp)
         mv      s3, t0
         j       next
+
+# (+LOOP) ( step -- ) add to the index of a loop. Go back to the address that comes
+# next in the thread, unless the loop has ended. LOOP and +LOOP compile this.
+#
+# The loop ends when the index crosses between limit - 1 and limit, in either
+# direction. The distance from the limit to the index then changes sign: it is
+# negative below the limit, and 0 or more above. But a very large distance can also
+# change sign, by overflowing. In that case the old distance and the step have the
+# same sign, and in a real crossing they have different signs.
+        header  "(+LOOP)"
+add_to_loop:
+        .word   add_to_loop_code
+add_to_loop_code:
+        lw      t0, LOOP_INDEX(s1)
+        lw      t1, LOOP_LIMIT(s1)
+        sub     a1, t0, t1              # a1 = the old distance
+        add     a2, a1, s3              # a2 = the new distance
+        add     t0, t0, s3
+        sw      t0, LOOP_INDEX(s1)
+        xor     a2, a1, a2              # negative if the distance changed sign
+        xor     a3, a1, s3              # negative if the step's sign differs
+        and     a2, a2, a3              # negative if both are true
+        lw      s3, 0(sp)
+        addi    sp, sp, 4
+        bgez    a2, branch_code         # go round again
+        addi    s2, s2, 4               # skip the address
+        j       unloop_code

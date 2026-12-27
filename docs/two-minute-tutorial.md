@@ -37,6 +37,13 @@ You can add words of your own. `:` starts a definition and `;` ends it:
 7 square . 49 ok
 ```
 
+A definition can repeat something. `do` takes a limit and a first number, and `i` is the number that it has reached:
+
+```text
+: squares 6 1 do i square . loop ; ok
+squares 1 4 9 16 25 ok
+```
+
 If Forth does not know a word, it says so and empties the stack:
 
 ```text

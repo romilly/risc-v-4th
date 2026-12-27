@@ -6,7 +6,7 @@ A small Forth for RISC-V, for anyone who wants to see how a language works all t
 
 It runs on a Pimoroni Pico Plus 2 W, and on a PC under the QEMU emulator. A Pico W will not work, because it has no RISC-V processor.
 
-**Status:** you can type numbers and the 66 built-in words, and define new words with `:` and `;`. New words cannot make decisions or loop yet: `IF` and the loops are next. The aim is a Forth that can rebuild itself, including its own machine code.
+**Status:** you can type numbers and the 86 built-in words, and define new words that make decisions and loop. `DOES>` is next. The aim is a Forth that can rebuild itself, including its own machine code.
 
 ## Get started
 

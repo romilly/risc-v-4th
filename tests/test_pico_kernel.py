@@ -37,6 +37,11 @@ def test_start_up_code_is_first(tmp_path: Path) -> None:
         "here_contents",
         "make_header",
         "reveal",
+        "find_name",
+        "set_source",
+        "unknown_name",
+        "load_core",
+        "split_line",
         "dictionary_space",
     ],
 )

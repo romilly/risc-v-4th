@@ -85,6 +85,8 @@ The primitives are assembly language in any case. The question is how high-level
 
 **Decided: by hand,** keeping the first kernel to just what is needed to load the rest from Forth source. Once generation 2 works, the first kernel is frozen and used only to start the bootstrap.
 
+**Decided:** the words written in Forth are in `core.fs`. The build puts its text into the kernel, which compiles it each time it starts. The board then needs nothing more to be sent to it.
+
 ### 4. `DOES>` and new code words
 
 [Part 3](https://www.bradrodriguez.com/papers/moving3.htm) explains the problem with `DOES>`. The usual solution puts a machine instruction after it, which would lose the main benefit of indirect threading.
@@ -231,7 +233,7 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 1. **Walking skeleton (done):** a hand-made thread prints one character under QEMU, through the test port. This proves `NEXT`, the literals and the console.
 2. **Text interpreter under QEMU (done):** type numbers and the words of the kernel, and see the results.
 3. **On the board (done):** the same, at a terminal connected to the Pico Plus 2 W.
-4. **Compiler (started):** `:`, `;`, `IF`, loops and `DOES>`. `HERE`, `,`, `CREATE`, `:` and `;` work under QEMU and on the board. `[`, `]`, `IMMEDIATE`, `'` and `POSTPONE` work under QEMU. The rest of the system is loaded from Forth source, under QEMU and on the board.
+4. **Compiler (started):** `:`, `;`, `IF`, loops and `DOES>`. `HERE`, `,`, `CREATE`, `:` and `;` work under QEMU and on the board. `IMMEDIATE`, `POSTPONE`, `EVALUATE`, `IF`, and the `BEGIN` and `DO` loops work under QEMU. `DOES>` is next. The rest of the system is loaded from Forth source, under QEMU and on the board.
 5. **Standard:** pass the core tests of the Forth 2012 suite.
 6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
 7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.

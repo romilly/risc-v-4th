@@ -75,3 +75,43 @@ def test_if_can_be_spread_over_several_lines() -> None:
 )
 def test_begin_repeats_until_a_flag_changes(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+# Counts with any step, but stops after 6 turns. From the standard's tests.
+GD7 = (
+    "create turns 0 , create step 0 ,"
+    " : gd7 step ! 0 turns ! do turns @ 1 + turns ! i . turns @ 6 = if leave then"
+    " step @ +loop turns @ . ; "
+)
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (": gd1 do i . loop ; 4 1 gd1 2 -1 gd1", "1 2 3 -1 0 1 ok"),
+        # From the largest signed number to the smallest.
+        (": gd1 do i . loop ; -2147483648 2147483647 gd1", "2147483647 ok"),
+        (": gd2 do i . -1 +loop ; 1 4 gd2 -1 2 gd2", "4 3 2 1 2 1 0 -1 ok"),
+        (": evens do i . 2 +loop ; 5 0 evens 6 0 evens", "0 2 4 0 2 4 ok"),
+        (GD7 + "4 4 -1 gd7", "4 1 ok"),
+        (GD7 + "4 1 -1 gd7", "1 0 -1 -2 -3 -4 6 ok"),
+        (GD7 + "4 1 0 gd7", "1 1 1 1 1 1 6 ok"),
+        (GD7 + "1 4 1 gd7", "4 5 6 7 8 9 6 ok"),
+    ],
+)
+def test_do_counts_up_to_a_limit(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (": x 3 1 do 12 10 do i j . . loop loop ; x", "1 10 1 11 2 10 2 11 ok"),
+        # LEAVE ends only the inner loop.
+        (": x 2 0 do 9 0 do i . i 1 = if leave then loop loop 7 . ; x",
+         "0 1 0 1 7 ok"),
+        (": x 9 0 do i 3 = if i unloop exit then loop 7 ; x .", "3 ok"),
+    ],
+)
+def test_do_loops_can_be_nested_and_left(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))

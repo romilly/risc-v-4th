@@ -179,3 +179,59 @@ r_fetch_code:
         sw      s3, 0(sp)
         lw      s3, 0(s1)
         j       next
+
+# DO loops keep three cells on the return stack while they run. The top one is the
+# index, then the limit, and then the address to go to when the loop ends.
+        .equ    LOOP_INDEX, 0
+        .equ    LOOP_LIMIT, 4
+        .equ    LOOP_END, 8
+        .equ    LOOP_SIZE, 12
+
+# (DO) ( limit index -- ) start a loop. The address of its end comes next in the
+# thread. DO compiles this.
+        header  "(DO)"
+start_loop:
+        .word   start_loop_code
+start_loop_code:
+        lw      t0, 0(s2)               # the address of the end
+        addi    s2, s2, 4
+        lw      t1, 0(sp)               # the limit
+        addi    s1, s1, -LOOP_SIZE
+        sw      t0, LOOP_END(s1)
+        sw      t1, LOOP_LIMIT(s1)
+        sw      s3, LOOP_INDEX(s1)
+        lw      s3, 4(sp)
+        addi    sp, sp, 8
+        j       next
+
+# LEAVE ( -- ) end the loop now.
+        header  "LEAVE"
+leave:
+        .word   leave_code
+leave_code:
+        lw      s2, LOOP_END(s1)
+        # Carry on into unloop_code, which forgets the loop.
+
+# UNLOOP ( -- ) forget the loop, but do not jump to its end. Use this before EXIT.
+unloop_code:
+        addi    s1, s1, LOOP_SIZE
+        j       next
+
+        header  "UNLOOP"
+unloop:
+        .word   unloop_code
+
+# I ( -- index )
+        header  "I"
+loop_index:
+        .word   r_fetch_code            # the index is on top of the return stack
+
+# J ( -- index ) the index of the loop that this loop is inside.
+        header  "J"
+outer_loop_index:
+        .word   outer_loop_index_code
+outer_loop_index_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        lw      s3, LOOP_SIZE + LOOP_INDEX(s1)
+        j       next
