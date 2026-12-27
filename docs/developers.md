@@ -25,7 +25,7 @@ The tests that need QEMU are skipped if it is not installed. No board is needed.
 - `src/risc_v_4th/kernel/`: Forth itself, in assembly language. Files ending in `_qemu` or `_pico` are for one board.
 - `src/risc_v_4th/forth/core.fs`: the part of Forth that is written in Forth. The kernel holds this text, and compiles it each time it starts. If it has a mistake, Forth reports it at start-up.
 - `src/risc_v_4th/adapters/`: Python code that builds the kernel, runs it under QEMU and makes the UF2 file.
-- `tests/`: `test_text_interpreter.py` types lines at Forth and checks its answers. Most of the others test single words.
+- `tests/`: `test_text_interpreter.py` types lines at Forth and checks its answers. `test_forth_2012.py` runs the standard's own tests of the Core words. Most of the others test single words.
 
 ## Try some Forth without a board
 

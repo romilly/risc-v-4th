@@ -193,6 +193,8 @@ def test_numbers_can_be_formatted(line: str, answer: str) -> None:
     ("line", "answer"),
     [
         ("16 base ! ff decimal .", "255 ok"),
+        ("hex ff decimal .", "255 ok"),
+        ("true . false .", "-1 0 ok"),
         ("1 . 3 spaces 2 . 0 spaces -1 spaces 3 .", "1    2 3 ok"),
         ("bl .", "32 ok"),
         ("char X . char HELLO .", "88 72 ok"),

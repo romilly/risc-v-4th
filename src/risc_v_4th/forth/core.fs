@@ -93,6 +93,8 @@
 : s>d ( n -- low high ) dup 0< ;
 
 \ Comparisons.
+: true ( -- flag ) -1 ;
+: false ( -- flag ) 0 ;
 : > ( n1 n2 -- flag ) swap < ;
 : max ( n1 n2 -- n3 ) 2dup < if swap then drop ;
 : min ( n1 n2 -- n3 ) 2dup > if swap then drop ;
@@ -139,6 +141,7 @@
 : [char] ( "name" -- ) char postpone literal ; immediate
 : spaces ( n -- ) begin dup 0 > while space 1- repeat drop ;
 : decimal ( -- ) 10 base ! ;
+: hex ( -- ) 16 base ! ;
 
 \ Turning a number into text. The last digit is found first, so the text is built
 \ backwards, from the end of some space that is kept for it. A number of two cells
@@ -202,6 +205,9 @@ create word-text 256 allot
   r> postpone literal r> postpone literal ; immediate
 : ." ( "text" -- ) postpone s" postpone type ; immediate
 
+\ This prints its text at once, even inside a definition.
+: .( ( "text" -- ) [char] ) parse type ; immediate
+
 \ Stop with a message if a flag is true. The message is the text up to a quote.
 : abort" ( "text" -- )
   postpone if postpone ." postpone cr postpone abort postpone then ; immediate
@@ -214,7 +220,7 @@ get-current environment set-current
 255 constant /counted-string
 68 constant /hold
 8 constant address-unit-bits
-0 constant floored
+false constant floored
 255 constant max-char
 -1 constant max-u
 -1 1 rshift constant max-n
@@ -225,4 +231,4 @@ get-current environment set-current
 set-current
 
 : environment? ( address length -- 0 | answer -1 )
-  environment search-wordlist if execute -1 else 0 then ;
+  environment search-wordlist if execute true else false then ;
