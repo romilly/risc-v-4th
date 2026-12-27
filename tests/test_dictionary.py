@@ -90,6 +90,7 @@ NAMES = {
     "interpret": "INTERPRET",
     "evaluate": "EVALUATE",
     "refill": "REFILL",
+    "core_text": "CORE-SOURCE",
     "quit": "QUIT",
     "abort": "ABORT",
 }

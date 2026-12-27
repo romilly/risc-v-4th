@@ -4,6 +4,8 @@
 also assembler definitions
 hex
 
+20000000 constant memory-start      \ the RP2350's own memory
+
 \ Writing to a register's address plus CLEAR-BITS clears only the bits that are 1 in the
 \ word written, and plus SET-BITS sets them (section 2.1.3).
 2000 constant set-bits

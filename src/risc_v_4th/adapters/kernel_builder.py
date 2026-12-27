@@ -3,6 +3,7 @@
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 KERNEL = Path(__file__).parent.parent / "kernel"
 FORTH_SOURCE = Path(__file__).parent.parent / "forth"
@@ -60,6 +61,16 @@ def build_kernel(board: Board, folder: Path, threads: str = THREADS) -> Path:
     script = str(KERNEL / board.linker_script)
     run_tool([*LINK, "-T", script, str(code), "-o", str(kernel)])
     return kernel
+
+
+def kernel_bytes(board: Board) -> bytes:
+    """Return what goes in the board's memory, from the kernel's first address."""
+    with TemporaryDirectory() as name:
+        folder = Path(name)
+        binary = folder / "kernel.bin"
+        objcopy = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
+        run_tool([*objcopy, str(build_kernel(board, folder)), str(binary)])
+        return binary.read_bytes()
 
 
 def find_labels(kernel: Path) -> dict[str, int]:

@@ -236,18 +236,18 @@ new-labels
   begin dup while dup cell+ @ connect @ repeat drop ;
 : label ( "name" -- ) find-label place ;
 
-\ Report a label that was never placed. The headers of the labels are a list, and the
+\ Report a label that was never placed. The headers in a vocabulary are a list, and the
 \ layout of a header is in headers.s.
 : label-name ( header -- address length ) 1+ count ;
-: check-labels ( -- )
-  labels @
+: check-labels ( vocabulary -- )
+  @
   begin dup while
     dup label-name 2dup + aligned @ 0= if type ."  ?" cr abort then
     2drop 1 cells - @
   repeat drop ;
 
 \ The end of a word in machine code. Nothing can find the word until this has run.
-: end-code ( -- ) check-labels next j, fence.i reveal previous ;
+: end-code ( -- ) labels check-labels next j, fence.i reveal previous ;
 
 previous definitions also assembler
 

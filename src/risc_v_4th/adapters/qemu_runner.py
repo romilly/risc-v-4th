@@ -26,3 +26,16 @@ class QemuRunner(ForthRunner):
         with TemporaryDirectory() as folder:
             kernel = build_kernel(QEMU, Path(folder), self.threads)
             return run_tool([*EMULATE, "-kernel", str(kernel)], source + END_OF_INPUT)
+
+
+class QemuImageRunner(ForthRunner):
+    """Runs a kernel that is given as the bytes that go in memory."""
+
+    def __init__(self, image: bytes) -> None:
+        self.image = image
+
+    def run(self, source: str) -> str:
+        with TemporaryDirectory() as folder:
+            kernel = Path(folder) / "kernel.bin"
+            kernel.write_bytes(self.image)
+            return run_tool([*EMULATE, "-kernel", str(kernel)], source + END_OF_INPUT)

@@ -1,12 +1,16 @@
 \ The part of Forth that is written in core.fs and assembler.fs. Their text is in the
-\ kernel, and is compiled each time that Forth starts. The text is not here yet.
+\ kernel, and is compiled each time that Forth starts.
+
+\ CORE-SOURCE ( -- address length ) the text. The metacompiler copies it to the kernel
+\ that it builds.
+: CORE-SOURCE address-of core_source address-of core_length @ ;
 
 \ load-core ( -- ) interpret core.fs, and then assembler.fs. This is done a line at a
 \ time, because that is what a comment ends with. What is left of the text waits on
 \ the return stack, so that a definition can use the data stack from one line to the
 \ next.
 :internal load-core
-  address-of core_source address-of core_length @
+  core-source
   begin dup while                       ( address length )
     split-line >r >r evaluate r> r>
   repeat
@@ -37,3 +41,10 @@ label push_both_parts
   a3 0 psp sw,
   tos a2 a3 sub,
   to next j,
+
+\ The text, with its length first. It is copied from the Forth that is running now.
+label core_length
+  core-source swap drop ,
+label core_source
+  core-source text,
+  zeros-to-align

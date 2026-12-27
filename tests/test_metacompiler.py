@@ -20,7 +20,7 @@ from risc_v_4th.adapters.kernel_builder import (
     Board,
     build_kernel,
     find_labels,
-    run_tool,
+    kernel_bytes,
 )
 from risc_v_4th.adapters.qemu_runner import QemuRunner
 
@@ -52,14 +52,10 @@ SHARED = [
 @cache
 def gnu_kernel(board: Board) -> tuple[dict[str, int], int, bytes]:
     """Return the kernel's labels, the address where it begins, and its bytes."""
-    with TemporaryDirectory() as name:
-        folder = Path(name)
-        kernel, binary = build_kernel(board, folder), folder / "kernel.bin"
-        objcopy = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
-        run_tool([*objcopy, str(kernel), str(binary)])
-        labels = find_labels(kernel)
-        memory = min(labels["start"], labels.get("start_board", labels["start"]))
-        return labels, memory, binary.read_bytes()
+    with TemporaryDirectory() as folder:
+        labels = find_labels(build_kernel(board, Path(folder)))
+    memory = min(labels["start"], labels.get("start_board", labels["start"]))
+    return labels, memory, kernel_bytes(board)
 
 
 def find_headers(labels: dict[str, int]) -> list[int]:
@@ -207,8 +203,9 @@ def needed_words(
     """Return Forth that says where the words are that a piece uses."""
     places = {word: code_field for word, (_, code_field) in words.items()}
     # An internal word has no header. Its name is like its label in the kernel.
-    for word in set(part.split()) - set(places):
-        if label := labels.get(word.replace("-", "_")):
+    for word in part.split():
+        label = labels.get(word.replace("-", "_"))
+        if label and word.upper() not in words:
             places[word] = label
     compiled = {"LIT", "EXIT", "BRANCH", "0BRANCH"}
     used = compiled | set(part.split()) | set(part.upper().split())
@@ -300,10 +297,6 @@ def test_no_machine_code_is_missing(name: str) -> None:
     assert_that(sorted(missing), equal_to([]))
 
 
-# These are still to do. They hold the text of core.fs and assembler.fs.
-NOT_YET = ["core_length"]
-
-
 @pytest.mark.parametrize("name", FILES)
 def test_no_word_or_data_is_missing(name: str) -> None:
     source = SOURCE / f"{name}.fs"
@@ -319,7 +312,7 @@ def test_no_word_or_data_is_missing(name: str) -> None:
             missing.append(header[1])
         if label and not header and label[1] not in labels:
             missing.append(label[1])
-    assert_that([part for part in missing if part not in NOT_YET], equal_to([]))
+    assert_that(missing, equal_to([]))
 
 
 def test_new_kernels_loops_go_to_the_right_places() -> None:
@@ -353,3 +346,10 @@ def test_definition_without_an_end_is_reported() -> None:
     typed = ': try s" : BROKEN dup" evaluate ;\n' + (SOURCE / "image.fs").read_text()
     screen = QemuRunner().run(f"{typed}\nalso assembler\n4096 image\ntry\n")
     assert_that(screen, ends_with("this definition has no end\n"))
+
+
+@pytest.mark.parametrize("code", ["to missing j,", "word-cell missing"])
+def test_name_that_was_never_defined_is_reported(code: str) -> None:
+    image_words = (SOURCE / "image.fs").read_text()
+    typed = f"{image_words}\nalso assembler\n4096 image\n{code}\nend-image\n"
+    assert_that(QemuRunner().run(typed), ends_with("missing ?\n"))

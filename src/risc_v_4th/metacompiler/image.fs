@@ -15,7 +15,13 @@ wordlist constant image-words
 : image-word ( address length -- label ) image-words label-in ;
 
 \ Start an image that will run at this target address. See IMAGE-OFFSET in assembler.fs.
-: image ( target -- ) new-labels 0 image-words ! here - image-offset ! ;
+\ A whole kernel uses about 6700 of the 8192 bytes that the assembler has for labels.
+variable image-start
+variable image-end
+: image ( target -- )
+  new-labels 0 image-words !
+  here - image-offset !
+  here image-start ! ;
 
 \ Give an address to a label or a word that is outside the image.
 : known-label ( target "name" -- ) image-offset @ - find-label ! ;
@@ -45,6 +51,29 @@ variable last-header 0 last-header !
 
 \ The code field of a primitive, which points to the machine code just after it.
 : code-field ( -- ) here cell+ >target , ;
+
+\ Finish the image. The stacks come after it, and then the space for new words. These
+\ are not part of the image, but it needs their addresses. Both stacks grow down from
+\ their tops.
+4096 constant stack-size
+: place-label ( address length -- ) labels label-in place ;
+: end-image ( -- )
+  here image-end !
+  begin here >target 15 and while 1 allot repeat    \ go to a multiple of 16
+  stack-size allot s" data_stack_top" place-label
+  stack-size allot s" return_stack_top" place-label
+  s" dictionary_space" place-label
+  labels check-labels image-words check-labels ;
+
+\ Print the image as hexadecimal numbers, with 32 bytes on each line.
+: show-byte ( byte -- ) 0 <# # # #> type ;
+: show-image ( -- )
+  hex
+  image-end @ image-start @ do
+    i image-start @ - 31 and 0= if cr then
+    i c@ show-byte
+  loop
+  space decimal ;
 
 \ Numbers that the parts of the kernel use. They must be defined before the image is
 \ started, because CONSTANT adds a word to the dictionary.

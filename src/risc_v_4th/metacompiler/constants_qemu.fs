@@ -4,6 +4,8 @@
 also assembler definitions
 hex
 
+80000000 constant memory-start      \ QEMU starts running here
+
 10000000 constant uart              \ a 16550 UART
 5 constant uart-status              \ offset of its line status register
 20 constant ready-to-send           \ status bit: the transmitter is empty
