@@ -212,10 +212,29 @@ create word-text 256 allot
 : abort" ( "text" -- )
   postpone if postpone ." postpone cr postpone abort postpone then ; immediate
 
+\ Vocabularies. A vocabulary is a cell that points to its newest word. New words go
+\ into the current one, which at first is the one that holds all the usual words.
+get-current constant forth-wordlist
+: wordlist ( -- vocabulary ) align here 0 , ;
+
+\ The search order is the list of vocabularies to look in. ALSO adds one, by making a
+\ second copy of the first. The name of a vocabulary then replaces the first. So
+\ ALSO ASSEMBLER looks in the assembler's words before the others, and PREVIOUS
+\ undoes that.
+: also ( -- ) get-order over swap 1+ set-order ;
+: previous ( -- ) get-order swap drop 1- set-order ;
+: only ( -- ) -1 set-order ;
+: search-first ( vocabulary -- ) >r get-order swap drop r> swap set-order ;
+: vocabulary ( "name" -- ) create 0 , does> search-first ;
+: forth ( -- ) forth-wordlist search-first ;
+
+\ Put new words into the vocabulary that is searched first.
+: definitions ( -- ) get-order over set-current set-order ;
+
 \ ENVIRONMENT? answers questions about this Forth. Each question is a word that gives
 \ the answer. They are in a vocabulary of their own, so that they do not get mixed up
-\ with other words. A vocabulary is a cell that points to its newest word.
-variable environment 0 environment !
+\ with other words.
+wordlist constant environment
 get-current environment set-current
 255 constant /counted-string
 68 constant /hold

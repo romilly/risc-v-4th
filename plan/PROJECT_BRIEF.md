@@ -39,7 +39,7 @@ These have not been discussed for this project. Please correct any that are wron
 | 6 | Errors | **decided: report and return to the prompt; few checks** | 2 |
 | 7 | Board and memory | **decided: Pico Plus 2 W, using only SRAM, loaded as a UF2 file** | 3 |
 | 8 | Console on the board | **decided: a UART, through an FTDI cable** | 3 |
-| 9 | Syntax of the Forth assembler | none yet | 6 |
+| 9 | Syntax of the Forth assembler | **decided: Forth style, with the instruction last** | 6 |
 
 ### 1. Threading
 
@@ -150,7 +150,9 @@ COIL's debugger is still useful for tracing crashes.
 - **Forth style,** with the instruction last, such as `t0 0 ip lw,`. This is very small, but the primitives would then exist in two notations.
 - **GNU style,** such as `lw t0, 0(s2)`. Both assemblers could read the same file, but ours would need a parser.
 
-Whichever we choose must also be comfortable for typing `CODE` words at the prompt, which favours the Forth style. Decide at milestone 6, when we know how many instructions the primitives use.
+**Decided: Forth style,** because it needs no parser and is comfortable for typing `CODE` words at the prompt. The kernel uses about 25 instructions, and some shorthands such as `li`. Copying the primitives into this notation could bring in mistakes, but milestone 6 checks the machine code against the GNU assembler's.
+
+The registers and numbers are in the same order as in GNU style, so `lw t0, 8(s2)` becomes `t0 8 s2 lw,`.
 
 ## Proposed design
 
