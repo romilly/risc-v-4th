@@ -138,3 +138,6 @@ Link.md
 
 # Copies of articles that have no licence to redistribute
 resources/moving-forth/
+
+# Files that the tests write
+tests/output/

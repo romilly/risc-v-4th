@@ -2,7 +2,7 @@
 
 import struct
 
-from hamcrest import assert_that, contains_exactly, equal_to, has_length
+from hamcrest import assert_that, equal_to, has_length
 
 from risc_v_4th.adapters.uf2 import to_uf2
 
@@ -30,6 +30,4 @@ def test_long_image_is_split_and_padded() -> None:
     assert_that(second[32:288], equal_to(b"end" + bytes(253)))
     # The address, the number of bytes, this block's number and how many there are.
     places = [struct.unpack("<4I", block[12:28]) for block in (first, second)]
-    assert_that(
-        places, contains_exactly((0x20000000, 256, 0, 2), (0x20000100, 256, 1, 2))
-    )
+    assert places == [(0x20000000, 256, 0, 2), (0x20000100, 256, 1, 2)]
