@@ -14,7 +14,7 @@ Close `tio` first, because only one program can use the port. The board needs ve
 
 ```text
 $ forth --qemu
-risc-v-4th 0.2.10
+risc-v-4th 0.2.11
 > 1 2 + .
 3 ok
 ```

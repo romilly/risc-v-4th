@@ -15,7 +15,9 @@ label wait_until_ready
 label outside_interrupt
   t0 meinext csrr,
   t0 t0 uart-interrupt-number negate addi,
-  t0 to run_handler bnez,
+  t0 to is_from_console beqz,
+  to run_handler j,         \ this is too far away for a branch
+label is_from_console
   to console_interrupt j,
 
 \ read_character: return the code of the character that is waiting in a0, or -1 if there
