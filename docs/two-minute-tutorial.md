@@ -44,6 +44,13 @@ A definition can repeat something. `do` takes a limit and a first number, and `i
 squares 1 4 9 16 25 ok
 ```
 
+A definition can also print some text. Leave a space after `."`:
+
+```text
+: greet ." Hello, world! " ; ok
+greet Hello, world! ok
+```
+
 If Forth does not know a word, it says so and empties the stack:
 
 ```text

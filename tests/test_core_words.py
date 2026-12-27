@@ -200,3 +200,66 @@ def test_numbers_can_be_formatted(line: str, answer: str) -> None:
 )
 def test_words_for_characters_and_bases(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ('41 parse a b) type', "a bok"),
+        ('41 parse no end type', "ok"),
+        # Unlike PARSE, WORD skips any delimiters that come first.
+        ("bl word   HELLO count type", "HELLOok"),
+        ('char " word GOODBYE" count type', "GOODBYEok"),
+        ("bl word", "ok"),
+        ("create t 3 c, 65 c, 66 c, 67 c, t count type", "ABCok"),
+    ],
+)
+def test_text_can_be_taken_from_the_line(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (': gc4 s" XY" ; gc4 . drop gc4 type', "2 XYok"),
+        # There is no space after the closing quote.
+        (': gc5 s" A String"2drop ; gc5 depth .', "0 ok"),
+        (': x s" abc" s" " s" defgh" type type type 7 ; x .', "defghabc7 ok"),
+        (': pb1 ." You should see " ." this" ; pb1', "You should see thisok"),
+        (': x if ." yes" else ." no" then ; 1 x 0 x', "yesnook"),
+    ],
+)
+def test_definitions_can_hold_text(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ("bl word dup find swap ' dup = . .", "-1 -1 ok"),
+        ("bl word if find .", "1 ok"),
+        ("bl word frob dup find . = .", "0 -1 ok"),
+    ],
+)
+def test_find_looks_for_a_counted_string(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+# Five characters, abcde, to change.
+LETTERS = "create t 97 c, 98 c, 99 c, 100 c, 101 c, "
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (LETTERS + "t t 3 + 2 move t 5 type", "abcabok"),
+        # The two places can overlap, in either direction.
+        (LETTERS + "t t 1+ 4 move t 5 type", "aabcdok"),
+        (LETTERS + "t 1+ t 4 move t 5 type", "bcdeeok"),
+        (LETTERS + "t t 1+ 0 move t 5 type depth .", "abcde0 ok"),
+        (LETTERS + "t 1+ 3 char x fill t 5 type depth .", "axxxe0 ok"),
+        (LETTERS + "t 0 char x fill t 5 type depth .", "abcde0 ok"),
+    ],
+)
+def test_memory_can_be_copied_and_filled(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))

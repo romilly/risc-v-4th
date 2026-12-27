@@ -60,13 +60,21 @@
 : variable create 0 , ;
 : constant create , does> @ ;
 
-\ A comment can also be in parentheses. Take one character after another, until one
-\ is a closing parenthesis, which is character 41, or the line ends.
-: (
-  begin
-    source >in @ swap <
-    if >in @ + c@ 41 = 1 >in +! else drop -1 then
-  until ; immediate
+\ Taking text from the line. >IN says how much of the line has been used.
+: more? >in @ source swap drop < ;              \ ( -- flag )
+: next-character source drop >in @ + c@ ;       \ ( -- char )
+
+\ PARSE takes everything up to a character, or to the end of the line. That character
+\ is used up too, but is not part of the result.
+: parse                                         \ ( char -- address length )
+  source drop >in @ + swap
+  begin more? if dup next-character = 0= else 0 then
+  while 1 >in +! repeat drop
+  source drop >in @ + over -
+  more? if 1 >in +! then ;
+
+\ A comment can also be in parentheses. Character 41 is the closing one.
+: ( 41 parse drop drop ; immediate
 
 \ Pairs of items on the stack.
 : 2drop ( a b -- ) drop drop ;
@@ -154,3 +162,42 @@ variable number-start
   base @ um/mod swap digit hold
   r> ;
 : #s ( low high -- 0 0 ) begin # 2dup or 0= until ;
+
+\ Copying memory. The two places may overlap, so if the text is to move up, start with
+\ the last byte.
+: copy-byte ( from to offset -- from to ) >r over r@ + c@ over r> + c! ;
+: move ( from to length -- )
+  >r 2dup u<
+  if r> begin dup while 1- dup >r copy-byte r> repeat
+  else r> dup if 0 do i copy-byte loop 0 then
+  then drop 2drop ;
+: fill ( address length char -- )
+  >r begin dup while 1- 2dup + r@ swap c! repeat
+  2drop r> drop ;
+
+\ A counted string is a byte that holds a length, and then that many characters.
+: count ( address -- address length ) dup 1+ swap c@ ;
+
+\ WORD leaves its counted string here, until the next time that it is used.
+create word-text 256 allot
+: skip ( char -- )
+  begin more? if dup next-character = else 0 then
+  while 1 >in +! repeat drop ;
+: word ( char "text" -- address )
+  dup skip parse
+  dup word-text c!
+  word-text 1+ swap move
+  word-text ;
+: find ( address -- address 0 | word 1 | word -1 )
+  dup count find-in-order dup if rot drop then ;
+
+\ Text inside a definition. S" compiles a branch over the text, as IF would, and then
+\ the address and length of the text.
+: text, ( address length -- ) here over allot swap move ;
+: s" ( "text" -- )
+  postpone branch here 0 ,
+  [char] " parse dup >r
+  here >r text, align
+  postpone then
+  r> postpone literal r> postpone literal ; immediate
+: ." ( "text" -- ) postpone s" postpone type ; immediate
