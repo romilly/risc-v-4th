@@ -53,4 +53,19 @@ print(QemuImageRunner(second_generation).run("1 2 + .\n"))
 
 `metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. The new kernel gets its text of `core.fs`, `assembler.fs` and `greeting.fs` from the Forth that builds it. So after a change to one of those files, start again from the GNU assembler's kernel, as above.
 
+A board can build its own kernel too. [Load Forth](load-the-board.md) first, and close the terminal so that Python can use the serial port:
+
+```python
+from pathlib import Path
+
+from risc_v_4th.adapters.kernel_builder import PICO
+from risc_v_4th.adapters.metacompiler import metacompile
+from risc_v_4th.adapters.pico_kernel import SRAM
+from risc_v_4th.adapters.serial_runner import SerialRunner
+from risc_v_4th.adapters.uf2 import to_uf2
+
+kernel = metacompile(PICO, SerialRunner("/dev/ttyUSB0"))
+Path("tests/output/self-built.uf2").write_bytes(to_uf2(kernel, SRAM))
+```
+
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
