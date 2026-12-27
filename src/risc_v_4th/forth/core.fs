@@ -18,3 +18,13 @@
 : if postpone 0branch here 0 , ; immediate
 : then here swap ! ; immediate
 : else postpone branch here 0 , swap postpone then ; immediate
+
+\ Loops that repeat until a flag changes. BEGIN keeps the address to go back to on
+\ the stack, and UNTIL compiles a branch to it.
+\   BEGIN ... flag UNTIL              repeats until the flag is true
+\   BEGIN ... flag WHILE ... REPEAT   stops in the middle if the flag is false
+\ WHILE is like an IF inside the loop, and REPEAT ends both.
+: begin here ; immediate
+: until postpone 0branch , ; immediate
+: while postpone if swap ; immediate
+: repeat postpone branch , postpone then ; immediate

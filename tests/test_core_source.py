@@ -58,3 +58,20 @@ def test_if_can_be_spread_over_several_lines() -> None:
     typed = ": test\nif 1\nelse 2 then ;\n0 test .\n"
     expected = ": test \nif 1 \nelse 2 then ; ok\n0 test . 2 ok\n"
     assert_that(QemuRunner().run(typed), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (": down begin dup . 1 - dup 0= until drop ; 3 down", "3 2 1 ok"),
+        # From the standard's tests for WHILE.
+        (": gi3 begin dup 5 < while dup 1 + repeat ; 3 gi3 . . .", "5 4 3 ok"),
+        (": gi3 begin dup 5 < while dup 1 + repeat ; 6 gi3 .", "6 ok"),
+        # A second WHILE needs an ELSE or a THEN of its own after the loop.
+        (": gi5 begin 2 over < while dup 5 < while dup 1 + repeat 123"
+         " else 345 then ; 4 gi5 . . . 1 gi5 . .",
+         "123 5 4 345 1 ok"),
+    ],
+)
+def test_begin_repeats_until_a_flag_changes(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
