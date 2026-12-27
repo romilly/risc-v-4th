@@ -19,7 +19,7 @@ also assembler definitions
 24 constant s8     25 constant s9    26 constant s10   27 constant s11
 28 constant t3     29 constant t4    30 constant t5    31 constant t6
 
-\ What Forth uses them for. See start.s.
+\ What Forth uses them for. See start.fs.
 sp constant psp    s1 constant rsp    s2 constant ip
 s3 constant tos    t0 constant w      t1 constant x
 
@@ -238,7 +238,7 @@ new-labels
 : label ( "name" -- ) find-label place ;
 
 \ Report a label that was never placed. The headers in a vocabulary are a list, and the
-\ layout of a header is in headers.s.
+\ layout of a header is in image.fs.
 : label-name ( header -- address length ) 1+ count ;
 : check-labels ( vocabulary -- )
   @

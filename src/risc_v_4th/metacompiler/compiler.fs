@@ -113,7 +113,7 @@ code-field
   >r >r drop drop r> r> ;
 
 \ MAKE-HEADER ( address length -- ) add a header with this name to the
-\ dictionary. See headers.s for its layout. The word cannot be found until
+\ dictionary. See image.fs for its layout. The word cannot be found until
 \ REVEAL has run.
 header MAKE-HEADER
 label make_header

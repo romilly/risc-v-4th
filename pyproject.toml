@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "risc-v-4th"
-version = "0.2.0"
+version = "0.2.1"
 description = "A bootstrapped Forth for RISC-V, starting with the Pico"
 authors = [{name = "Romilly Cocking"}]
 license = {text = "MIT"}
@@ -36,7 +36,7 @@ Issues = "https://github.com/romilly/risc-v-4th/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-risc_v_4th = ["kernel/*", "forth/*", "metacompiler/*"]
+risc_v_4th = ["first_kernel/*", "forth/*", "metacompiler/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

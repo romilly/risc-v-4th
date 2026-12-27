@@ -2,16 +2,17 @@
 
 from pathlib import Path
 
-from risc_v_4th.adapters.kernel_builder import PICO, kernel_bytes
+from risc_v_4th.adapters.board import PICO
+from risc_v_4th.adapters.qemu_runner import current_kernel
 from risc_v_4th.adapters.uf2 import to_uf2
 
-# Where the RP2350's own memory begins. This must agree with pico.ld.
+# Where the RP2350's own memory begins. This must agree with constants_pico.fs.
 SRAM = 0x20000000
 
 
 def make_image() -> bytes:
     """Return what the kernel puts in memory."""
-    return kernel_bytes(PICO)
+    return current_kernel(PICO)
 
 
 def write_uf2(path: Path) -> None:

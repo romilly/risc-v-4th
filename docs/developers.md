@@ -22,9 +22,9 @@ The tests that need QEMU are skipped if it is not installed. No board is needed.
 
 ## Where things are
 
-- `src/risc_v_4th/kernel/`: Forth itself, in assembly language. Files ending in `_qemu` or `_pico` are for one board.
+- `src/risc_v_4th/metacompiler/`: the kernel, written in Forth and for Forth's own assembler. Files ending in `_qemu` or `_pico` are for one board. `image.fs` has the words that build a new kernel from the others.
 - `src/risc_v_4th/forth/core.fs`: the part of Forth that is written in Forth. `assembler.fs`, next to it, is the assembler, and `greeting.fs` prints the name and version. The kernel holds the text of all three, and compiles it each time it starts. If it has a mistake, Forth reports it at start-up.
-- `src/risc_v_4th/metacompiler/`: the kernel again, written in Forth and for Forth's own assembler. Forth can build itself from this. The result must have the same bytes as the GNU assembler's kernel, so any change to the kernel must be made in both places.
+- `src/risc_v_4th/first_kernel/`: version 0.2.0 of the kernel, for the GNU assembler. It is frozen, and its only use is to build the current one.
 - `src/risc_v_4th/adapters/`: Python code that builds the kernel, runs it under QEMU and makes the UF2 file.
 - `tests/`: `test_text_interpreter.py` types lines at Forth and checks its answers. `test_forth_2012.py` runs the standard's own tests of the Core words. Most of the others test single words.
 
@@ -40,10 +40,12 @@ print(QemuRunner().run("1 2 + .\n"))
 
 ## Let Forth build itself
 
-This types the kernel's source at a running Forth, which builds a new kernel. Then it runs the new one:
+The GNU assembler builds the first kernel, which builds the current one. `QemuRunner` does both of these the first time that you use it.
+
+The current kernel can also build itself. This types the kernel's source at a running Forth, which builds a new kernel. Then it runs the new one:
 
 ```python
-from risc_v_4th.adapters.kernel_builder import QEMU
+from risc_v_4th.adapters.board import QEMU
 from risc_v_4th.adapters.metacompiler import metacompile
 from risc_v_4th.adapters.qemu_runner import QemuImageRunner, QemuRunner
 
@@ -51,14 +53,14 @@ second_generation = metacompile(QEMU, QemuRunner())
 print(QemuImageRunner(second_generation).run("1 2 + .\n"))
 ```
 
-`metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. This also sends the text of `core.fs`, `assembler.fs` and `greeting.fs`, which the new kernel will hold. So you can change those files without using the GNU assembler.
+`metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. This also sends the text of `core.fs`, `assembler.fs` and `greeting.fs`, which the new kernel will hold.
 
 A board can build its own kernel too. [Load Forth](load-the-board.md) again before each build, because the last one leaves its own version of `:` behind. Then close the terminal, so that Python can use the serial port:
 
 ```python
 from pathlib import Path
 
-from risc_v_4th.adapters.kernel_builder import PICO
+from risc_v_4th.adapters.board import PICO
 from risc_v_4th.adapters.metacompiler import metacompile
 from risc_v_4th.adapters.pico_kernel import SRAM
 from risc_v_4th.adapters.serial_runner import SerialRunner

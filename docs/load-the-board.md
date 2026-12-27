@@ -14,7 +14,7 @@ You need:
 On Ubuntu or Linux Mint:
 
 ```bash
-sudo apt install binutils-riscv64-unknown-elf tio
+sudo apt install qemu-system-misc binutils-riscv64-unknown-elf tio
 git clone https://github.com/romilly/risc-v-4th.git
 cd risc-v-4th
 python3 -m venv venv
@@ -24,7 +24,7 @@ pip install -e .
 pytest tests/test_pico_kernel.py
 ```
 
-The last command checks the kernel, and writes it to `tests/output/forth.uf2`.
+The last command builds the kernel under QEMU, and writes it to `tests/output/forth.uf2`.
 
 ## 2. Connect the cables
 
@@ -44,7 +44,7 @@ The FTDI cable's red wire carries 5 V, which could damage the board. Do not push
 1. Plug in the FTDI cable, and run `tio /dev/ttyUSB0`.
 2. Hold down BOOTSEL on the board while you plug in its own USB cable. A disk called `RP2350` appears.
 3. Copy `tests/output/forth.uf2` to that disk. The disk vanishes, and Forth starts.
-4. Forth says its name and version, such as `risc-v-4th 0.2.0`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
+4. Forth says its name and version, such as `risc-v-4th 0.2.1`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
 
 Your flash is not changed. Forth is only in the board's working memory, so load it again after you unplug the board.
 

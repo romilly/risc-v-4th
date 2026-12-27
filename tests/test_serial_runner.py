@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.kernel_builder import QEMU, kernel_bytes
-from risc_v_4th.adapters.qemu_runner import EMULATE
+from risc_v_4th.adapters.board import QEMU
+from risc_v_4th.adapters.qemu_runner import EMULATE, current_kernel
 from risc_v_4th.adapters.serial_runner import SerialRunner
 from tests.answers import screen_after
 
@@ -34,7 +34,7 @@ def silent_port() -> Iterator[tuple[int, str]]:
 def forth_port(silent_port: tuple[int, str], tmp_path: Path) -> Iterator[str]:
     board, name = silent_port
     kernel = tmp_path / "kernel.bin"
-    kernel.write_bytes(kernel_bytes(QEMU))
+    kernel.write_bytes(current_kernel(QEMU))
     command = [*EMULATE, "-kernel", str(kernel)]
     with subprocess.Popen(command, stdin=board, stdout=board) as qemu:
         with open(name, "rb") as port:

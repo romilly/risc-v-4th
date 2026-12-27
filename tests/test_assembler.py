@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.kernel_builder import ASSEMBLE, LINK, run_tool
+from risc_v_4th.adapters.first_kernel import ASSEMBLE, LINK, run_tool
 from tests.answers import screen_after
 
 pytestmark = pytest.mark.skipif(

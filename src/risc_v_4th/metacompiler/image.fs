@@ -46,9 +46,15 @@ variable image-end
 : known-label ( target "name" -- ) image-offset @ - find-label ! ;
 : known-word ( target "name" -- ) image-offset @ - parse-name image-word ! ;
 
-\ Make the header of a word. Its layout is in headers.s: a link to the header before
-\ it, flags, the length of the name, the name, and zeros up to a multiple of 4. The
-\ first header of a vocabulary has a link of 0. The code field comes next.
+\ Make the header of a word, which comes just before its code field. It holds
+\
+\   a cell    the link: the address of the header before it in this vocabulary
+\   a byte    flags
+\   a byte    the length of the name
+\   the name  and enough zeros to reach a multiple of 4
+\
+\ The address of a header is that of its flags, so the link is just before it. In the
+\ oldest word of a vocabulary, the link is 0.
 variable last-header 0 last-header !
 : zeros-to-align ( -- ) begin here 3 and while 0 c, repeat ;
 : header ( "name" -- )
@@ -112,7 +118,7 @@ variable last-header 0 last-header !
 127 constant delete-key
 
 \ Where each part is in a header, and the flag for a word that runs even when Forth is
-\ compiling. The layout is in headers.s.
+\ compiling. HEADER explains the layout.
 -4 constant header-link
 0 constant header-flags
 1 constant header-length
