@@ -67,6 +67,7 @@ NAMES = {
     "create": "CREATE",
     "colon": ":",
     "right_bracket": "]",
+    "immediate": "IMMEDIATE",
     "state": "STATE",
     "interpret": "INTERPRET",
     "quit": "QUIT",

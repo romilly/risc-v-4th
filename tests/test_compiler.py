@@ -83,3 +83,21 @@ def test_brackets_run_words_inside_a_definition() -> None:
     typed = ": five [ 1 2 + . ] 5 ; five .\n"
     expected = ": five [ 1 2 + . ] 5 ; five . 3 5 ok\n"
     assert_that(QemuRunner().run(typed), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("typed", "screen"),
+    [
+        # An immediate word runs while another word is being compiled.
+        (": now 7 . ; immediate\n: x now 5 ; x .\n",
+         ": now 7 . ; immediate ok\n: x now 5 ; x . 7 5 ok\n"),
+        # This also works for a word made by CREATE.
+        ("create y 9 , immediate\n: x [ y @ . ] y [ @ . ] ;\n",
+         "create y 9 , immediate ok\n: x [ y @ . ] y [ @ . ] ; 9 9 ok\n"),
+        # Only the newest word is changed.
+        (": a 1 ; : b 2 ; immediate\n: c a ; c .\n",
+         ": a 1 ; : b 2 ; immediate ok\n: c a ; c . 1 ok\n"),
+    ],
+)
+def test_immediate_word_runs_while_compiling(typed: str, screen: str) -> None:
+    assert_that(QemuRunner().run(typed), equal_to(screen))

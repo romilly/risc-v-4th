@@ -64,6 +64,18 @@ semicolon:
         .word   literal, exit, comma
         .word   reveal, left_bracket, exit
 
+# IMMEDIATE ( -- ) make the newest word immediate, so that it is run even when
+# Forth is compiling.
+        header  "IMMEDIATE"
+immediate:
+        .word   immediate_code
+immediate_code:
+        lw      t0, newest_header
+        lbu     t1, HEADER_FLAGS(t0)
+        ori     t1, t1, IMMEDIATE
+        sb      t1, HEADER_FLAGS(t0)
+        j       next
+
 # make_header ( address length -- ) add a header with this name to the
 # dictionary. See headers.s for its layout. The word cannot be found until
 # reveal has run.
