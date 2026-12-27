@@ -92,6 +92,24 @@ semicolon:
         .word   literal, exit, comma
         .word   reveal, left_bracket, exit
 
+# RECURSE ( -- ) compile the word that is being defined into its own definition.
+# Its name cannot be used for this, because it cannot be found until the end.
+        header  "RECURSE", IMMEDIATE
+recurse:
+        .word   enter, newest_word, comma, exit
+
+# newest_word ( -- word ) the address of the code field of the newest word.
+        .balign 4
+newest_word:
+        .word   newest_word_code
+newest_word_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        lw      a0, newest_header
+        call    find_code_field
+        mv      s3, t0
+        j       next
+
 # IMMEDIATE ( -- ) make the newest word immediate, so that it is run even when
 # Forth is compiling.
         header  "IMMEDIATE"
@@ -182,6 +200,16 @@ reveal:
         .word   literal, newest_header, fetch
         .word   literal, current_vocabulary, fetch, store
         .word   exit
+
+# GET-CURRENT ( -- vocabulary ) where new words go.
+        header  "GET-CURRENT"
+get_current:
+        .word   enter, literal, current_vocabulary, fetch, exit
+
+# SET-CURRENT ( vocabulary -- ) change where new words go.
+        header  "SET-CURRENT"
+set_current:
+        .word   enter, literal, current_vocabulary, store, exit
 
 newest_header:
         .word   0

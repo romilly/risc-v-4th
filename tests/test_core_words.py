@@ -5,6 +5,7 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
+from risc_v_4th.adapters.qemu_runner import QemuRunner
 from tests.answers import answer_to
 
 pytestmark = pytest.mark.skipif(
@@ -262,4 +263,49 @@ LETTERS = "create t 97 c, 98 c, 99 c, 100 c, 101 c, "
     ],
 )
 def test_memory_can_be_copied_and_filled(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (": factorial dup 2 < if drop 1 exit then dup 1- recurse * ; 5 factorial .",
+         "120 ok"),
+        # This means the new word, and not an older one with the same name.
+        (": x 9 ; : x dup if 1- recurse then ; 3 x .", "0 ok"),
+    ],
+)
+def test_word_can_use_itself(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+def test_abort_quote_stops_if_a_flag_is_true() -> None:
+    typed = ': check abort" too big" 7 . ;\n0 check\n5 1 check 8 .\ndepth .\n'
+    expected = (
+        ': check abort" too big" 7 . ; ok\n0 check 7 ok\n'
+        "5 1 check 8 . too big\ndepth . 0 ok\n"
+    )
+    assert_that(QemuRunner().run(typed), equal_to(expected))
+
+
+QUERY = ": query bl word count environment? . ; "
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (QUERY + "query nonsense depth .", "0 0 ok"),
+        # The kernel's other words are not answers.
+        (QUERY + "query dup depth .", "0 0 ok"),
+        (QUERY + "query floored .", "-1 0 ok"),
+        (QUERY + "query MAX-N .", f"-1 {LARGEST} ok"),
+        (QUERY + "query MAX-U u.", "-1 4294967295 ok"),
+        # The high half is printed first.
+        (QUERY + "query MAX-D . .", f"-1 {LARGEST} -1 ok"),
+        (QUERY + "query /COUNTED-STRING .", "-1 255 ok"),
+        # The answers are kept apart from the words that can be typed.
+        ("max-n", "max-n ?"),
+    ],
+)
+def test_environment_query_describes_this_forth(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))

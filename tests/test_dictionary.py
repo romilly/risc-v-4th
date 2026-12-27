@@ -3,6 +3,7 @@ import shutil
 import pytest
 from hamcrest import assert_that, equal_to
 
+from risc_v_4th.adapters.qemu_runner import QemuRunner
 from tests.stack import stack_after
 
 pytestmark = pytest.mark.skipif(
@@ -73,6 +74,8 @@ NAMES = {
     "comma": ",",
     "allot": "ALLOT",
     "create": "CREATE",
+    "get_current": "GET-CURRENT",
+    "set_current": "SET-CURRENT",
     "does": "DOES>",
     "colon": ":",
     "right_bracket": "]",
@@ -146,7 +149,12 @@ def test_immediate_word_is_marked() -> None:
 
 @pytest.mark.parametrize(
     ("label", "name"),
-    [("semicolon", ";"), ("left_bracket", "["), ("postpone", "POSTPONE")],
+    [
+        ("semicolon", ";"),
+        ("left_bracket", "["),
+        ("postpone", "POSTPONE"),
+        ("recurse", "RECURSE"),
+    ],
 )
 def test_kernel_word_is_immediate(label: str, name: str) -> None:
     found = search(name, "forth_words", f"swap '{label} equals swap")
@@ -208,3 +216,19 @@ def test_word_outside_the_search_order_is_not_found(order: str) -> None:
 )
 def test_search_order_can_be_read_and_changed(words: str, expected: list[int]) -> None:
     assert_that(stack_after(words), equal_to(expected))
+
+
+def test_new_words_go_into_the_current_vocabulary() -> None:
+    typed = (
+        "variable mine 0 mine !\nget-current mine set-current\n"
+        ": secret 5 ;\nset-current\nsecret\n"
+        "bl word secret count mine search-wordlist . execute .\n"
+    )
+    last_two_lines = QemuRunner().run(typed).splitlines()[-2:]
+    assert_that(
+        last_two_lines,
+        equal_to([
+            "secret secret ?",
+            "bl word secret count mine search-wordlist . execute . -1 5 ok",
+        ]),
+    )

@@ -201,3 +201,28 @@ create word-text 256 allot
   postpone then
   r> postpone literal r> postpone literal ; immediate
 : ." ( "text" -- ) postpone s" postpone type ; immediate
+
+\ Stop with a message if a flag is true. The message is the text up to a quote.
+: abort" ( "text" -- )
+  postpone if postpone ." postpone cr postpone abort postpone then ; immediate
+
+\ ENVIRONMENT? answers questions about this Forth. Each question is a word that gives
+\ the answer. They are in a vocabulary of their own, so that they do not get mixed up
+\ with other words. A vocabulary is a cell that points to its newest word.
+variable environment 0 environment !
+get-current environment set-current
+255 constant /counted-string
+68 constant /hold
+8 constant address-unit-bits
+0 constant floored
+255 constant max-char
+-1 constant max-u
+-1 1 rshift constant max-n
+: max-ud ( -- low high ) -1 -1 ;
+: max-d ( -- low high ) -1 -1 1 rshift ;
+1024 constant return-stack-cells
+1024 constant stack-cells
+set-current
+
+: environment? ( address length -- 0 | answer -1 )
+  environment search-wordlist if execute -1 else 0 then ;
