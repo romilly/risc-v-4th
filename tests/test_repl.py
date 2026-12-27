@@ -79,6 +79,10 @@ def test_command_can_take_its_lines_from_a_file() -> None:
     assert_that(result.stdout, contains_string("\n3 ok\n"))
 
 
+# These ask a terminal to mark text that is pasted, and to stop doing that.
+PASTE_CODES = (b"\x1b[?2004h", b"\x1b[?2004l\r")
+
+
 class Screen:
     """What a program shows on a terminal, as seen from the keyboard's end."""
 
@@ -92,6 +96,8 @@ class Screen:
             if not select.select([self.keyboard], [], [], 10)[0]:
                 raise TimeoutError(f"{expected!r} is not in {self.unread!r}")
             self.unread += os.read(self.keyboard, 4096)
+            for code in PASTE_CODES:
+                self.unread = self.unread.replace(code, b"")
         self.unread = self.unread.split(expected, 1)[1]
 
 
@@ -143,6 +149,40 @@ def test_ctrl_c_stops_the_program_but_not_the_command() -> None:
             read_until(b"\n!")
             os.write(keyboard, b"\x1c")  # Ctrl-\\ ends the command, whatever happens
             assert_that(forth.wait(timeout=10), equal_to(1))
+        finally:
+            forth.terminate()
+            os.close(keyboard)
+            os.close(terminal)
+
+
+def test_pasted_lines_are_run_one_at_a_time() -> None:
+    keyboard, terminal = pty.openpty()
+    read_until = Screen(keyboard).read_until
+    command = [sys.executable, "-c", START_LIKE_A_SHELL, *FORTH, "--qemu"]
+    environment = {**os.environ, "TERM": "xterm"}
+    with subprocess.Popen(
+        command, stdin=terminal, stdout=terminal, env=environment
+    ) as forth:
+        try:
+            # The terminal only marks pasted text if it has been asked to.
+            assert_that(select.select([keyboard], [], [], 10)[0], equal_to([keyboard]))
+            asked = b""
+            while PASTE_CODES[0] not in asked:
+                assert_that(bool(select.select([keyboard], [], [], 5)[0]))
+                asked += os.read(keyboard, 4096)
+            lines = b": seven 7 ;\rseven .\r: forever 33 emit begin 0 until ;\r"
+            os.write(keyboard, b"\x1b[200~" + lines + b"\x1b[201~")
+            read_until(b"until ;")
+            os.write(keyboard, b"\r")
+            read_until(b"\nok\r\n> seven .\r\n7 ok\r\n> : forever")
+            read_until(b"\nok\r\n> ")
+            # Ctrl-C forgets the lines that have not been run.
+            os.write(keyboard, b"\x1b[200~forever\r8 .\x1b[201~\r")
+            read_until(b"\n!")
+            os.write(keyboard, b"\x03")
+            read_until(b"stopped\r\n> ")
+            os.write(keyboard, b"9 .\r")
+            read_until(b"9 .\r\n9 ok\r\n> ")
         finally:
             forth.terminate()
             os.close(keyboard)

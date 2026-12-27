@@ -19,7 +19,7 @@ risc-v-4th 0.2.9
 3 ok
 ```
 
-Use the up arrow to bring back earlier lines, and the left and right arrows to change them. `bye` or Ctrl-D takes you back to the PC. Forth carries on running on the board, and keeps the words that you have defined.
+Use the up arrow to bring back earlier lines, and the left and right arrows to change them. You can paste several lines at once: press Enter, and Forth runs them one at a time. `bye` or Ctrl-D takes you back to the PC. Forth carries on running on the board, and keeps the words that you have defined.
 
 ## Load a file
 
