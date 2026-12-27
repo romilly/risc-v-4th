@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from risc_v_4th.adapters.kernel_builder import ASSEMBLE, run_tool
+from risc_v_4th.adapters.kernel_builder import ASSEMBLE, LINK, run_tool
 from risc_v_4th.adapters.qemu_runner import QemuRunner
 
 pytestmark = pytest.mark.skipif(
@@ -24,10 +24,14 @@ def assemble_with_forth(code: str) -> list[int]:
 
 
 def assemble_with_gnu(code: str, folder: Path) -> list[int]:
-    compiled, binary = folder / "code.o", folder / "code.bin"
+    compiled, linked = folder / "code.o", folder / "code.elf"
+    binary = folder / "code.bin"
     run_tool([*ASSEMBLE, "-", "-o", str(compiled)], code + "\n")
+    # The linker fills in the distances to labels.
+    link = [*LINK, "-Ttext=0x80400000", "-e", "0"]
+    run_tool([*link, str(compiled), "-o", str(linked)])
     objcopy = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
-    run_tool([*objcopy, str(compiled), str(binary)])
+    run_tool([*objcopy, str(linked), str(binary)])
     machine_code = binary.read_bytes()
     return list(struct.unpack(f"<{len(machine_code) // 4}I", machine_code))
 
@@ -181,3 +185,37 @@ far:"""
     answer = QemuRunner().run(f"also assembler here{forth}\n").splitlines()[-1]
     cells = [int(cell) for cell in answer.split() if cell.isdigit()]
     assert_that(cells, equal_to(assemble_with_gnu(gnu, tmp_path)[:2]))
+
+
+@pytest.mark.parametrize(
+    ("forth", "gnu"), [("la,", "la t0, "), ("load,", "lw t0, ")]
+)
+def test_address_can_be_any_distance_away(
+    forth: str, gnu: str, tmp_path: Path
+) -> None:
+    distances = [0, 8, 2044, 2048, 4096, 1000000, -4, -2048, -2052, -1000000]
+    check(
+        "\n".join(f"t0 here {step} + {forth}" for step in distances),
+        "\n".join(f"{gnu}. + {step}" for step in distances),
+        tmp_path,
+    )
+
+
+def test_address_of_a_label_can_be_loaded_before_it_is_placed(tmp_path: Path) -> None:
+    forth = """
+label before
+t0 to before la,
+t0 to after la,
+a1 to before load,
+a1 to after load,
+label after
+zero zero zero add,"""
+    gnu = """
+before:
+la t0, before
+la t0, after
+lw a1, before
+lw a1, after
+after:
+add zero, zero, zero"""
+    check(forth, gnu, tmp_path)

@@ -10,6 +10,8 @@
 | `beqz t0, done` | `t0 to done beqz,` |
 | `done:` | `label done` |
 | `.word done` | `address-of done` |
+| `la t0, table` | `t0 to table la,` |
+| `lw t0, table` | `t0 to table load,` |
 
 ## A first word
 
@@ -65,7 +67,8 @@ Each `code` word has labels of its own, so you can use the same names in the nex
 
 - If you used a label but never placed it, `end-code` shows its name and `?`.
 - After any mistake, type `only` to stop using the assembler's names. Then start the word again.
-- Nothing checks that a number or a distance fits in its instruction. A branch reaches about 4000 bytes either way.
+- A branch reaches about 4000 bytes either way, and a jump about a million. If a place is `too far away` for a branch, branch around a jump instead.
+- Nothing checks that a number fits in its instruction. `addi,` and the offsets of `lw,` and `sw,` can be from -2048 to 2047.
 - A mistake in machine code can stop Forth. Load it again.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

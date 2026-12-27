@@ -106,3 +106,17 @@ def test_missing_label_is_reported() -> None:
 def test_label_cannot_be_in_two_places() -> None:
     answer = answer_to("code bad label twice label twice end-code")
     assert_that(answer, equal_to("this label has been used already"))
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "tos here 4096 + beqz,",
+        "tos here 4098 - beqz,",
+        "tos to far beqz, 4096 allot label far",
+        "here 1048576 + j,",
+        "here 1048578 - j,",
+    ],
+)
+def test_place_that_is_too_far_away_is_reported(code: str) -> None:
+    assert_that(answer_to(f"code bad {code}"), equal_to("this is too far away"))

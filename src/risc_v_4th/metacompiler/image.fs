@@ -39,4 +39,11 @@ variable last-header 0 last-header !
 8 constant loop-end
 12 constant loop-size
 
+\ Characters that ACCEPT deals with.
+4 constant end-of-input             \ tests send this when there is no more
+8 constant backspace-key
+10 constant new-line
+13 constant return-key
+127 constant delete-key
+
 previous definitions

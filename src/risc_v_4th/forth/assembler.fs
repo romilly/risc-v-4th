@@ -80,10 +80,13 @@ decimal
 : move-bits ( number bits mask distance -- number bits )
   >r >r over r> and r> lshift or ;
 
-\ from from address name,
+\ from from address name,        The address must be less than 4096 bytes away.
 \ The instruction holds the distance to the address, with its bits in a strange order.
 \ This keeps most of them in the same places as in the other formats.
+: check-distance ( distance limit -- distance )
+  2dup negate < >r over > 0= r> or abort" this is too far away" ;
 : branch-distance ( distance -- bits )
+  4096 check-distance
   0
   30 7 move-bits                    \ bits 1 to 4
   2016 20 move-bits                 \ bits 5 to 10
@@ -99,8 +102,10 @@ hex
 00006063 branch-format bltu,        00007063 branch-format bgeu,
 decimal
 
-\ Jump to an address, and put the address to return to in a register.
+\ Jump to an address, and put the address to return to in a register. The address
+\ must be less than 1048576 bytes away.
 : jump-distance ( distance -- bits )
+  1048576 check-distance
   0
   2046 20 move-bits                 \ bits 1 to 10
   2048 9 move-bits                  \ bit 11
@@ -122,6 +127,19 @@ decimal
 : jr, ( register -- ) zero 0 rot jalr, ;
 : ret, ( -- ) ra jr, ;
 : call, ( address -- ) ra swap jal, ;
+
+\ Load an address, or the cell at an address. Each takes two instructions, because the
+\ distance needs up to 32 bits. AUIPC, adds the upper 20 bits to its own address, and
+\ the second instruction adds the other 12. As in LI, the second might subtract, and
+\ adding 2048 allows for that.
+: upper-bits ( distance -- bits ) 2048 + -4096 and ;
+: lower-bits ( distance -- bits ) 20 lshift ;
+: pair, ( to distance second-instruction -- )
+  >r
+  2dup upper-bits 23 or to-register ,
+  lower-bits r> or over swap from-register to-register , ;
+: la, ( to address -- ) here - 19 pair, ;           \ with ADDI,
+: load, ( to address -- ) here - 8195 pair, ;       \ with LW,
 
 \ Make sure that the processor sees instructions that have just been written.
 : fence.i, ( -- ) 4111 , ;
@@ -191,14 +209,20 @@ new-labels
 : address-of ( "name" -- )
   find-label dup @ ?dup if swap drop >target , else wait-for 0 , then ;
 
-\ Finish something that was waiting for a label, which is now at HERE. A cell is still 0,
-\ and gets the target address. Anything else is an instruction, and gets the distance.
-\ Its lowest 7 bits say what kind it is, and 111 is a jump.
+\ Finish something that was waiting for a label, which is now at HERE. A cell is still
+\ 0, and gets the target address. Anything else is an instruction, and gets the distance.
+\ Its lowest 7 bits say what kind it is: 111 is a jump, and 23 is the first of a pair.
+: add-bits ( bits address -- ) swap over @ or swap ! ;
+: connect-pair ( distance address -- )
+  2dup cell+ swap lower-bits swap add-bits
+  swap upper-bits swap add-bits ;
 : connect ( address -- )
   dup @ 0= if here >target swap ! exit then
-  here over - over @ 127 and 111 =
-  if jump-distance else branch-distance then
-  over @ or swap ! ;
+  here over - swap                  \ ( distance address )
+  dup @ 127 and 23 = if connect-pair exit then
+  dup @ 127 and 111 =
+  if swap jump-distance else swap branch-distance then
+  swap add-bits ;
 
 : label ( "name" -- )
   find-label
