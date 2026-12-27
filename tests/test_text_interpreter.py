@@ -1,7 +1,7 @@
 import shutil
 
 import pytest
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, ends_with, equal_to
 
 from risc_v_4th.adapters.qemu_runner import QemuRunner
 
@@ -48,3 +48,14 @@ def test_typed_lines_are_read_after_a_mistake_in_evaluated_text() -> None:
     typed = f"create t {UNKNOWN} , t 4 evaluate 1 ."
     expected = f"{typed} zz ?\n2 . 2 ok\n"
     assert_that(QemuRunner().run(f"{typed}\n2 .\n"), equal_to(expected))
+
+
+def test_refill_reads_the_next_line() -> None:
+    screen = QemuRunner().run("5 refill . .\n. 6 . .\n")
+    # What is left of the first line is forgotten.
+    assert_that(screen, equal_to("5 refill . . . 6 . .-1 6 5 ok\n"))
+
+
+def test_refill_gives_false_for_evaluated_text() -> None:
+    typed = ': try s" refill 7" evaluate ; try . .\n'
+    assert_that(QemuRunner().run(typed), ends_with("7 0 ok\n"))

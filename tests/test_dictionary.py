@@ -89,6 +89,7 @@ NAMES = {
     "state": "STATE",
     "interpret": "INTERPRET",
     "evaluate": "EVALUATE",
+    "refill": "REFILL",
     "quit": "QUIT",
     "abort": "ABORT",
 }

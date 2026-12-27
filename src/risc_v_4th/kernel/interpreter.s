@@ -139,6 +139,24 @@ set_source:
         .word   literal, 0, to_in, store
         .word   exit
 
+# REFILL ( -- flag ) read another line, to be interpreted instead of what is left of
+# this one. There is no next line for EVALUATE, so then do nothing and give false.
+        header  "REFILL"
+refill:
+        .word   enter
+        .word   source, drop, literal, line_buffer, equals
+        .word   dup, zero_branch, refill_is_done
+        .word   read_line
+refill_is_done:
+        .word   exit
+
+# read_line ( -- ) read a line that is typed, and start to interpret it.
+        .balign 4
+read_line:
+        .word   enter
+        .word   literal, line_buffer, dup, literal, LINE_SIZE, accept
+        .word   set_source, exit
+
 # QUIT ( -- ) forget what was running, and interpret lines for ever. If a
 # definition was not finished, it is abandoned.
         header  "QUIT"
@@ -152,9 +170,7 @@ quit_code:
         j       next
         .balign 4
 read_lines:
-        .word   literal, line_buffer
-        .word   dup, literal, LINE_SIZE, accept, set_source
-        .word   space, interpret
+        .word   read_line, space, interpret
         .word   state, fetch, zero_equals, zero_branch, line_is_done
         .word   literal, ok_message, literal, OK_LENGTH, type
 line_is_done:
