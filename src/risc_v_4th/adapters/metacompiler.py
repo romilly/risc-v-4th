@@ -45,7 +45,8 @@ def metacompile(
 
 def core_text(board: Board) -> str:
     """Return the text that a board's kernel compiles when it starts."""
-    names = ["core", "assembler", "tools", *board.forth_files, "wait", "greeting"]
+    shared = ["core", "assembler", "tools"]
+    names = [*shared, *board.forth_files, "wait", "every", "greeting"]
     return "".join((FORTH_SOURCE / f"{name}.fs").read_text() for name in names)
 
 

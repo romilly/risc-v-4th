@@ -92,6 +92,14 @@
 : 2* ( x -- 2x ) 1 lshift ;
 : s>d ( n -- low high ) dup 0< ;
 
+\ D+ adds two double numbers. If the sum of the low cells is less than one of them, it
+\ was too large for a cell. Then U< gives -1, and subtracting that adds 1 to the high
+\ cells.
+: d+ ( low1 high1 low2 high2 -- low high )
+  rot + >r                          \ add the high cells
+  over + swap over swap u<          ( low carry )
+  r> swap - ;
+
 \ Comparisons.
 : true ( -- flag ) -1 ;
 : false ( -- flag ) 0 ;

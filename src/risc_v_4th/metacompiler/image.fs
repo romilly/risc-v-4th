@@ -88,6 +88,7 @@ variable last-header 0 last-header !
 \ are not part of the image, but it needs their addresses. Both stacks grow down from
 \ their tops.
 4096 constant stack-size
+1024 constant handler-stack-size    \ for words that interrupts run
 : place-label ( address length -- ) labels label-in place ;
 : end-image ( -- )
   here image-end !
@@ -95,6 +96,8 @@ variable last-header 0 last-header !
   begin here >target 15 and while 1 allot repeat    \ go to a multiple of 16
   stack-size allot s" data_stack_top" place-label
   stack-size allot s" return_stack_top" place-label
+  handler-stack-size allot s" handler_data_stack_top" place-label
+  handler-stack-size allot s" handler_return_stack_top" place-label
   s" dictionary_space" place-label
   labels check-labels image-words check-labels ;
 
@@ -130,7 +133,8 @@ hex
 300 constant mstatus
 8 constant interrupts-on            \ a bit in MSTATUS
 304 constant mie                    \ which kinds of interrupt to allow
-800 constant from-outside           \ a bit in MIE, for all but timers and programs
+800 constant from-outside           \ a bit in MIE, for the UART and other devices
+8 constant is-from-outside          \ a bit in MCAUSE that is 0 for the timer
 305 constant mtvec                  \ where to go when there is a trap
 340 constant mscratch               \ not used by the processor
 341 constant mepc                   \ where MRET, goes

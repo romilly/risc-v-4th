@@ -13,6 +13,7 @@
 - [Load Forth onto the board](load-the-board.md)
 - [Use the forth command](terminal.md): a prompt on your PC that can load files
 - [Use the Pico's pins](pins.md)
+- [Run a word at regular intervals](timer.md)
 - [Look around inside Forth](look-around.md): show the stack, words and memory
 - [Write a word in assembly language](assembly-language.md)
 

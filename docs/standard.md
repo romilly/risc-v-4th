@@ -64,13 +64,16 @@ There is no `PAD`. No memory is read-only.
 ## Time
 
 - `MS` uses a timer that counts 150 million times a second on the board, and 10 million under QEMU. It waits a little longer than you ask, because Forth takes some time to count.
-- Forth does nothing else while it waits, but Ctrl-C can stop it.
+- While `MS` waits, only interrupts can do anything else. Ctrl-C can stop it.
 
 ## Interrupts
 
 - `CRITICAL ( word -- )` runs a word and holds back interrupts until it has finished. `' update critical` runs `update`. The word can use the stack as usual, and can run other critical words. This is not a standard word.
 - Ctrl-C uses an interrupt, so it waits for a critical word to finish. Keep critical words short, and do not use `KEY` or `ACCEPT` in them. They would wait for ever, because characters arrive by interrupt too.
 - A mistake or `ABORT` in a critical word turns interrupts on again.
+- `EVERY ( word milliseconds -- )` runs a word at regular intervals, and `TIMER-OFF ( -- )` stops it. [Run a word at regular intervals](timer.md) explains them. They are not standard words.
+- The word that `EVERY` runs has stacks of its own, with 1024 bytes each. Nothing checks that they are not full. Other interrupts wait until it has finished.
+- If the word takes longer than the interval, the next interval starts when it has finished.
 
 ## Compiling
 

@@ -7,7 +7,7 @@
 label trap
   mscratch t0 csrw,
   t0 mcause csrr,
-  t0 to interrupt bltz,
+  t0 to interrupt bltz,             \ this is in interrupts.fs
   ip to trap_thread la,
 
 \ start_again: forget what was running, and start the thread that IP points to, with the

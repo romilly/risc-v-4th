@@ -8,5 +8,7 @@ d0000000 constant sio
 \ million times a second (section 3.1.8).
 3 sio 1a4 + !
 : timer ( -- n ) sio 1b0 + @ ;
+: timer-high ( -- n ) sio 1b4 + @ ;         \ how many times it has gone back to 0
+sio 1b8 + constant wake-time        \ two cells: when to interrupt, low cell first
 decimal
 150000 constant ticks-per-millisecond

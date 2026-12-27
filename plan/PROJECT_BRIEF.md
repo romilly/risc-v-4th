@@ -24,7 +24,7 @@ These have not been discussed for this project. Please correct any that are wron
 - It is educational: a student should be able to read all of it. **When readability and speed conflict, readability wins.**
 - The first target is the Hazard3 cores (RV32), without compressed instructions, so every instruction is 4 bytes.
 - Most testing is under QEMU. The board is needed only for hardware work.
-- Cells are 32 bits. There is one task. Interrupts receive characters and handle Ctrl-C.
+- Cells are 32 bits. There is one task. Interrupts receive characters, handle Ctrl-C and run a word at regular intervals.
 - Licence: MIT.
 
 ## Open decisions
@@ -241,7 +241,7 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 7. **Metacompiler (done):** generations 2 and 3 are identical, including the primitives. They were also the same as generation 1, byte for byte, until that was frozen. The new kernel's compiler has `IF`, `BEGIN` loops and definitions of more than one line. Every word and variable of the kernel is now written in Forth or for its assembler. `tests/test_bootstrap.py` checks all of this, for QEMU's kernel and the Pico's. A Pico 2 has run the same bytes as the kernel that Forth builds for it, and passed the standard's core tests.
 8. **Self-sufficient (done):** the board rebuilds the whole kernel. The PC only stores and passes on text. `SerialRunner` types the source at a board. A Pico 2 has built its own kernel in 36 seconds, byte for byte the same as the GNU assembler's. The text of `core.fs`, `assembler.fs` and `greeting.fs` is sent too, so they can be changed without the GNU assembler. A Pico 2 has built a kernel with a new greeting in 45 seconds, and then run it.
    Since then, a Pico 2 has blinked its LED with words written in Forth for its pins and timer (version 0.2.4). It also starts Forth from its flash when it gets power, with no PC (version 0.2.5). The words that a user defines are not kept there. **Decided:** keep them in files on the PC instead, and load them with the `forth` command, which has a prompt and `include` (version 0.2.6). Saving words in flash is a possible later step.
-   **Interrupts (started):** the processor's traps report bad addresses and instructions. Ctrl-C stops a program, and `CRITICAL` holds interrupts back (version 0.2.8). Next come the timer, then pins. Handlers will be ordinary Forth words, run by real interrupts and with stacks of their own, not checked for by `NEXT`. Protected code must be able to nest.
+   **Interrupts (started):** the processor's traps report bad addresses and instructions. Ctrl-C stops a program, and `CRITICAL` holds interrupts back (version 0.2.8). `EVERY` runs a word at regular intervals (version 0.2.9). Next come pins. Handlers will be ordinary Forth words, run by real interrupts and with stacks of their own, not checked for by `NEXT`. Protected code must be able to nest.
 9. **Mango Pi:** the shared tests pass on the 64-bit board, with 32-bit cells.
 
 The standard comes first, to give the assembler and metacompiler a tested base. The assembler comes before the metacompiler, so that the metacompiler can build the primitives itself.

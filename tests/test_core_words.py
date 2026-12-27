@@ -310,3 +310,15 @@ QUERY = ": query bl word count environment? . ; "
 )
 def test_environment_query_describes_this_forth(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ("1 2 3 4 d+ . .", "6 4 ok"),
+        ("-1 0 1 0 d+ . .", "1 0 ok"),  # the low cells carry into the high ones
+        ("-5 s>d 3 s>d d+ . .", "-1 -2 ok"),
+    ],
+)
+def test_double_numbers_can_be_added(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))

@@ -53,6 +53,11 @@ hex
 00006013 register-format ori,       00007013 register-format andi,
 00001013 register-format slli,      00005013 register-format srli,
 40005013 register-format srai,
+
+\ Some registers are only for controlling the processor, and have numbers of their own,
+\ such as 304 in base 16 for MIE. These give the old value, and change some of the bits.
+00002073 register-format csrrs,     \ to from register csrrs, sets the bits of FROM
+00003073 register-format csrrc,     \ to from register csrrc, clears them
 decimal
 
 \ to offset base name,
