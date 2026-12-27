@@ -46,6 +46,9 @@ NAMES = {
     "c_fetch": "C@",
     "c_store": "C!",
     "search_wordlist": "SEARCH-WORDLIST",
+    "find_in_order": "FIND-IN-ORDER",
+    "get_order": "GET-ORDER",
+    "set_order": "SET-ORDER",
 }
 
 # A vocabulary with an ordinary word, an immediate one and a redefined one.
@@ -110,3 +113,55 @@ def test_immediate_word_is_marked() -> None:
 def test_newest_definition_is_found() -> None:
     found = search("TWICE", "test_words", "swap 'newer equals swap")
     assert_that(found, equal_to([-1, -1]))
+
+
+# A vocabulary with a word of its own, and one that the kernel has too.
+MORE_WORDS = """
+        header  "DUP", link=0
+my_dup: .word   enter, exit
+        header  "MINE"
+mine:   .word   enter, exit
+my_words:
+        .word   9b
+"""
+
+
+@pytest.mark.parametrize(
+    ("order", "name", "label"),
+    [
+        ("'my_words 'forth_words 2", "DUP", "dup"),
+        ("'forth_words 'my_words 2", "DUP", "my_dup"),
+        ("'forth_words 'my_words 2", "SWAP", "swap"),
+        ("'my_words 'forth_words 2", "MINE", "mine"),
+    ],
+)
+def test_vocabularies_are_searched_in_order(order: str, name: str, label: str) -> None:
+    # The last vocabulary to be put on the stack is searched first.
+    find = f"{order} set_order 'name {len(name)} find_in_order"
+    definitions = f'{MORE_WORDS}\nname: .ascii "{name}"\n'
+    found = stack_after(f"{find} swap '{label} equals swap", definitions)
+    assert_that(found, equal_to([-1, -1]))
+
+
+@pytest.mark.parametrize("order", ["'forth_words 1", "0"])
+def test_word_outside_the_search_order_is_not_found(order: str) -> None:
+    words = f"7 {order} set_order 'name 4 find_in_order"
+    definitions = f'{MORE_WORDS}\nname: .ascii "MINE"\n'
+    assert_that(stack_after(words, definitions), equal_to([7, 0]))
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        ("7 11 22 33 3 set_order get_order", [7, 11, 22, 33, 3]),
+        ("7 0 set_order get_order", [7, 0]),
+        # At first, and after -1 SET-ORDER, only the kernel's words are searched.
+        ("7 get_order swap 'forth_words equals swap", [7, -1, 1]),
+        ("7 11 22 2 set_order -1 set_order get_order swap 'forth_words equals swap",
+         [7, -1, 1]),
+        # The standard asks for room for eight.
+        ("1 2 3 4 5 6 7 8 8 set_order get_order", [1, 2, 3, 4, 5, 6, 7, 8, 8]),
+    ],
+)
+def test_search_order_can_be_read_and_changed(words: str, expected: list[int]) -> None:
+    assert_that(stack_after(words), equal_to(expected))
