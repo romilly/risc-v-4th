@@ -165,3 +165,38 @@ def test_signed_product_can_need_two_cells(line: str, answer: str) -> None:
 )
 def test_single_numbers_can_be_divided(line: str, answer: str) -> None:
     assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ("<# 65 hold 66 hold 0 0 #> type", "BAok"),
+        ("<# -1 sign 0 sign -1 sign 0 0 #> type", "--ok"),
+        ("<# 1 0 # # #> type", "01ok"),
+        ("<# 0 0 #s #> type", "0ok"),
+        ("<# 1234567 0 #s #> type", "1234567ok"),
+        # A number can take two cells, and be in any base. In base 2, this one
+        # fills all of the space.
+        ("<# -1 -1 #s #> type", "18446744073709551615ok"),
+        ("2 base ! <# -1 -1 #s #> swap drop decimal .", "64 ok"),
+        ("36 base ! <# zz 0 #s #> type", "ZZok"),
+        # A price in pence, with some of the digits placed by hand.
+        ("<# 1234 0 # # 46 hold #s #> type", "12.34ok"),
+    ],
+)
+def test_numbers_can_be_formatted(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        ("16 base ! ff decimal .", "255 ok"),
+        ("1 . 3 spaces 2 . 0 spaces -1 spaces 3 .", "1    2 3 ok"),
+        ("bl .", "32 ok"),
+        ("char X . char HELLO .", "88 72 ok"),
+        (": gc2 [char] HELLO ; gc2 .", "72 ok"),
+    ],
+)
+def test_words_for_characters_and_bases(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))

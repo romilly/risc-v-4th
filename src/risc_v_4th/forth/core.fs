@@ -124,3 +124,33 @@
 : mod ( n1 n2 -- remainder ) /mod drop ;
 : */mod ( n1 n2 n3 -- remainder quotient ) >r m* r> sm/rem ;
 : */ ( n1 n2 n3 -- quotient ) */mod swap drop ;
+
+\ Characters and number bases.
+: bl ( -- char ) 32 ;
+: char ( "name" -- char ) parse-name drop c@ ;
+: [char] ( "name" -- ) char postpone literal ; immediate
+: spaces ( n -- ) begin dup 0 > while space 1- repeat drop ;
+: decimal ( -- ) 10 base ! ;
+
+\ Turning a number into text. The last digit is found first, so the text is built
+\ backwards, from the end of some space that is kept for it. A number of two cells
+\ has 64 digits in base 2, and there may be a sign and a point as well.
+create number-text 68 allot
+here constant number-end
+variable number-start
+
+: <# ( -- ) number-end number-start ! ;
+: hold ( char -- ) -1 number-start +! number-start @ c! ;
+: sign ( n -- ) 0< if [char] - hold then ;
+: #> ( low high -- address length ) 2drop number-start @ number-end over - ;
+
+\ A comes after 9, but there are 7 other characters between them.
+: digit ( n -- char ) 9 over < 7 and + [char] 0 + ;
+
+\ # divides the number by the base, and holds the remainder as a digit. This is long
+\ division: first the high half, and then its remainder with the low half.
+: # ( low high -- low high )
+  0 base @ um/mod >r
+  base @ um/mod swap digit hold
+  r> ;
+: #s ( low high -- 0 0 ) begin # 2dup or 0= until ;
