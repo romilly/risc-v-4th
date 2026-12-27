@@ -28,6 +28,38 @@ exit_code:
         addi    s1, s1, 4
         j       next
 
+# EXECUTE ( word -- ) run a word, given the address of its code field.
+        .balign 4
+execute:
+        .word   execute_code
+execute_code:
+        mv      t0, s3                  # W must point to the word, as in next
+        lw      s3, 0(sp)
+        addi    sp, sp, 4
+        lw      t1, 0(t0)
+        jr      t1
+
+# branch ( -- ) carry on from the address that comes next in the thread.
+        .balign 4
+branch:
+        .word   branch_code
+branch_code:
+        lw      s2, 0(s2)
+        j       next
+
+# zero_branch ( flag -- ) branch if the flag is false. Otherwise, skip the
+# address and carry on.
+        .balign 4
+zero_branch:
+        .word   zero_branch_code
+zero_branch_code:
+        mv      t1, s3
+        lw      s3, 0(sp)
+        addi    sp, sp, 4
+        beqz    t1, branch_code
+        addi    s2, s2, 4
+        j       next
+
 # LIT ( -- x ) push the number that comes next in the thread.
         .balign 4
 literal:
@@ -48,6 +80,17 @@ emit_code:
         lw      s3, 0(sp)               # the item below is now on top
         addi    sp, sp, 4
         call    send_character
+        j       next
+
+# KEY ( -- character ) wait for a character from the console.
+        .balign 4
+key:
+        .word   key_code
+key_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        call    receive_character
+        mv      s3, a0
         j       next
 
 # BYE ( -- ) leave Forth.
