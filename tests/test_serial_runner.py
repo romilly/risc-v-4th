@@ -57,5 +57,5 @@ three-lines
 
 
 def test_silent_board_is_reported(silent_port: tuple[int, str]) -> None:
-    with pytest.raises(RuntimeError, match="The board did not answer: 1 ."):
+    with pytest.raises(TimeoutError, match="Forth did not answer"):
         SerialRunner(silent_port[1], patience=0.1).run("1 .\n")

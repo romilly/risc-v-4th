@@ -45,6 +45,7 @@ There is no `PAD`. No memory is read-only.
 - Characters are 8 bits. `KEY` and `EMIT` pass on every value unchanged, including control characters.
 - `ACCEPT` ends at a carriage return or a new line, and shows nothing for it. Backspace and Delete rub out the last character. It has no other editing.
 - **Ctrl-D stops Forth** if it is typed while Forth is reading a line. The tests use this.
+- Forth sends the control character XON (17) each time that it is ready for a line. Terminals do not show it. The [forth command](terminal.md) uses it.
 - Forth shows `ok` after each line, unless it is in the middle of a definition.
 - The case of the letters A to Z is ignored in names and in digits.
 - Any control character, such as a tab, counts as a space between names. For `WORD` and `PARSE`, only the character that you ask for counts.

@@ -117,8 +117,11 @@ label state_contents
   dup if read-line then ;
 
 \ read-line ( -- ) read a line that is typed, and start to interpret it. There is space
-\ for 256 characters.
-:internal read-line address-of line_buffer dup 256 accept set-source ;
+\ for 256 characters. First send XON, character 17. Terminals do not show it, but it
+\ tells a program on the PC that Forth is ready for a line.
+:internal read-line
+  17 emit
+  address-of line_buffer dup 256 accept set-source ;
 
 \ QUIT ( -- ) forget what was running, and interpret lines for ever. If a
 \ definition was not finished, it is abandoned.

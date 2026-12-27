@@ -44,6 +44,7 @@ Try making the LED blink faster, or give it a pattern of long and short blinks.
 
 ## Where to go next
 
+- [Use the forth command](terminal.md) to load these words from a file, `examples/blink.fs`.
 - [Use the Pico's pins](pins.md) lists the other words for pins, and shows how to read a button.
 - To see how `pin-high` works, type `see pin-high`, or read [pins_pico.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/forth/pins_pico.fs).
 

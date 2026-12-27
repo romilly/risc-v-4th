@@ -14,6 +14,7 @@ It runs on a Raspberry Pi Pico 2 or a Pimoroni Pico Plus 2 W, and on a PC under 
 - [Two Minute Tutorial](docs/two-minute-tutorial.md)
 - [Five Minute Tutorial](docs/five-minute-tutorial.md)
 - [Blink the LED](docs/blink.md)
+- [Load files from your PC](docs/terminal.md) with the `forth` command, or try Forth without a board
 
 ## Documentation
 

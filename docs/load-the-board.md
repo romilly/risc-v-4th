@@ -44,7 +44,7 @@ The FTDI cable's red wire carries 5 V, which could damage the board. Do not push
 1. Plug in the FTDI cable, and run `tio /dev/ttyUSB0`.
 2. Hold down BOOTSEL on the board while you plug in its own USB cable. A disk called `RP2350` appears.
 3. Copy `tests/output/forth.uf2` to that disk. The disk vanishes, and Forth starts.
-4. Forth says its name and version, such as `risc-v-4th 0.2.5`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
+4. Forth says its name and version, such as `risc-v-4th 0.2.6`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
 
 Your flash is not changed. Forth is only in the board's working memory, so load it again after you unplug the board.
 
@@ -80,6 +80,6 @@ Pimoroni's Pico Plus 2 W runs the same file. It comes without header pins, but y
 
 The two yellow wires do not go together.
 
-Next, try the [Two Minute Tutorial](two-minute-tutorial.md).
+Next, try the [Two Minute Tutorial](two-minute-tutorial.md). When you have words that you want to keep, [load them from a file](terminal.md).
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

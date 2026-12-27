@@ -1,0 +1,55 @@
+# Use the forth command
+
+`forth` runs on your PC. It gives you a prompt for the Forth on your board, and loads files of Forth from your PC. You need the project [installed](load-the-board.md#1-make-the-file), with its `venv` active.
+
+## Start it
+
+| Type | To |
+|---|---|
+| `forth` | use the board on `/dev/ttyUSB0` |
+| `forth /dev/ttyUSB1` | use a board on another port |
+| `forth --qemu` | try Forth without a board |
+
+Close `tio` first, because only one program can use the port. The board needs version 0.2.6 of Forth, or later.
+
+```text
+$ forth --qemu
+risc-v-4th 0.2.6
+> 1 2 + .
+3 ok
+```
+
+Use the up arrow to bring back earlier lines, and the left and right arrows to change them. `bye` or Ctrl-D takes you back to the PC. Forth carries on running on the board, and keeps the words that you have defined.
+
+## Load a file
+
+Write your words in a file, with any editor. Then load it with `include`:
+
+```text
+> include examples/gcd.fs
+examples/gcd.fs: 5 lines loaded
+> 48 18 gcd .
+6 ok
+```
+
+- The name is relative to the folder where you started `forth`. It cannot have spaces in it.
+- A file can include others. Their names are relative to its own folder. `include` must be on a line of its own.
+- A line can have up to 256 characters.
+
+Loading stops at the first mistake, and shows you where it is:
+
+```text
+> include gcd.fs
+gcd.fs, line 4:     swap over modd
+modd ?
+```
+
+Correct the file and load it again. The words from before the mistake are still there, and so are any from the last time. That does no harm, because Forth uses the newest word with each name, but they take up memory. To start again with none of them, unplug the board or load Forth again.
+
+## While a program is running
+
+The prompt comes back when Forth is ready for another line. Until then, any keys that you press go to the program, for words such as `key`.
+
+Nothing can interrupt a program on the board. Ctrl-C stops the `forth` command, but the program carries on. If it never ends, unplug the board, or press its reset button if it has one.
+
+[Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

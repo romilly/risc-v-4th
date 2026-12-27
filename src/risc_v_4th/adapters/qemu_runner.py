@@ -17,6 +17,8 @@ EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
 # The kernel stops at this character, because a UART has no end of file.
 END_OF_INPUT = "\x04"
+# It sends this each time that it is ready for a line. It is not for people to see.
+READY = "\x11"
 
 
 class QemuImageRunner(ForthRunner):
@@ -29,7 +31,8 @@ class QemuImageRunner(ForthRunner):
         with TemporaryDirectory() as folder:
             kernel = Path(folder) / "kernel.bin"
             kernel.write_bytes(self.image)
-            return run_tool([*EMULATE, "-kernel", str(kernel)], source + END_OF_INPUT)
+            command = [*EMULATE, "-kernel", str(kernel)]
+            return run_tool(command, source + END_OF_INPUT).replace(READY, "")
 
 
 @cache

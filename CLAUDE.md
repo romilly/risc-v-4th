@@ -25,7 +25,8 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - Use `header` to give a word its name. `dictionary.fs` must stay the last file with headers, because it ends the kernel's vocabulary.
 - After text, align with `zeros-to-align`. `ALIGN` would leave whatever was in the memory before.
 - Never change `src/risc_v_4th/first_kernel/`. It is frozen, and only builds the current kernel. So `image.fs` can only use words that it has.
-- Do not add a command-line interface unless asked. Python code should also work when pasted into a Jupyter notebook.
+- `forth` is the only command, in `terminal.py`. Do not add another unless asked. Python code should also work when pasted into a Jupyter notebook.
+- Forth sends XON (17) when it is ready for a line. `Conversation` depends on this, and both runners hide it.
 
 ## Copyright
 
@@ -45,7 +46,8 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - `src/risc_v_4th/metacompiler/` - the kernel, in Forth and for Forth's own assembler. `image.fs` has the words that build it. `tests/test_bootstrap.py` checks that the kernel can build itself
 - `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, `assembler.fs`, `tools.fs`, the board's own files, `wait.fs` and `greeting.fs`. `core_text` in `metacompiler.py` puts them in order
 - `src/risc_v_4th/first_kernel/` - the frozen kernel that builds the current one, for the GNU assembler
-- `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds and runs it
+- `src/risc_v_4th/domain/`, `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds it, runs it and gives a prompt on the PC
+- `examples/` - files of Forth to load with `include`
 - `tests/` - tests
 - `docs/` - documentation for users and developers
 - `plan/` - project brief
