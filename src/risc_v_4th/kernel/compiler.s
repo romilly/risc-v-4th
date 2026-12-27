@@ -16,3 +16,73 @@ comma:
 
 here_contents:
         .word   dictionary_space        # the linker script says where this is
+
+# CREATE ( -- ) take a name from the line, and make a word that gives the
+# address of whatever is added to the dictionary next. A spare cell comes
+# between the code field and the data, for DOES> to use.
+        header  "CREATE"
+create:
+        .word   enter
+        .word   parse_name, make_header
+        .word   literal, created_code, comma
+        .word   literal, 0, comma
+        .word   reveal, exit
+
+# created_code: what a word made by CREATE does.
+created_code:
+        addi    sp, sp, -4
+        sw      s3, 0(sp)
+        addi    s3, t0, 8               # skip the code field and the spare cell
+        j       next
+
+# make_header ( address length -- ) add a header with this name to the
+# dictionary. See headers.s for its layout. The word cannot be found until
+# reveal has run.
+        .balign 4
+make_header:
+        .word   make_header_code
+make_header_code:
+        lw      a1, 0(sp)               # a1 = the next character of the name
+        lw      a2, here_contents       # a2 = the next free address
+        lw      t0, current_vocabulary  # link to the newest word that is
+        lw      t0, 0(t0)               # already in the vocabulary
+        sw      t0, 0(a2)
+        addi    a2, a2, 4               # the header's address comes after it
+        la      t0, newest_header
+        sw      a2, 0(t0)
+        sb      zero, HEADER_FLAGS(a2)
+        sb      s3, HEADER_LENGTH(a2)
+        addi    a2, a2, HEADER_NAME
+        add     a3, a2, s3              # a3 = where the name will end
+copy_next_character:
+        beq     a2, a3, fill_with_zeros
+        lbu     t0, 0(a1)
+        sb      t0, 0(a2)
+        addi    a1, a1, 1
+        addi    a2, a2, 1
+        j       copy_next_character
+fill_with_zeros:
+        andi    t0, a2, 3               # stop at a multiple of 4
+        beqz    t0, header_is_complete
+        sb      zero, 0(a2)
+        addi    a2, a2, 1
+        j       fill_with_zeros
+header_is_complete:
+        la      t0, here_contents
+        sw      a2, 0(t0)
+        lw      s3, 4(sp)
+        addi    sp, sp, 8
+        j       next
+
+# reveal ( -- ) put the newest header in its vocabulary, so that it is found.
+        .balign 4
+reveal:
+        .word   enter
+        .word   literal, newest_header, fetch
+        .word   literal, current_vocabulary, fetch, store
+        .word   exit
+
+newest_header:
+        .word   0
+current_vocabulary:                     # where new words go
+        .word   forth_words

@@ -22,3 +22,24 @@ pytestmark = pytest.mark.skipif(
 )
 def test_comma_adds_a_cell_to_the_dictionary(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+@pytest.mark.parametrize(
+    ("typed", "screen"),
+    [
+        # The new word gives the address of whatever is added next.
+        ("create x here x - .\n", "create x here x - . 0 ok\n"),
+        ("create x 7 , 8 ,\nx @ . x 4 + @ .\n",
+         "create x 7 , 8 , ok\nx @ . x 4 + @ . 7 8 ok\n"),
+        # The space for a name is a multiple of 4, whatever its length.
+        ("create abc 5 , create abcd 6 ,\nabc @ . abcd @ .\n",
+         "create abc 5 , create abcd 6 , ok\nabc @ . abcd @ . 5 6 ok\n"),
+        # The kernel's words can still be found, and can be redefined.
+        ("create dup 9 , 3 dup @ + .\n", "create dup 9 , 3 dup @ + . 12 ok\n"),
+        # The name is kept, although the line that it was in is not.
+        ("create first 1 ,\n2 2 2 2 2 2 2 2\nFIRST @ .\n",
+         "create first 1 , ok\n2 2 2 2 2 2 2 2 ok\nFIRST @ . 1 ok\n"),
+    ],
+)
+def test_create_makes_a_word_for_some_data(typed: str, screen: str) -> None:
+    assert_that(QemuRunner().run(typed), equal_to(screen))

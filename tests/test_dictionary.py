@@ -64,6 +64,7 @@ NAMES = {
     "dot": ".",
     "here": "HERE",
     "comma": ",",
+    "create": "CREATE",
     "interpret": "INTERPRET",
     "quit": "QUIT",
     "abort": "ABORT",
