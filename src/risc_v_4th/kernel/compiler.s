@@ -81,6 +81,19 @@ immediate_code:
 tick:
         .word   enter, find_name, drop, exit
 
+# POSTPONE ( -- ) take a name from the line, and delay what the compiler would do
+# with it until the word being defined is run. An immediate word would be run, so
+# just compile it. Any other word would be compiled, so compile a number, which is
+# the word's address, and then the word that compiles it.
+        header  "POSTPONE", IMMEDIATE
+postpone:
+        .word   enter
+        .word   find_name, zero_less_than, zero_branch, postpone_immediate_word
+        .word   literal, literal, comma, comma
+        .word   literal, comma, comma, exit
+postpone_immediate_word:
+        .word   comma, exit
+
 # find_name ( -- word 1|-1 ) take a name from the line, and look for it. The
 # number is 1 for an immediate word, and -1 for any other. If there is no such
 # word, say so and return to the prompt.

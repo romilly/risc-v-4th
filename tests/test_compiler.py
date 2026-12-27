@@ -115,3 +115,20 @@ def test_immediate_word_runs_while_compiling(typed: str, screen: str) -> None:
 )
 def test_tick_finds_a_word(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+@pytest.mark.parametrize(
+    ("typed", "screen"),
+    [
+        # An ordinary word is compiled later, when the new word runs.
+        (": double, postpone dup postpone + ; immediate\n: x 4 double, ; x .\n",
+         ": double, postpone dup postpone + ; immediate ok\n"
+         ": x 4 double, ; x . 8 ok\n"),
+        # An immediate word is run later, instead of now.
+        (": end postpone ; ; immediate\n: x 5 end x .\n",
+         ": end postpone ; ; immediate ok\n: x 5 end x . 5 ok\n"),
+        (": x postpone frob\n1 .\n", ": x postpone frob frob ?\n1 . 1 ok\n"),
+    ],
+)
+def test_postpone_delays_a_word(typed: str, screen: str) -> None:
+    assert_that(QemuRunner().run(typed), equal_to(screen))
