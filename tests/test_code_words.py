@@ -1,0 +1,40 @@
+"""Checks that new words can be written in assembly language."""
+
+import shutil
+
+import pytest
+from hamcrest import assert_that, equal_to
+
+from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import answer_to
+
+pytestmark = pytest.mark.skipif(
+    shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
+)
+
+DOUBLE = "code double tos tos tos add, end-code "
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        (DOUBLE + "21 double .", "42 ok"),
+        (DOUBLE + ": quadruple double double ; 5 quadruple .", "20 ok"),
+        # The registers' names are only known inside a code word.
+        (DOUBLE + "tos", "tos ?"),
+        (DOUBLE + "get-order . drop depth .", "1 0 ok"),
+        # This takes the item below the top from memory, as the kernel's + does.
+        ("code plus x 0 psp lw, psp psp 4 addi, tos x tos add, end-code 30 12 plus .",
+         "42 ok"),
+        # It can call part of the kernel by jumping to NEXT early.
+        ("code nothing next j, tos zero mv, end-code 5 nothing .", "5 ok"),
+    ],
+)
+def test_code_words_run(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
+
+
+def test_unfinished_code_word_cannot_be_found() -> None:
+    typed = "code bad frob\nonly bad\n5 .\n"
+    expected = "code bad frob frob ?\nonly bad bad ?\n5 . 5 ok\n"
+    assert_that(QemuRunner().run(typed), equal_to(expected))

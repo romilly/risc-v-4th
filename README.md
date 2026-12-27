@@ -6,7 +6,7 @@ A small Forth for RISC-V, for anyone who wants to see how a language works all t
 
 It runs on a Pimoroni Pico Plus 2 W, and on a PC under the QEMU emulator. A Pico W will not work, because it has no RISC-V processor.
 
-**Status:** you can type numbers and the 162 built-in words, and define new words that make decisions and loop. You can also make new kinds of word with `CREATE` and `DOES>`. It has all of the Core words of the [Forth 2012 standard](https://forth-standard.org/), and passes the standard's tests for them, on the board and under QEMU. See [how it follows the standard](docs/standard.md). An assembler comes next. The aim is a Forth that can rebuild itself, including its own machine code.
+**Status:** you can type numbers and more than 170 built-in words, and define new words that make decisions and loop. You can also make new kinds of word with `CREATE` and `DOES>`. It has all of the Core words of the [Forth 2012 standard](https://forth-standard.org/), and passes the standard's tests for them, on the board and under QEMU. See [how it follows the standard](docs/standard.md). You can also write words in RISC-V assembly language. The next step is for Forth to assemble its own kernel. The aim is a Forth that can rebuild itself, including its own machine code.
 
 ## Get started
 

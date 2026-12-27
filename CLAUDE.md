@@ -40,7 +40,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 ## Layout
 
 - `src/risc_v_4th/kernel/` - Forth, in assembly language
-- `src/risc_v_4th/forth/core.fs` - the words written in Forth, compiled each time the kernel starts
+- `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, then `assembler.fs`
 - `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds and runs it
 - `tests/` - tests
 - `docs/` - documentation for users and developers

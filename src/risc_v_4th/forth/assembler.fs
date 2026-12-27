@@ -130,4 +130,15 @@ decimal
   2dup 2048 + 12 rshift lui,
   dup 4095 and if over swap addi, else 2drop then ;
 
+\ The end of a word in machine code. Nothing can find the word until this has run.
+: end-code ( -- ) next j, fence.i reveal previous ;
+
 previous definitions
+
+\ Start a word in machine code. Its code field points to the instructions, which come
+\ just after it. Until END-CODE, the assembler's words can be used.
+\   CODE DOUBLE  tos tos tos add,  END-CODE
+: code ( "name" -- )
+  parse-name make-header
+  here cell+ ,
+  also assembler ;

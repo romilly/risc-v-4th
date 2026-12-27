@@ -1,9 +1,10 @@
 # The part of Forth that is written in Forth. Its text is in the kernel, and is
 # compiled each time that Forth starts.
 
-# load_core ( -- ) interpret core.fs and assembler.fs. It is done a line at a time, because that is
-# what a comment ends with. What is left of the text waits on the return stack, so
-# that a definition can use the data stack from one line to the next.
+# load_core ( -- ) interpret core.fs, and then assembler.fs. This is done a line at a
+# time, because that is what a comment ends with. What is left of the text waits on
+# the return stack, so that a definition can use the data stack from one line to the
+# next.
         .balign 4
 load_core:
         .word   enter, literal, core_source, literal, CORE_LENGTH

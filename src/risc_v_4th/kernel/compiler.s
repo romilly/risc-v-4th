@@ -152,10 +152,10 @@ find_name:
 no_word_has_this_name:                          # ( address length 0 )
         .word   drop, unknown_name
 
-# make_header ( address length -- ) add a header with this name to the
+# MAKE-HEADER ( address length -- ) add a header with this name to the
 # dictionary. See headers.s for its layout. The word cannot be found until
-# reveal has run.
-        .balign 4
+# REVEAL has run.
+        header  "MAKE-HEADER"
 make_header:
         .word   make_header_code
 make_header_code:
@@ -193,8 +193,8 @@ header_is_complete:
         addi    sp, sp, 8
         j       next
 
-# reveal ( -- ) put the newest header in its vocabulary, so that it is found.
-        .balign 4
+# REVEAL ( -- ) put the newest header in its vocabulary, so that it is found.
+        header  "REVEAL"
 reveal:
         .word   enter
         .word   literal, newest_header, fetch

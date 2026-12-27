@@ -23,7 +23,7 @@ SHARED_FILES = [
 THREADS = (KERNEL / "threads.s").read_text()
 
 # Compressed instructions are not used, so every instruction is 4 bytes.
-TARGET = ["-march=rv32ima", "-mabi=ilp32"]
+TARGET = ["-march=rv32ima_zifencei", "-mabi=ilp32"]
 # The kernel includes the text of the words that are written in Forth.
 ASSEMBLE = ["riscv64-unknown-elf-as", *TARGET, "-I", str(FORTH_SOURCE)]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]

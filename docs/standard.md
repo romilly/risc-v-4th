@@ -27,8 +27,8 @@ The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to ea
 |---|---|
 | Data stack | 1024 cells |
 | Return stack | 1024 cells. Each `DO` loop uses 3, and each call uses 1 |
-| Free memory for new words | about 505,000 bytes on the Pico Plus 2 W, and 8,360,000 under QEMU |
-| Kernel, stacks and built-in words | about 27,000 bytes on the Pico Plus 2 W |
+| Free memory for new words | about 494,000 bytes on the Pico Plus 2 W, and 8,350,000 under QEMU |
+| Kernel, stacks and built-in words | about 38,000 bytes on the Pico Plus 2 W |
 | Typed line | 256 characters. The rest is ignored |
 | Name of a word | 255 characters |
 | Counted string | 255 characters |

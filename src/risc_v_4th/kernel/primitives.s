@@ -235,3 +235,18 @@ outer_loop_index_code:
         sw      s3, 0(sp)
         lw      s3, LOOP_SIZE + LOOP_INDEX(s1)
         j       next
+
+# NEXT ( -- address ) where next is, at the start of this file. A word in machine
+# code must end by jumping there.
+        header  "NEXT"
+next_address:
+        .word   enter, literal, next, exit
+
+# FENCE.I ( -- ) make sure that the processor sees instructions that have just been
+# written to memory. Without this, it might run what was there before.
+        header  "FENCE.I"
+synchronise:
+        .word   synchronise_code
+synchronise_code:
+        fence.i
+        j       next
