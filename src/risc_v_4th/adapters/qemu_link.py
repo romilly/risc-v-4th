@@ -1,5 +1,6 @@
 """A connection to a Forth that is running under QEMU."""
 
+import atexit
 import os
 import select
 import subprocess
@@ -25,6 +26,8 @@ class QemuLink(ForthLink):
             stdout=subprocess.PIPE,
             start_new_session=True,
         )
+        # A signal can interrupt close(), but QEMU must still stop.
+        atexit.register(self.qemu.kill)
         assert self.qemu.stdin and self.qemu.stdout
         self.to_forth = self.qemu.stdin.fileno()
         self.from_forth = self.qemu.stdout.fileno()
@@ -44,3 +47,4 @@ class QemuLink(ForthLink):
         self.qemu.kill()
         self.qemu.communicate()
         self.folder.cleanup()
+        atexit.unregister(self.qemu.kill)

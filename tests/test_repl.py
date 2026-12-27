@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -74,30 +75,59 @@ def test_command_works_at_a_real_terminal() -> None:
     screen = b""
 
     def read_until(expected: bytes) -> None:
+        """Wait for some text, and forget everything up to there."""
         nonlocal screen
         while expected not in screen:
             if not select.select([keyboard], [], [], 10)[0]:
                 raise TimeoutError(f"{expected!r} is not in {screen!r}")
             screen += os.read(keyboard, 4096)
+        screen = screen.split(expected, 1)[1]
 
     command = [*FORTH, "--qemu"]
     with subprocess.Popen(command, stdin=terminal, stdout=terminal) as forth:
         try:
             read_until(b"> ")
             os.write(keyboard, b": shout 33 emit key emit 33 emit ;\n")
-            read_until(b"ok\r\n")
+            read_until(b"ok\r\n> ")
             os.write(keyboard, b"shout\n")
             read_until(b"\n!")
             os.write(keyboard, b"Z")  # there is no need to press Enter
-            read_until(b"!Z!ok")
+            read_until(b"Z!ok\r\n> ")  # keys go to Forth until the prompt is back
             os.write(keyboard, b"\x1b[A")  # the up arrow brings back the last line
-            read_until(b"> shout")
+            read_until(b"shout")
             os.write(keyboard, b"\x15bye\n")  # Ctrl-U clears it
             assert_that(forth.wait(timeout=10), equal_to(0))
         finally:
             forth.terminate()
             os.close(keyboard)
             os.close(terminal)
+
+
+def child_of(process: subprocess.Popen[str] | subprocess.Popen[bytes]) -> Path:
+    """Return a path that exists for as long as the process's child is running."""
+    children = Path(f"/proc/{process.pid}/task/{process.pid}/children")
+    return Path("/proc") / children.read_text().split()[0]
+
+
+def test_qemu_stops_when_a_terminal_vanishes() -> None:
+    # The command sees the end of its input, and then the signal.
+    keyboard, terminal = pty.openpty()
+    with subprocess.Popen(
+        [*FORTH, "--qemu"], stdin=terminal, stdout=terminal, stderr=subprocess.DEVNULL
+    ) as forth:
+        screen = b""
+        while b"> " not in screen:
+            screen += os.read(keyboard, 4096)
+        qemu = child_of(forth)
+        time.sleep(0.3)  # until it is waiting for a line
+        os.close(terminal)
+        os.close(keyboard)
+        forth.send_signal(signal.SIGHUP)
+        forth.wait(timeout=10)
+        for _ in range(20):  # it can take a moment to go
+            if qemu.exists():
+                time.sleep(0.05)
+        assert_that(qemu.exists(), equal_to(False))
 
 
 @pytest.mark.parametrize("ending", [signal.SIGHUP, signal.SIGTERM])
@@ -111,8 +141,7 @@ def test_qemu_stops_with_the_command(ending: signal.Signals) -> None:
         forth.stdin.flush()
         while "3 ok" not in forth.stdout.readline():
             pass
-        children = Path(f"/proc/{forth.pid}/task/{forth.pid}/children")
-        qemu = Path("/proc") / children.read_text().split()[0]
+        qemu = child_of(forth)
         assert_that(qemu.exists(), equal_to(True))
         forth.send_signal(ending)
         forth.wait(timeout=10)

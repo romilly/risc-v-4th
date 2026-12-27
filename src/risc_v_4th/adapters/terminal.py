@@ -17,6 +17,7 @@ from risc_v_4th.ports.forth_link import ForthLink
 USUAL_PORT = "/dev/ttyUSB0"
 # How many seconds Forth may take to say that it is ready.
 START_TIME = 3
+ENDINGS = (signal.SIGHUP, signal.SIGTERM)
 
 
 def main() -> None:
@@ -27,7 +28,7 @@ def main() -> None:
     parser.add_argument("--qemu", action="store_true", help="run without a board")
     choices = parser.parse_args()
     # Tidy up as usual if the terminal's window is closed, so that QEMU stops too.
-    for ending in (signal.SIGHUP, signal.SIGTERM):
+    for ending in ENDINGS:
         signal.signal(ending, stop)
     try:
         with closing(QemuLink() if choices.qemu else open_port(choices.port)) as link:
@@ -40,6 +41,9 @@ def main() -> None:
 
 
 def stop(number: int, frame: FrameType | None) -> None:
+    # Another signal must not interrupt the tidying up.
+    for ending in ENDINGS:
+        signal.signal(ending, signal.SIG_IGN)
     sys.exit(1)
 
 
