@@ -47,3 +47,10 @@ def test_definition_without_an_end_is_reported() -> None:
 def test_name_that_was_never_defined_is_reported(code: str) -> None:
     screen = screen_after(f"{START}{code}\nend-image\n")
     assert_that(screen, ends_with("missing ?\n"))
+
+
+@pytest.mark.parametrize("code", ["label here", "internal here"])
+def test_name_in_the_wrong_place_is_reported(code: str) -> None:
+    # QEMU would allow this, but the board stops at a cell that is not aligned.
+    screen = screen_after(f"{START}1 c, {code}\n")
+    assert_that(screen, ends_with("this is not at a multiple of 4\n"))

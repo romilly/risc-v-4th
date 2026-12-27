@@ -1,21 +1,16 @@
 import shutil
 
 import pytest
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, ends_with, equal_to
 
-from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import answer_to, screen_after
 from tests.stack import stack_after
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
-BUFFER = "\nbuffer: .space 16\n"
-
-
-def output_of(thread: str) -> str:
-    threads = f"\n        .balign 4\nfirst_thread: .word {thread}, bye\n"
-    return QemuRunner(threads=threads).run("")
+BUFFER = "create buffer 16 allot\n"
 
 
 @pytest.mark.parametrize(
@@ -34,17 +29,14 @@ def output_of(thread: str) -> str:
     ],
 )
 def test_accept_reads_a_line(typed: str, line: str) -> None:
-    expected = [7, len(line), *line.encode()]
-    characters = " ".join(f"'buffer+{i} c_fetch" for i in range(len(line)))
-    words = f"7 'buffer 5 accept {characters}"
-    assert_that(stack_after(words, BUFFER, typed), equal_to(expected))
+    show = "[char] < emit buffer swap type [char] > emit ."
+    read = f"{BUFFER}: try 7 buffer 5 accept {show} ; try\n"
+    assert_that(screen_after(read + typed), ends_with(f"<{line}>7 ok\n"))
 
 
 def test_accept_shows_what_is_typed() -> None:
-    thread = "literal, line_buffer, literal, 16, accept, drop, bye"
-    threads = f"\n        .balign 4\nfirst_thread: .word {thread}\n"
-    output = QemuRunner(threads=threads).run("ab\bc\n")
-    assert_that(output, equal_to("ab\b \bc"))
+    read = f"{BUFFER}: try buffer 16 accept drop ; try\n"
+    assert_that(screen_after(read + "ab\bc\n"), ends_with("; try ab\b \bcok\n"))
 
 
 @pytest.mark.parametrize(
@@ -58,11 +50,10 @@ def test_accept_shows_what_is_typed() -> None:
     ],
 )
 def test_parse_name_splits_a_line(line: str, names: list[str]) -> None:
-    # Leave only the length of each name, then its first character.
-    parse = "parse_name swap c_fetch " * len(names) + "parse_name swap drop"
-    read = f"'line_buffer {len(line)} accept 'source_length store"
-    expected = [n for name in names for n in (len(name), ord(name[0]))]
-    assert_that(stack_after(f"{read} {parse}", "", line + "\n"), equal_to([*expected, 0]))
+    show = "begin parse-name dup while type [char] | emit repeat 2drop"
+    expected = "".join(f"{name}|" for name in names)
+    screen = screen_after(f": names {show} ;\nnames {line}\n")
+    assert_that(screen, ends_with(f"\nnames {line} {expected}ok\n"))
 
 
 @pytest.mark.parametrize(
@@ -79,39 +70,37 @@ def test_parse_name_splits_a_line(line: str, names: list[str]) -> None:
     ],
 )
 def test_text_is_converted_to_a_number(text: str, base: int, number: int) -> None:
-    words = f"7 {base} base store 'text {len(text)} number"
-    result = stack_after(words, f'\ntext: .ascii "{text}"\n')
+    result = stack_after(f"7 {base} base ! text number?", f': text s" {text}" ;')
     assert_that(result, equal_to([7, number, -1]))
 
 
 @pytest.mark.parametrize("text", ["12x", "x", "-", "1a", "12-", "1:", "1/"])
 def test_other_text_is_not_a_number(text: str) -> None:
-    words = f"7 'text {len(text)} number rot 'text equals rot rot"
-    result = stack_after(words, f'\ntext: .ascii "{text}"\n')
+    words = "7 text number? rot text drop = rot rot"
+    result = stack_after(words, f': text s" {text}" ;')
     # The text is still there, with a flag that says so.
     assert_that(result, equal_to([7, -1, len(text), 0]))
 
 
 def test_to_number_carries_into_the_high_cell() -> None:
     # 2 to the power of 32, plus 1.
-    words = "0 0 'text 10 to_number swap drop"
-    result = stack_after(words, '\ntext: .ascii "4294967297"\n')
+    result = stack_after('0 0 s" 4294967297" >number swap drop')
     assert_that(result, equal_to([1, 1, 0]))
 
 
 @pytest.mark.parametrize(
-    ("thread", "output"),
+    ("line", "answer"),
     [
-        ("literal, 0, dot", "0 "),
-        ("literal, 1203, dot", "1203 "),
-        ("literal, -45, dot", "-45 "),
-        ("literal, -2147483648, dot", "-2147483648 "),
-        ("literal, -1, u_dot", "4294967295 "),
-        ("literal, 16, base, store, literal, 0xBEEF, dot", "BEEF "),
+        ("0 .", "0 ok"),
+        ("1203 .", "1203 ok"),
+        ("-45 .", "-45 ok"),
+        ("-2147483648 .", "-2147483648 ok"),
+        ("-1 u.", "4294967295 ok"),
+        ("48879 16 base ! .", "BEEF ok"),
     ],
 )
-def test_numbers_are_printed(thread: str, output: str) -> None:
-    assert_that(output_of(thread), equal_to(output))
+def test_numbers_are_printed(line: str, answer: str) -> None:
+    assert_that(answer_to(line), equal_to(answer))
 
 
 @pytest.mark.parametrize(

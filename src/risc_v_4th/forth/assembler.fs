@@ -232,6 +232,7 @@ new-labels
 
 : place ( label -- )
   dup @ abort" this label has been used already"
+  here 3 and abort" this is not at a multiple of 4"
   here over ! cell+ @
   begin dup while dup cell+ @ connect @ repeat drop ;
 : label ( "name" -- ) find-label place ;
