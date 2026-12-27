@@ -32,3 +32,19 @@ pytestmark = pytest.mark.skipif(
 )
 def test_typed_lines_are_interpreted(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
+
+
+# These store text as a number, whose lowest byte is the first character.
+ONE_TWO = int.from_bytes(b"1 2 ", "little")
+UNKNOWN = int.from_bytes(b"zz  ", "little")
+
+
+def test_evaluate_runs_text_then_the_rest_of_the_line() -> None:
+    typed = f"create t {ONE_TWO} , t 4 evaluate + .\n"
+    assert_that(QemuRunner().run(typed), equal_to(f"{typed[:-1]} 3 ok\n"))
+
+
+def test_typed_lines_are_read_after_a_mistake_in_evaluated_text() -> None:
+    typed = f"create t {UNKNOWN} , t 4 evaluate 1 ."
+    expected = f"{typed} zz ?\n2 . 2 ok\n"
+    assert_that(QemuRunner().run(f"{typed}\n2 .\n"), equal_to(expected))

@@ -71,6 +71,7 @@ NAMES = {
     "tick": "'",
     "state": "STATE",
     "interpret": "INTERPRET",
+    "evaluate": "EVALUATE",
     "quit": "QUIT",
     "abort": "ABORT",
 }

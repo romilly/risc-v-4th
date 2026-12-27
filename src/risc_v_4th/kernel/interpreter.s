@@ -1,11 +1,14 @@
-# The text interpreter: read a line, and run each word in it.
+# The text interpreter: read a line, and run each word in it. EVALUATE does the
+# same with text that is already in memory.
 
         .equ    LINE_SIZE, 256
 
 # SOURCE ( -- address length ) the line that is being interpreted.
         header  "SOURCE"
 source:
-        .word   enter, literal, line_buffer, literal, source_length, fetch, exit
+        .word   enter
+        .word   literal, source_address, fetch, literal, source_length, fetch
+        .word   exit
 
 # >IN ( -- address ) the cell that says how much of the line has been used.
         header  ">IN"
@@ -21,7 +24,7 @@ to_in_contents:
 parse_name:
         .word   parse_name_code
 parse_name_code:
-        la      a1, line_buffer
+        lw      a1, source_address
         lw      a2, source_length
         add     a2, a2, a1              # a2 = the end of the line
         lw      a3, to_in_contents
@@ -117,6 +120,25 @@ unknown_name:
         .word   type, literal, unknown_message, literal, UNKNOWN_LENGTH, type
         .word   carriage_return, abort
 
+# EVALUATE ( address length -- ) interpret some text as if it were a line, then
+# carry on with the line that was being interpreted before.
+        header  "EVALUATE"
+evaluate:
+        .word   enter
+        .word   source, to_r, to_r, to_in, fetch, to_r
+        .word   set_source, interpret
+        .word   r_from, r_from, r_from, set_source      # this sets >IN to 0
+        .word   to_in, store
+        .word   exit
+
+# set_source ( address length -- ) start to interpret this text.
+        .balign 4
+set_source:
+        .word   enter
+        .word   literal, source_length, store, literal, source_address, store
+        .word   literal, 0, to_in, store
+        .word   exit
+
 # QUIT ( -- ) forget what was running, and interpret lines for ever. If a
 # definition was not finished, it is abandoned.
         header  "QUIT"
@@ -130,9 +152,8 @@ quit_code:
         j       next
         .balign 4
 read_lines:
-        .word   literal, line_buffer, literal, LINE_SIZE, accept
-        .word   literal, source_length, store
-        .word   literal, 0, to_in, store
+        .word   literal, line_buffer
+        .word   dup, literal, LINE_SIZE, accept, set_source
         .word   space, interpret
         .word   state, fetch, zero_equals, zero_branch, line_is_done
         .word   literal, ok_message, literal, OK_LENGTH, type
@@ -158,6 +179,8 @@ underflow_message:
         .equ    UNDERFLOW_LENGTH, . - underflow_message
 
         .balign 4, 0
+source_address:
+        .word   line_buffer
 source_length:
         .word   0
 line_buffer:
