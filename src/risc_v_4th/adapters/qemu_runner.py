@@ -8,7 +8,7 @@ from risc_v_4th.ports.forth_runner import ForthRunner
 
 KERNEL = Path(__file__).parent.parent / "kernel"
 # The files are joined in this order. QEMU begins at the start of the first.
-KERNEL_FILES = ["start.s", "primitives.s", "console_qemu.s"]
+KERNEL_FILES = ["start.s", "primitives.s", "arithmetic.s", "console_qemu.s"]
 THREADS = (KERNEL / "threads.s").read_text()
 
 # Compressed instructions are not used, so every instruction is 4 bytes.
