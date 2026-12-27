@@ -38,3 +38,32 @@
 : do postpone (do) here 0 , ; immediate
 : +loop postpone (+loop) dup 4 + , here swap ! ; immediate
 : loop 1 postpone literal postpone +loop ; immediate
+
+\ Data space. A cell takes 4 bytes, and must be at a multiple of 4. A character
+\ takes 1 byte.
+: cells 4 * ;
+: cell+ 4 + ;
+: chars ;
+: char+ 1 + ;
+: aligned 3 + -4 and ;
+: align here aligned here - allot ;
+: c, here c! 1 allot ;
+
+\ A word made by CREATE has two cells before its data: the code field, and the
+\ spare cell that DOES> uses.
+: >body 2 cells + ;
+
+\ Storing numbers. 2! and 2@ store and fetch two cells, with the top one first.
+: +! dup @ rot + swap ! ;
+: 2! swap over ! cell+ ! ;
+: 2@ dup cell+ @ swap @ ;
+: variable create 0 , ;
+: constant create , does> @ ;
+
+\ A comment can also be in parentheses. Take one character after another, until one
+\ is a closing parenthesis, which is character 41, or the line ends.
+: (
+  begin
+    source >in @ swap <
+    if >in @ + c@ 41 = 1 >in +! else drop -1 then
+  until ; immediate

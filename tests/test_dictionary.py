@@ -70,6 +70,7 @@ NAMES = {
     "dot": ".",
     "here": "HERE",
     "comma": ",",
+    "allot": "ALLOT",
     "create": "CREATE",
     "does": "DOES>",
     "colon": ":",

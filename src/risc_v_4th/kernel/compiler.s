@@ -9,10 +9,13 @@ here:
 # , ( x -- ) add a cell to the dictionary.
         header  ","
 comma:
-        .word   enter
-        .word   here, store
-        .word   here, literal, 4, plus, literal, here_contents, store
-        .word   exit
+        .word   enter, here, store, literal, 4, allot, exit
+
+# ALLOT ( n -- ) make n bytes of space in the dictionary, or give them back if n is
+# negative.
+        header  "ALLOT"
+allot:
+        .word   enter, here, plus, literal, here_contents, store, exit
 
 here_contents:
         .word   dictionary_space        # the linker script says where this is
@@ -139,7 +142,9 @@ make_header:
         .word   make_header_code
 make_header_code:
         lw      a1, 0(sp)               # a1 = the next character of the name
-        lw      a2, here_contents       # a2 = the next free address
+        lw      a2, here_contents       # a2 = the next free address, at a
+        addi    a2, a2, 3               # multiple of 4
+        andi    a2, a2, -4
         lw      t0, current_vocabulary  # link to the newest word that is
         lw      t0, 0(t0)               # already in the vocabulary
         sw      t0, 0(a2)

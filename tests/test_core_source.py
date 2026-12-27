@@ -6,6 +6,7 @@ import pytest
 from hamcrest import assert_that, equal_to
 
 from risc_v_4th.adapters.qemu_runner import QemuRunner
+from tests.answers import answer_to
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -21,12 +22,6 @@ pytestmark = pytest.mark.skipif(
 )
 def test_backslash_ignores_the_rest_of_the_line(typed: str, screen: str) -> None:
     assert_that(QemuRunner().run(typed), equal_to(screen))
-
-
-def answer_to(line: str) -> str:
-    """Type one line, and return what Forth writes after it."""
-    screen = QemuRunner().run(f"{line}\n")
-    return screen.removeprefix(f"{line} ").removesuffix("\n")
 
 
 @pytest.mark.parametrize(
