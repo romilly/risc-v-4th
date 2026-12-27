@@ -75,6 +75,26 @@ def test_labels_belong_to_one_code_word() -> None:
     )
 
 
+def test_cell_can_hold_the_address_of_a_label() -> None:
+    # The code gets a number from a table, whose address is in a cell. The first cell
+    # is filled in later, because its label has not been placed yet.
+    typed = """code seven
+x to over jal,
+address-of table
+label over
+x 0 x lw,
+psp psp -4 addi,
+tos 0 psp sw,
+tos 0 x lw,
+to finish j,
+label table 7 ,
+address-of table
+label finish
+end-code
+"""
+    assert_that(last_answer(typed + "seven .\n"), equal_to("seven . 7 ok"))
+
+
 def test_missing_label_is_reported() -> None:
     typed = "code bad to nowhere j, label here-it-is end-code\nonly bad\n"
     expected = (

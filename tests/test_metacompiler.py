@@ -29,12 +29,20 @@ SHOW = ": show begin dup here < while dup @ u. cell+ repeat drop ;\n"
 
 # The first and last words in each file.
 PARTS = {
+    "primitives.fs": ("next", "synchronise"),
     "logic.fs": ("bit_and", "zero_less_than"),
     "memory.fs": ("fetch", "c_store"),
     "arithmetic.fs": ("plus", "add_to_loop"),
 }
-# Labels in other files that these parts jump to.
-OUTSIDE = ["next", "branch_code", "unloop_code"]
+# Labels that the parts use from other files.
+SHARED = [
+    "next",
+    "branch_code",
+    "unloop_code",
+    "send_character",
+    "receive_character",
+    "stop",
+]
 
 
 def gnu_part(board: Board, words: tuple[str, str], folder: Path) -> tuple[int, bytes]:
@@ -50,7 +58,8 @@ def gnu_part(board: Board, words: tuple[str, str], folder: Path) -> tuple[int, b
         if label.startswith("name_") and not label.startswith("name_end")
     )
     first, last = (labels[word] for word in words)
-    start = max(header for header in headers if header < first)
+    # The kernel's first code comes before any header.
+    start = max((header for header in headers if header < first), default=first)
     end = min(header for header in headers if header > last)
     memory = min(labels["start"], labels.get("start_board", labels["start"]))
     return start, binary.read_bytes()[start - memory : end - memory]
@@ -63,8 +72,13 @@ def test_part_is_the_same_as_the_kernels(
 ) -> None:
     start, expected = gnu_part(board, PARTS[name], tmp_path)
     labels = find_labels(tmp_path / "kernel.elf")
-    outside = " ".join(f"{labels[label]} known-label {label}" for label in OUTSIDE)
-    link = struct.unpack_from("<I", expected)[0]
+    outside = " ".join(
+        f"{labels[label]} known-label {label}"
+        for label in SHARED
+        if not start <= labels[label] < start + len(expected)
+    )
+    # The first header in a part has a link to the one before, or 0 if it is the first.
+    link = 0 if labels["next"] == start else struct.unpack_from("<I", expected)[0]
     image_words, part = ((SOURCE / file).read_text() for file in ("image.fs", name))
     # The part needs to know what comes before it in the kernel.
     before = f"{start} image {link} last-header ! {outside}"

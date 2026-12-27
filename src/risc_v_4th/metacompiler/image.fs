@@ -8,13 +8,8 @@
 
 also assembler definitions
 
-\ How far it is from an address here to its target address.
-variable image-offset
-: >target ( address -- target ) image-offset @ + ;
-: address, ( address -- ) >target , ;
-
-\ Start an image that will run at this target address.
-: image ( target -- ) here - image-offset ! new-labels ;
+\ Start an image that will run at this target address. See IMAGE-OFFSET in assembler.fs.
+: image ( target -- ) new-labels here - image-offset ! ;
 
 \ Give a label to something that is outside the image.
 : known-label ( target "name" -- ) image-offset @ - find-label ! ;
@@ -32,13 +27,16 @@ variable last-header 0 last-header !
   zeros-to-align ;
 
 \ The code field of a primitive, which points to the machine code just after it.
-: code-field ( -- ) here cell+ address, ;
+: code-field ( -- ) here cell+ >target , ;
 
 \ Numbers that the parts of the kernel use. They must be defined before the image is
 \ started, because CONSTANT adds a word to the dictionary.
 
-\ Where a DO loop keeps its index and limit on the return stack.
+\ DO loops keep three cells on the return stack while they run. The top one is the
+\ index, then the limit, and then the address to go to when the loop ends.
 0 constant loop-index
 4 constant loop-limit
+8 constant loop-end
+12 constant loop-size
 
 previous definitions

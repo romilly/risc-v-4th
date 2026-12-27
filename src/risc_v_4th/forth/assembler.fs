@@ -123,6 +123,9 @@ decimal
 : ret, ( -- ) ra jr, ;
 : call, ( address -- ) ra swap jal, ;
 
+\ Make sure that the processor sees instructions that have just been written.
+: fence.i, ( -- ) 4111 , ;
+
 : beqz, ( from address -- ) zero swap beq, ;
 : bnez, ( from address -- ) zero swap bne, ;
 : bgez, ( from address -- ) zero swap bge, ;
@@ -146,7 +149,7 @@ decimal
 \ A label is a word in a vocabulary of its own, but without a code field. It has two
 \ cells: its address, or 0 if it has not been placed, and a list of the branches that
 \ are waiting for it. Each item in the list is also two cells: the next item, and the
-\ address of the branch.
+\ address of the branch. A cell that will hold the label's address can wait too.
 \
 \ None of this can be at HERE, because the instructions are going there. So the labels
 \ have space of their own, and SWITCH-SPACE changes HERE from one to the other.
@@ -154,7 +157,13 @@ wordlist constant labels
 create label-space 8192 allot
 variable label-here
 : switch-space ( -- ) here label-here @ here - allot label-here ! ;
-: new-labels ( -- ) 0 labels ! label-space label-here ! ;
+
+\ Code that is being written for another kernel will run at another address, which is
+\ called its target address. This is how far away it is. For a CODE word, it is 0.
+variable image-offset
+: >target ( address -- target ) image-offset @ + ;
+
+: new-labels ( -- ) 0 labels ! label-space label-here ! 0 image-offset ! ;
 new-labels
 
 \ Making a header changes which word is the newest, but that must still be the one that
@@ -169,7 +178,7 @@ new-labels
   parse-name 2dup labels search-wordlist 0=
   if 2dup make-label labels search-wordlist drop else >r 2drop r> then ;
 
-\ Add the next instruction to the list of branches that are waiting for a label.
+\ Add the next instruction or cell to the list of those that are waiting for a label.
 : wait-for ( label -- )
   cell+ here swap switch-space      \ ( branch list )
   here over @ , swap ! ,
@@ -178,9 +187,15 @@ new-labels
 : to ( "name" -- address )
   find-label dup @ ?dup if swap drop else wait-for here then ;
 
-\ Put the distance to HERE into a branch or a jump. The lowest 7 bits of an instruction
-\ say what kind it is, and 111 is a jump.
-: set-distance ( branch -- )
+\ Add a cell that holds the target address of a label.
+: address-of ( "name" -- )
+  find-label dup @ ?dup if swap drop >target , else wait-for 0 , then ;
+
+\ Finish something that was waiting for a label, which is now at HERE. A cell is still 0,
+\ and gets the target address. Anything else is an instruction, and gets the distance.
+\ Its lowest 7 bits say what kind it is, and 111 is a jump.
+: connect ( address -- )
+  dup @ 0= if here >target swap ! exit then
   here over - over @ 127 and 111 =
   if jump-distance else branch-distance then
   over @ or swap ! ;
@@ -189,7 +204,7 @@ new-labels
   find-label
   dup @ abort" this label has been used already"
   here over ! cell+ @
-  begin dup while dup cell+ @ set-distance @ repeat drop ;
+  begin dup while dup cell+ @ connect @ repeat drop ;
 
 \ Report a label that was never placed. The headers of the labels are a list, and the
 \ layout of a header is in headers.s.

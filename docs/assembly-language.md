@@ -9,6 +9,7 @@
 | `li t0, 1000` | `t0 1000 li,` |
 | `beqz t0, done` | `t0 to done beqz,` |
 | `done:` | `label done` |
+| `.word done` | `address-of done` |
 
 ## A first word
 

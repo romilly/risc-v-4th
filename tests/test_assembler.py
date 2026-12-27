@@ -121,6 +121,7 @@ def test_any_number_can_be_loaded(number: int, tmp_path: Path) -> None:
         ("here 8 + j,", "j . + 8"),
         ("t1 jr,", "jr t1"),
         ("ret,", "ret"),
+        ("fence.i,", "fence.i"),
         ("here 8 + call,", "jal ra, . + 8"),
         ("t0 here 8 + beqz,", "beqz t0, . + 8"),
         ("t0 here 8 + bnez,", "bnez t0, . + 8"),
