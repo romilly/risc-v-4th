@@ -32,11 +32,11 @@ These have not been discussed for this project. Please correct any that are wron
 | | Decision | Recommendation | Needed by milestone |
 |---|---|---|---|
 | 1 | Threading | **decided: indirect** | 1 |
-| 2 | Standard | Forth 2012 Core words, reached in stages | 2 |
+| 2 | Standard | **decided: all Forth 2012 Core words, reached in stages** | 2 |
 | 3 | How to write the first kernel's high-level words | **decided: by hand, as lists of addresses** | 1 |
-| 4 | How `DOES>` works | one spare cell in each `CREATE`d word | 2 |
-| 5 | Dictionary layout and upper or lower case | linked list; ignore case | 2 |
-| 6 | Errors | report and return to the prompt; few checks | 2 |
+| 4 | How `DOES>` works, and new code words | one spare cell in each `CREATE`d word | 2 |
+| 5 | Dictionary layout, vocabularies and case | **decided: vocabularies; full names; ignore case** | 2 |
+| 6 | Errors | **decided: report and return to the prompt; few checks** | 2 |
 | 7 | Board and memory | Pico Plus 2 W, using only SRAM | 4 |
 | 8 | Console on the board | debugger buffers first, UART later | 4 |
 | 9 | Syntax of the Forth assembler | none yet | 6 |
@@ -69,11 +69,11 @@ Forth 2012 is the successor to ANS Forth (1994), and is free to read at [forth-s
 - **A subset of Core:** familiar names with standard behaviour, leaving out words we do not need. The standard allows the label "Forth-2012 System (Subset)".
 - **All of Core:** ordinary portable programs that need only Core should run. It includes some awkward words, such as `POSTPONE`, `EVALUATE`, `>NUMBER`, `SM/REM` and `ENVIRONMENT?`. Claiming the full label also means documenting a list of choices that the standard leaves open.
 
-**Recommendation: all of Core, but reached in stages.** From the start, every word with a standard name behaves as the standard says. The full set is milestone 5, so it does not hold up the interactive Forth. Add words from the optional sets only when the kernel or metacompiler needs them.
+**Decided: all of Core, but reached in stages.** From the start, every word with a standard name behaves as the standard says. The full set is milestone 5, so it does not hold up the interactive Forth. Add words from the optional sets only when the kernel or metacompiler needs them.
 
 This gives us the independent check that Clojure gave COIL: the [Forth 2012 test suite](https://github.com/gerryjackson/forth2012-test-suite). Its core tests, by John Hayes, may be distributed freely if their copyright notice is kept. Check the notices on any other files before copying them.
 
-Related choice: signed division may round towards zero or downwards. I suggest towards zero, because the RISC-V `div` instruction does.
+**Signed division rounds towards zero,** because the RISC-V `div` instruction does.
 
 ### 3. How to write the first kernel
 
@@ -85,21 +85,33 @@ The primitives are assembly language in any case. The question is how high-level
 
 **Decided: by hand,** keeping the first kernel to just what is needed to load the rest from Forth source. Once generation 2 works, the first kernel is frozen and used only to start the bootstrap.
 
-### 4. `DOES>`
+### 4. `DOES>` and new code words
 
-[Part 3](https://www.bradrodriguez.com/papers/moving3.htm) explains the problem. The usual solution puts a machine instruction after `DOES>`, which would lose the main benefit of indirect threading.
+[Part 3](https://www.bradrodriguez.com/papers/moving3.htm) explains the problem with `DOES>`. The usual solution puts a machine instruction after it, which would lose the main benefit of indirect threading.
 
 **Recommendation:** every word made by `CREATE` has one spare cell before its data, which `DOES>` fills with the address of the code to run. Part 3 has two objections to the similar fig-Forth method. Using the same layout for every `CREATE`d word avoids the first, inconsistent layouts. The second, one extra cell per word, remains.
 
-### 5. Dictionary layout and case
+This does not stop anyone from adding words in machine code. `CODE` makes a header and a code field that points just after itself. The instructions follow, and `END-CODE` adds the jump to `next`. RISC-V needs a `fence.i` instruction before running new code, so `END-CODE` does that too. A trial under QEMU on 27 December 2026 made and ran such a word while Forth was running.
 
-**Recommendation:** a single linked list, as in CamelForth, with each header just before its code. A header holds a link, flags, and the full name with its length. Everything is aligned to 4 bytes, because the Pico cannot load a word from any other address.
+- Before there is an assembler, instructions can be entered as numbers, with `,`.
+- Once the assembler is loaded, they can be written as assembly language.
+- `;CODE`, which gives a defining word an action in machine code, can also be added.
 
-Ignore the case of letters when finding a word. Our source can then be in lower case, while the test suite uses upper case.
+### 5. Dictionary layout, vocabularies and case
+
+**Decided:** the dictionary has vocabularies. Headers hold full names, and the case of letters is ignored when finding a word. Our source can then be in lower case, while the test suite uses upper case.
+
+- Each vocabulary is a linked list of its own. A header holds a link to the previous word in the same vocabulary, flags, and the name with its length. It comes just before the word's code field.
+- Everything is aligned to 4 bytes, because the Pico cannot load a word from any other address.
+- The *search order* is a short list of vocabularies to look in, and new words go into the *current* one. The kernel's own search uses this from the start, so vocabularies are not added on later.
+
+Vocabularies keep apart words with the same name but different meanings. The metacompiler needs this for its own versions of words such as `IF`, and the assembler for its registers and labels.
+
+**Recommendation for the words themselves:** use the optional Search-Order set from Forth 2012, such as `WORDLIST`, `SET-ORDER`, `DEFINITIONS`, `ALSO`, `ONLY` and `PREVIOUS`. The standard asks for a search order of at least eight. It does not include the traditional `VOCABULARY`, so define that from the others: `VOCABULARY ASSEMBLER` makes a word that puts its vocabulary first in the search order.
 
 ### 6. Errors
 
-**Recommendation:** an unknown word prints its name and `?`, empties the stacks and returns to the prompt. Check for stack underflow after each word that is typed, but not inside definitions. That is normal for Forth, and keeps the primitives short. A wrong address can still crash the system, so the tests need a time limit.
+**Decided:** an unknown word prints its name and `?`, empties the stacks and returns to the prompt. Check for stack underflow after each word that is typed, but not inside definitions. That is normal for Forth, and keeps the primitives short. A wrong address can still crash the system, so the tests need a time limit.
 
 ### 7. Board and memory
 
@@ -122,7 +134,7 @@ QEMU has an emulated UART, which is already interactive. The board is harder, be
 - **Forth style,** with the instruction last, such as `t0 0 ip lw,`. This is very small, but the primitives would then exist in two notations.
 - **GNU style,** such as `lw t0, 0(s2)`. Both assemblers could read the same file, but ours would need a parser.
 
-Decide at milestone 6, when we know how many instructions the primitives use.
+Whichever we choose must also be comfortable for typing `CODE` words at the prompt, which favours the Forth style. Decide at milestone 6, when we know how many instructions the primitives use.
 
 ## Proposed design
 
