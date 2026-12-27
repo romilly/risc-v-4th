@@ -58,8 +58,7 @@ def test_second_generation_runs_forth() -> None:
 
 
 def test_new_text_does_not_need_the_gnu_assembler() -> None:
-    changed = CORE_TEXT.replace("risc-v-4th 0.1.0", "This is new")
-    changed += ": thrice dup dup + + ;\n"
+    changed = CORE_TEXT + ".( This is new) cr\n: thrice dup dup + + ;\n"
     kernel = metacompile(QEMU, QemuRunner(), changed)
     screen = QemuImageRunner(kernel).run("5 thrice .\n")
-    assert_that(screen, equal_to("This is new\n5 thrice . 15 ok\n"))
+    assert_that(screen, ends_with("\nThis is new\n5 thrice . 15 ok\n"))

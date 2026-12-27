@@ -12,6 +12,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 
 ## Working on the kernel
 
+- When a merge into `main` changes the kernel, raise the version in `pyproject.toml` and `greeting.fs`: the last number, or the middle one at the end of a milestone.
 - Choose the simplest solution that works.
 - Write the test first, and take small steps.
 - Words with standard names behave as Forth 2012 says. Check with forth-standard.org, not memory.
