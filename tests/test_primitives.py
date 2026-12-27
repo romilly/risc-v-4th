@@ -46,3 +46,40 @@ def test_stack_words(words: str, expected: list[int]) -> None:
 )
 def test_arithmetic_words(words: str, expected: list[int]) -> None:
     assert_that(stack_after(words), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        ("12 10 bit_and", [8]),
+        ("12 10 bit_or", [14]),
+        ("12 10 bit_xor", [6]),
+        ("5 5 equals", [-1]),
+        ("5 6 equals", [0]),
+        ("-1 1 less_than", [-1]),
+        ("1 1 less_than", [0]),
+        # Subtracting to compare these would overflow.
+        ("-2147483648 1 less_than", [-1]),
+        ("1 -1 u_less_than", [-1]),
+        ("-1 1 u_less_than", [0]),
+        ("0 zero_equals", [-1]),
+        ("3 zero_equals", [0]),
+        ("-5 zero_less_than", [-1]),
+        ("0 zero_less_than", [0]),
+    ],
+)
+def test_logic_and_comparison_words(words: str, expected: list[int]) -> None:
+    assert_that(stack_after(words), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        ("9 1234 test_cell store test_cell fetch", [9, 1234]),
+        # Storing a character must leave the rest of the cell alone.
+        ("9 -1 test_cell store 5 test_cell c_store test_cell fetch", [9, -251]),
+        ("-1 test_cell store test_cell c_fetch", [255]),
+    ],
+)
+def test_memory_words(words: str, expected: list[int]) -> None:
+    assert_that(stack_after(words), equal_to(expected))
