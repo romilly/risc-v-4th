@@ -10,6 +10,7 @@
 ## How-to guides
 
 - [Load Forth onto the board](load-the-board.md)
+- [Look around inside Forth](look-around.md): show the stack, words and memory
 - [Write a word in assembly language](assembly-language.md)
 
 ## Reference
