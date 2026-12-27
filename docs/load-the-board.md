@@ -52,7 +52,8 @@ Your flash is not changed. Forth is only in the board's working memory, so load 
 
 ## If nothing happens
 
-- Check that blue and yellow are the right way round at the FTDI cable.
+- Check that no wire has come loose, and that blue and yellow are the right way round at the FTDI cable.
+- If the PC says that you are not authorized to mount the disk, you may be using its desktop through VNC. Mount the disk in a terminal, with `sudo mount`, or use the PC's own screen.
 - Test the FTDI cable on its own. Join its orange and yellow wires, and type in the terminal. The characters should appear.
 - If `tio` cannot open the port, you may need to join the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and in again.
 
