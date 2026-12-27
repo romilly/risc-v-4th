@@ -124,7 +124,7 @@ The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and co
 
 ### 8. Console on the board
 
-**Decided:** a UART, joined to the PC by a 3.3 V FTDI cable. Any terminal program can then be used, and no debug probe is needed. It has not been tried yet.
+**Decided:** a UART, joined to the PC by a 3.3 V FTDI cable. Any terminal program can then be used, and no debug probe is needed. It first worked on 27 December 2026, at 115200 bits per second.
 
 The board has no header pins, but its Qw/ST socket carries GP4 and GP5, which can act as UART1. A Qw/ST cable with loose ends avoids soldering:
 
@@ -134,6 +134,8 @@ The board has no header pins, but its Qw/ST socket carries GP4 and GP5, which ca
 | yellow, RXD | GP4, UART1 TX | blue |
 | orange, TXD | GP5, UART1 RX | yellow |
 | **red: do not connect** | | red |
+
+Both cables that we used have sockets, so jump wires join them. The 3-pin debug cable is not suitable: it carries the signals for the debugger.
 
 On FTDI's 3.3 V cable, only the signals are 3.3 V. The red wire is 5 V. If the header pins are used instead, UART0 is on GP0 and GP1.
 
@@ -224,9 +226,9 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 
 ## Milestones
 
-1. **Walking skeleton:** a hand-made thread prints one character under QEMU, through the test port. This proves `NEXT`, the literals and the console.
-2. **Text interpreter under QEMU:** type numbers and the words of the kernel, and see the results.
-3. **On the board:** the same, at a terminal connected to the Pico Plus 2 W.
+1. **Walking skeleton (done):** a hand-made thread prints one character under QEMU, through the test port. This proves `NEXT`, the literals and the console.
+2. **Text interpreter under QEMU (done):** type numbers and the words of the kernel, and see the results.
+3. **On the board (done):** the same, at a terminal connected to the Pico Plus 2 W.
 4. **Compiler:** `:`, `;`, `IF`, loops and `DOES>`. The rest of the system is loaded from Forth source, under QEMU and on the board.
 5. **Standard:** pass the core tests of the Forth 2012 suite.
 6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
