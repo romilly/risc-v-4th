@@ -1,16 +1,26 @@
 # risc-v-4th
 
-A bootstrapped Forth for RISC-V, starting with the Pico.
+A small Forth for RISC-V, for anyone who wants to see how a language works all the way down to the chip. It runs directly on the board, with no operating system, and is written to be read.
 
-## Installation
+![A terminal on a PC, joined by a serial cable to a Pico Plus 2 W that is running Forth](docs/images/overview.svg)
 
-```bash
-pip install -e .
-```
+It runs on a Pimoroni Pico Plus 2 W, and on a PC under the QEMU emulator. A Pico W will not work, because it has no RISC-V processor.
 
-## Development
+**Status:** you can type numbers and the 55 built-in words at the board, and see the results. You cannot define new words yet: the compiler is next. The aim is a Forth that can rebuild itself, including its own machine code.
 
-```bash
-pip install -e .[test]
-pytest
-```
+## Get started
+
+- [Load Forth onto the board](docs/load-the-board.md)
+- [Two Minute Tutorial](docs/two-minute-tutorial.md)
+
+## Documentation
+
+[All the documentation](docs/index.md) · [How it is designed](plan/PROJECT_BRIEF.md) · [For developers](docs/developers.md)
+
+## Thanks
+
+The design owes a lot to Brad Rodriguez's articles, [Moving Forth](https://www.bradrodriguez.com/papers/).
+
+## Licence
+
+[MIT](LICENSE)
