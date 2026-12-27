@@ -34,4 +34,11 @@ variable last-header 0 last-header !
 \ The code field of a primitive, which points to the machine code just after it.
 : code-field ( -- ) here cell+ address, ;
 
+\ Numbers that the parts of the kernel use. They must be defined before the image is
+\ started, because CONSTANT adds a word to the dictionary.
+
+\ Where a DO loop keeps its index and limit on the return stack.
+0 constant loop-index
+4 constant loop-limit
+
 previous definitions

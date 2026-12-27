@@ -28,7 +28,13 @@ SOURCE = Path(__file__).parent.parent / "src" / "risc_v_4th" / "metacompiler"
 SHOW = ": show begin dup here < while dup @ u. cell+ repeat drop ;\n"
 
 # The first and last words in each file.
-PARTS = {"logic.fs": ("bit_and", "zero_less_than")}
+PARTS = {
+    "logic.fs": ("bit_and", "zero_less_than"),
+    "memory.fs": ("fetch", "c_store"),
+    "arithmetic.fs": ("plus", "add_to_loop"),
+}
+# Labels in other files that these parts jump to.
+OUTSIDE = ["next", "branch_code", "unloop_code"]
 
 
 def gnu_part(board: Board, words: tuple[str, str], folder: Path) -> tuple[int, bytes]:
@@ -56,11 +62,12 @@ def test_part_is_the_same_as_the_kernels(
     name: str, board: Board, tmp_path: Path
 ) -> None:
     start, expected = gnu_part(board, PARTS[name], tmp_path)
-    next_address = find_labels(tmp_path / "kernel.elf")["next"]
+    labels = find_labels(tmp_path / "kernel.elf")
+    outside = " ".join(f"{labels[label]} known-label {label}" for label in OUTSIDE)
     link = struct.unpack_from("<I", expected)[0]
     image_words, part = ((SOURCE / file).read_text() for file in ("image.fs", name))
     # The part needs to know what comes before it in the kernel.
-    before = f"{start} image {link} last-header ! {next_address} known-label next"
+    before = f"{start} image {link} last-header ! {outside}"
     typed = f"{SHOW}{image_words}\nalso assembler\n{before}\nhere\n{part}\nshow\n"
     screen = QemuRunner().run(typed).splitlines()
     assert_that([line for line in screen if line.endswith("?")], equal_to([]))
