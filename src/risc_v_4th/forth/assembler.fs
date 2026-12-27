@@ -1,0 +1,133 @@
+
+\ The assembler. It turns instructions into machine code, and adds them to the
+\ dictionary. An instruction is a Forth word, so it comes after its registers and
+\ numbers. They are in the same order as in the GNU assembler:
+\   GNU     lw t0, 8(s2)      add t0, t1, t2
+\   Forth   t0 8 s2 lw,       t0 t1 t2 add,
+\ The comma is a reminder that the word adds something to the dictionary.
+
+vocabulary assembler
+also assembler definitions
+
+\ A register is just its number.
+ 0 constant zero    1 constant ra     2 constant sp     3 constant gp
+ 4 constant tp      5 constant t0     6 constant t1     7 constant t2
+ 8 constant s0      9 constant s1    10 constant a0    11 constant a1
+12 constant a2     13 constant a3    14 constant a4    15 constant a5
+16 constant a6     17 constant a7    18 constant s2    19 constant s3
+20 constant s4     21 constant s5    22 constant s6    23 constant s7
+24 constant s8     25 constant s9    26 constant s10   27 constant s11
+28 constant t3     29 constant t4    30 constant t5    31 constant t6
+
+\ What Forth uses them for. See start.s.
+sp constant psp    s1 constant rsp    s2 constant ip
+s3 constant tos    t0 constant w      t1 constant x
+
+\ Every instruction is one cell. Each kind has fixed bits that say what it does, and
+\ fields for registers and numbers. Below, each instruction is made by a word for its
+\ format, which is given the fixed bits. When the instruction runs, it puts the other
+\ fields in place. The RISC-V manual shows the formats in a chapter of tables.
+: field ( bits value position -- bits ) lshift or ;
+: to-register ( register bits -- bits ) swap 7 field ;
+: from-register ( register bits -- bits ) swap 15 field ;
+
+\ to from from name,     and also     to from number name,
+\ The last field is at bit 20 in both. A number has 12 bits, and any more are lost.
+: register-format ( bits "name" -- )
+  create , does> @ swap 20 field from-register to-register , ;
+
+hex
+00000033 register-format add,       40000033 register-format sub,
+00001033 register-format sll,       00002033 register-format slt,
+00003033 register-format sltu,      00004033 register-format xor,
+00005033 register-format srl,       40005033 register-format sra,
+00006033 register-format or,        00007033 register-format and,
+
+02000033 register-format mul,       02001033 register-format mulh,
+02002033 register-format mulhsu,    02003033 register-format mulhu,
+02004033 register-format div,       02005033 register-format divu,
+02006033 register-format rem,       02007033 register-format remu,
+
+00000013 register-format addi,      00002013 register-format slti,
+00003013 register-format sltiu,     00004013 register-format xori,
+00006013 register-format ori,       00007013 register-format andi,
+00001013 register-format slli,      00005013 register-format srli,
+40005013 register-format srai,
+decimal
+
+\ to offset base name,
+: load-format ( bits "name" -- )
+  create , does> @ from-register swap 20 field to-register , ;
+
+hex
+00000003 load-format lb,            00001003 load-format lh,
+00002003 load-format lw,            00004003 load-format lbu,
+00005003 load-format lhu,           00000067 load-format jalr,
+decimal
+
+\ from offset base name,
+\ The offset is in two parts: its lowest 5 bits, and the other 7.
+: store-offset ( offset -- bits ) dup 31 and 7 lshift swap -32 and 20 lshift or ;
+: store-format ( bits "name" -- )
+  create , does> @ from-register swap store-offset or swap 20 field , ;
+
+hex
+00000023 store-format sb,           00001023 store-format sh,
+00002023 store-format sw,
+decimal
+
+\ Take some bits of a number, given by a mask, and move them left.
+: move-bits ( number bits mask distance -- number bits )
+  >r >r over r> and r> lshift or ;
+
+\ from from address name,
+\ The instruction holds the distance to the address, with its bits in a strange order.
+\ This keeps most of them in the same places as in the other formats.
+: branch-distance ( distance -- bits )
+  0
+  30 7 move-bits                    \ bits 1 to 4
+  2016 20 move-bits                 \ bits 5 to 10
+  4096 19 move-bits                 \ bit 12, which is the sign
+  swap 2048 and 4 rshift or ;       \ bit 11
+: branch-format ( bits "name" -- )
+  create , does> @ swap here - branch-distance or
+  swap 20 field from-register , ;
+
+hex
+00000063 branch-format beq,         00001063 branch-format bne,
+00004063 branch-format blt,         00005063 branch-format bge,
+00006063 branch-format bltu,        00007063 branch-format bgeu,
+decimal
+
+\ Jump to an address, and put the address to return to in a register.
+: jump-distance ( distance -- bits )
+  0
+  2046 20 move-bits                 \ bits 1 to 10
+  2048 9 move-bits                  \ bit 11
+  1044480 0 move-bits               \ bits 12 to 19
+  1048576 11 move-bits              \ bit 20, which is the sign
+  swap drop ;
+: jal, ( to address -- ) here - jump-distance 111 or to-register , ;
+
+\ These set the upper 20 bits of a register. AUIPC, adds the address that it is at.
+: lui, ( to number -- ) 12 lshift 55 or to-register , ;
+: auipc, ( to number -- ) 12 lshift 23 or to-register , ;
+
+\ Shorthands for common uses of the instructions above.
+: mv, ( to from -- ) 0 addi, ;
+: neg, ( to from -- ) zero swap sub, ;
+: seqz, ( to from -- ) 1 sltiu, ;
+: sltz, ( to from -- ) zero slt, ;
+: j, ( address -- ) zero swap jal, ;
+: jr, ( register -- ) zero 0 rot jalr, ;
+: ret, ( -- ) ra jr, ;
+
+\ Load any number. ADDI, can add from -2048 to 2047. A larger number needs LUI, first.
+\ If ADDI, will then subtract, LUI, must load one more. Adding 2048 does that.
+: small? ( number -- flag ) dup -2049 > swap 2048 < and ;
+: li, ( to number -- )
+  dup small? if zero swap addi, exit then
+  2dup 2048 + 12 rshift lui,
+  dup 4095 and if over swap addi, else 2drop then ;
+
+previous definitions
