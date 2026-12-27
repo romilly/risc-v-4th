@@ -6,7 +6,9 @@ Each part must have the same bytes as in the kernel that the GNU assembler build
 import re
 import shutil
 import struct
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from hamcrest import assert_that, ends_with, equal_to
@@ -47,14 +49,17 @@ SHARED = [
 ]
 
 
-def gnu_kernel(board: Board, folder: Path) -> tuple[dict[str, int], int, bytes]:
+@cache
+def gnu_kernel(board: Board) -> tuple[dict[str, int], int, bytes]:
     """Return the kernel's labels, the address where it begins, and its bytes."""
-    kernel, binary = build_kernel(board, folder), folder / "kernel.bin"
-    objcopy = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
-    run_tool([*objcopy, str(kernel), str(binary)])
-    labels = find_labels(kernel)
-    memory = min(labels["start"], labels.get("start_board", labels["start"]))
-    return labels, memory, binary.read_bytes()
+    with TemporaryDirectory() as name:
+        folder = Path(name)
+        kernel, binary = build_kernel(board, folder), folder / "kernel.bin"
+        objcopy = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
+        run_tool([*objcopy, str(kernel), str(binary)])
+        labels = find_labels(kernel)
+        memory = min(labels["start"], labels.get("start_board", labels["start"]))
+        return labels, memory, binary.read_bytes()
 
 
 def find_headers(labels: dict[str, int]) -> list[int]:
@@ -66,9 +71,9 @@ def find_headers(labels: dict[str, int]) -> list[int]:
     )
 
 
-def gnu_part(board: Board, words: tuple[str, str], folder: Path) -> tuple[int, bytes]:
+def gnu_part(board: Board, words: tuple[str, str]) -> tuple[int, bytes]:
     """Return the address and the bytes of some words that are next to each other."""
-    labels, memory, code = gnu_kernel(board, folder)
+    labels, memory, code = gnu_kernel(board)
     headers = find_headers(labels)
     first, last = (labels[word] for word in words)
     # The kernel's first code comes before any header.
@@ -99,10 +104,10 @@ def build_with_forth(
 @pytest.mark.parametrize("board", [QEMU, PICO], ids=["qemu", "pico"])
 @pytest.mark.parametrize("name", PARTS)
 def test_part_is_the_same_as_the_kernels(
-    name: str, board: Board, tmp_path: Path
+    name: str, board: Board
 ) -> None:
-    start, expected = gnu_part(board, PARTS[name], tmp_path)
-    labels = find_labels(tmp_path / "kernel.elf")
+    start, expected = gnu_part(board, PARTS[name])
+    labels = gnu_kernel(board)[0]
     outside = {
         label: labels[label]
         for label in SHARED
@@ -235,9 +240,9 @@ def find_ends(labels: dict[str, int]) -> list[int]:
 
 @pytest.mark.parametrize(("board", "name", "part"), DEFINITIONS, ids=DEFINITION_NAMES)
 def test_definition_is_the_same_as_the_kernels(
-    board: Board, name: str, part: str, tmp_path: Path
+    board: Board, name: str, part: str
 ) -> None:
-    labels, memory, code = gnu_kernel(board, tmp_path)
+    labels, memory, code = gnu_kernel(board)
     words = find_words(labels, memory, code)
     internal = labels.get(name.replace("-", "_"), 0)
     start, code_field = words.get(name, (internal, internal))
@@ -251,9 +256,9 @@ def test_definition_is_the_same_as_the_kernels(
 
 @pytest.mark.parametrize(("board", "first", "part"), PIECES, ids=PIECE_NAMES)
 def test_piece_is_the_same_as_the_kernels(
-    board: Board, first: str, part: str, tmp_path: Path
+    board: Board, first: str, part: str
 ) -> None:
-    labels, memory, code = gnu_kernel(board, tmp_path)
+    labels, memory, code = gnu_kernel(board)
     headers = find_headers(labels)
     start = labels[first]
     if re.search("^header ", part, flags=re.M):
@@ -317,8 +322,8 @@ def test_no_word_or_data_is_missing(name: str) -> None:
     assert_that([part for part in missing if part not in NOT_YET], equal_to([]))
 
 
-def test_new_kernels_loops_go_to_the_right_places(tmp_path: Path) -> None:
-    labels, memory, code = gnu_kernel(QEMU, tmp_path)
+def test_new_kernels_loops_go_to_the_right_places() -> None:
+    labels, memory, code = gnu_kernel(QEMU)
     words = find_words(labels, memory, code)
     exit_word, branch, zero_branch, dup = (
         words[name][1] for name in ("EXIT", "BRANCH", "0BRANCH", "DUP")
