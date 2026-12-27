@@ -233,7 +233,7 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 1. **Walking skeleton (done):** a hand-made thread prints one character under QEMU, through the test port. This proves `NEXT`, the literals and the console.
 2. **Text interpreter under QEMU (done):** type numbers and the words of the kernel, and see the results.
 3. **On the board (done):** the same, at a terminal connected to the Pico Plus 2 W.
-4. **Compiler:** `:`, `;`, `IF`, loops and `DOES>`. `HERE`, `,`, All but `DOES>` have run on the board, and `DOES>` works under QEMU. The rest of the system is loaded from Forth source, under QEMU and on the board.
+4. **Compiler (done):** `:`, `;`, `IF`, loops and `DOES>`. `HERE`, `,`, The rest of the system is loaded from Forth source, under QEMU and on the board.
 5. **Standard:** pass the core tests of the Forth 2012 suite.
 6. **Assembler in Forth:** `CODE` words can be written in assembly language, and it gives the same machine code for the primitives as the GNU assembler does.
 7. **Metacompiler:** generations 2 and 3 are identical, including the primitives.
