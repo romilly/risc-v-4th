@@ -106,6 +106,7 @@ If you make a mistake in the middle of a `code` word, type `only`, then start th
 
 ## Where to go next
 
+- [Blink the LED](blink.md) on a Pico 2.
 - [Look around inside Forth](look-around.md) shows how to see what your words are made of. Try `see gcd`.
 - [Write a word in assembly language](assembly-language.md) has more about registers, labels and mistakes.
 - Forth itself is made in the same way. Look for `header *` in [arithmetic.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/metacompiler/arithmetic.fs), and for `: max` in [core.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/forth/core.fs).

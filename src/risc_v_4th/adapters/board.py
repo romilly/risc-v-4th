@@ -8,16 +8,22 @@ class Board:
     """The name is at the end of the names of the board's own files.
 
     A board runs the first of its start-up files first. If it has none, it runs the
-    file called start, which all boards share.
+    file called start, which all boards share. Its Forth files hold words that only it
+    has, or that are different on each board.
     """
 
     name: str
     start_files: tuple[str, ...]
+    forth_files: tuple[str, ...]
 
     @property
     def console_file(self) -> str:
         return f"console_{self.name}"
 
 
-QEMU = Board("qemu", ())
-PICO = Board("pico", ("start_pico", "clock_pico", "uart_pico"))
+QEMU = Board("qemu", (), ("timer_qemu",))
+PICO = Board(
+    "pico",
+    ("start_pico", "clock_pico", "uart_pico"),
+    ("timer_pico", "pins_pico"),
+)

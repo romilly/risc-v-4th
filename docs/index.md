@@ -6,10 +6,12 @@
 
 - [Two Minute Tutorial](two-minute-tutorial.md)
 - [Five Minute Tutorial](five-minute-tutorial.md): from `if` to machine code
+- [Blink the LED](blink.md) on a Pico 2
 
 ## How-to guides
 
 - [Load Forth onto the board](load-the-board.md)
+- [Use the Pico's pins](pins.md)
 - [Look around inside Forth](look-around.md): show the stack, words and memory
 - [Write a word in assembly language](assembly-language.md)
 

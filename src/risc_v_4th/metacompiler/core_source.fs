@@ -1,5 +1,5 @@
-\ The part of Forth that is written in core.fs and assembler.fs. Their text, and that of
-\ greeting.fs, is in the kernel, and is compiled each time that Forth starts.
+\ The part of Forth that is written in core.fs and the files that follow it. Their text
+\ is in the kernel, and is compiled each time that Forth starts.
 
 \ CORE-SOURCE ( -- address length ) the text.
 : CORE-SOURCE address-of core_source address-of core_length @ ;

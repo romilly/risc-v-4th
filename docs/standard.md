@@ -1,6 +1,6 @@
 # How this Forth follows the standard
 
-This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `PICK`, `REFILL`, `TRUE` and `\` from the Core Extensions word set, and `.S`, `DUMP`, `SEE` and `WORDS` from the Programming-Tools word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
+This is a **Forth-2012 System, providing `.(`, `FALSE`, `HEX`, `PARSE`, `PARSE-NAME`, `PICK`, `REFILL`, `TRUE` and `\` from the Core Extensions word set, and `.S`, `DUMP`, `SEE` and `WORDS` from the Programming-Tools word set, and `MS` from the Facility Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
 
 The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to each system, and [asks for them to be listed](https://forth-standard.org/standard/doc). This page lists ours.
 
@@ -27,8 +27,8 @@ The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to ea
 |---|---|
 | Data stack | 1024 cells |
 | Return stack | 1024 cells. Each `DO` loop uses 3, and each call uses 1 |
-| Free memory for new words | about 469,000 bytes on the board, and 8,330,000 under QEMU |
-| Kernel, stacks and built-in words | about 63,000 bytes on the board |
+| Free memory for new words | about 465,000 bytes on the board, and 8,330,000 under QEMU |
+| Kernel, stacks and built-in words | about 68,000 bytes on the board |
 | Typed line | 256 characters. The rest is ignored |
 | Name of a word | 255 characters |
 | Counted string | 255 characters |
@@ -57,6 +57,11 @@ There is no `PAD`. No memory is read-only.
 - `DUMP` always uses base 16. Each line has an address, 16 bytes, and the same bytes as characters. A dot stands for a byte that cannot be printed.
 - `SEE` reads a word from memory, not from its source text. It shows the list of words in a definition, or machine code as numbers in base 16. Addresses are in base 16, and other numbers in the current base. A word that is not in a vocabulary being searched is shown as its address.
 - `.S`, `DUMP` and `SEE` use the space for `<# ... #>`.
+
+## Time
+
+- `MS` uses a timer that counts 150 million times a second on the board, and 10 million under QEMU. It waits a little longer than you ask, because Forth takes some time to count.
+- Forth does nothing else while it waits, and nothing can interrupt it.
 
 ## Compiling
 

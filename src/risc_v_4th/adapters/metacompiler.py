@@ -23,18 +23,17 @@ SHARED_FILES = [
 
 # What the kernel compiles when it starts.
 FORTH_SOURCE = Path(__file__).parent.parent / "forth"
-CORE_FILES = ["core.fs", "assembler.fs", "tools.fs", "greeting.fs"]
-CORE_TEXT = "".join((FORTH_SOURCE / name).read_text() for name in CORE_FILES)
 
 
 def metacompile(
-    board: Board, runner: ForthRunner, core_text: str = CORE_TEXT
+    board: Board, runner: ForthRunner, text: str | None = None
 ) -> bytes:
     """Type the kernel's source at a running Forth, and return the new kernel.
 
-    Forth must have just started, because this changes the meaning of some words.
+    Forth must have just started, because this changes the meaning of some words. The
+    text is what the new kernel compiles when it starts, if it is not the usual one.
     """
-    screen = runner.run(metacompiler_source(board, core_text))
+    screen = runner.run(metacompiler_source(board, text or core_text(board)))
     image = re.search(r"^show-image\s([0-9A-F\s]+) ok$", screen, flags=re.M)
     if not image:
         last_lines = "\n".join(screen.splitlines()[-5:])
@@ -42,7 +41,13 @@ def metacompile(
     return bytes.fromhex(image[1])
 
 
-def metacompiler_source(board: Board, core_text: str = CORE_TEXT) -> str:
+def core_text(board: Board) -> str:
+    """Return the text that a board's kernel compiles when it starts."""
+    names = ["core", "assembler", "tools", *board.forth_files, "wait", "greeting"]
+    return "".join((FORTH_SOURCE / f"{name}.fs").read_text() for name in names)
+
+
+def metacompiler_source(board: Board, text: str) -> str:
     """Return everything that must be typed. The kernel's first code comes first."""
     names = [*board.start_files, *SHARED_FILES, board.console_file, "threads"]
     return "\n".join(
@@ -50,7 +55,7 @@ def metacompiler_source(board: Board, core_text: str = CORE_TEXT) -> str:
             read_source("image"),
             read_source(f"constants_{board.name}"),
             "also assembler",
-            f"{len(core_text)} receive-text\n{core_text}memory-start image",
+            f"{len(text)} receive-text\n{text}memory-start image",
             *(read_source(name) for name in names),
             "end-image",
             "show-image\n",

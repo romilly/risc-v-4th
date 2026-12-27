@@ -11,7 +11,7 @@ import pytest
 from hamcrest import assert_that, ends_with, equal_to
 
 from risc_v_4th.adapters.board import PICO, QEMU, Board
-from risc_v_4th.adapters.metacompiler import CORE_TEXT, metacompile
+from risc_v_4th.adapters.metacompiler import core_text, metacompile
 from risc_v_4th.adapters.qemu_runner import (
     QemuImageRunner,
     QemuRunner,
@@ -41,7 +41,7 @@ def test_third_generation_is_the_same_as_the_second(board: Board) -> None:
 
 
 def test_new_kernel_holds_the_text_that_was_sent() -> None:
-    changed = CORE_TEXT + ".( This is new) cr\n: thrice dup dup + + ;\n"
+    changed = core_text(QEMU) + ".( This is new) cr\n: thrice dup dup + + ;\n"
     kernel = metacompile(QEMU, QemuRunner(), changed)
     screen = QemuImageRunner(kernel).run("5 thrice .\n")
     assert_that(screen, ends_with("\nThis is new\n5 thrice . 15 ok\n"))

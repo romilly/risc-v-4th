@@ -13,6 +13,7 @@ It runs on a Raspberry Pi Pico 2 or a Pimoroni Pico Plus 2 W, and on a PC under 
 - [Load Forth onto the board](docs/load-the-board.md)
 - [Two Minute Tutorial](docs/two-minute-tutorial.md)
 - [Five Minute Tutorial](docs/five-minute-tutorial.md)
+- [Blink the LED](docs/blink.md)
 
 ## Documentation
 

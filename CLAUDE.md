@@ -36,13 +36,14 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 
 - `tests/test_text_interpreter.py` types lines at Forth and checks everything that it shows.
 - `stack_after` in `tests/stack.py` runs words inside a definition, and returns the whole data stack.
+- `tests/test_pins.py` runs the Pico's words for pins under QEMU, with ordinary memory in place of the registers. Only the board can show that a pin really changes.
 - `tests/test_pico_kernel.py` checks the Pico's kernel without a board, and writes `tests/output/forth.uf2`.
 - Only a person can load the board, with BOOTSEL. Ask before using its serial port, because a terminal program may have it open.
 
 ## Layout
 
 - `src/risc_v_4th/metacompiler/` - the kernel, in Forth and for Forth's own assembler. `image.fs` has the words that build it. `tests/test_bootstrap.py` checks that the kernel can build itself
-- `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, then `assembler.fs`, `tools.fs` and `greeting.fs`
+- `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, `assembler.fs`, `tools.fs`, the board's own files, `wait.fs` and `greeting.fs`. `core_text` in `metacompiler.py` puts them in order
 - `src/risc_v_4th/first_kernel/` - the frozen kernel that builds the current one, for the GNU assembler
 - `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds and runs it
 - `tests/` - tests
