@@ -22,6 +22,7 @@ You can run the examples in these pages on a simulated Pico, inside your browser
 - [Use Forth in your browser](demos.md): connect to your board, load files, and play and record demos
 - [Put Forth in your own web page](embedding.md), for lessons that run on a simulated Pico, or the reader's own
 - [Use the Pico's pins](pins.md)
+- [Talk to an I2C device](i2c.md), such as a sensor
 - [Run a word at regular intervals](timer.md)
 - [Look around inside Forth](look-around.md): show the stack, words and memory
 - [Write a word in assembly language](assembly-language.md)

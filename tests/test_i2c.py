@@ -46,6 +46,10 @@ def last_line(line: str) -> str:
         ("10 resets 8 + ! i2c-start-up pads 54 + @ . pads 58 + @ .", "5A 5A ok"),
         ("10 resets 8 + ! i2c-start-up resets 2000 + @ . resets 3000 + @ . depth .",
          "10 10 0 ok"),
+        # The wiring test pulls GP20 low, weakly. A device with power pulls it high.
+        ("100000 sio 4 + ! 14 pulled-high? . 15 pulled-high? . depth .", "-1 0 0 ok"),
+        ("14 pulled-high? drop pads 54 + @ . sio 20 + @ . sio 40 + @ .",
+         "46 100000 100000 ok"),
         # The chip says whether a device answered.
         (f"{ENDED} 76 i2c-answers? . i2c 4 + @ . i2c 6c + @ .", "-1 76 1 ok"),
         (f"{NO_ANSWER} 76 i2c-answers? . depth .", "0 0 ok"),

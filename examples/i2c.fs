@@ -38,6 +38,14 @@ hex
   reset-i2c  0 i2c-enable !  63 i2c-control !  set-speed  1 i2c-enable !
   14 connect-to-i2c  15 connect-to-i2c ;
 
+\ Test the wiring of a pin. A device with power pulls its pins high, so the answer is
+\ true. 46 makes the chip pull the pin low, but more weakly. The pin starts low, because
+\ some chips cannot pull it down from high (RP2350-E9 in the datasheet). Afterwards, use
+\ I2C-START-UP again.
+: pulled-high? ( pin -- flag )
+  dup pin-low  dup pin-output  46 over set-pad  dup pin-bit make-input !
+  1 ms pin-read ;
+
 \ A loose wire, or a device with no power, could keep the Pico waiting for ever. So give
 \ up after 50 milliseconds.
 decimal

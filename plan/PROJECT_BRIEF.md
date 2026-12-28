@@ -249,6 +249,7 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 ## Ideas for later
 
+- **I2C words in the kernel.** They are in `examples/i2c.fs` for now, on GP20 and GP21, and have read and written the registers of a BME680 (28 December 2026). Try a second device before building them in.
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
 - **A USB driver in Forth,** so that the Pico's own socket could be the serial port. It is a big job.
 
