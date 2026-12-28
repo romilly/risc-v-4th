@@ -88,7 +88,7 @@ It answers `hello ?`, and empties the stack. Nothing is broken, and your own wor
 
 A real Pico runs exactly the same Forth. You need a Pico 2, a serial cable, and a computer with Chrome, Edge or a recent Firefox. [Load Forth onto the board](load-the-board.md) shows how to [connect the cables](load-the-board.md#2-connect-the-cables) and put Forth on your Pico.
 
-When it is connected, click **Use my own Pico** under any example. Your browser asks which port to use. Choose the serial cable, which is usually called `FT232R` or `TTL232R`. From then on, every example on this page runs on your Pico.
+When it is connected, click **Use my own Pico** under any example. Your browser asks which port to use. Choose the serial cable, which is usually called `FT232R`, `TTL232R` or `Debug Probe`. From then on, every example on this page runs on your Pico.
 
 ## What next?
 

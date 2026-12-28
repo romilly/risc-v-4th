@@ -124,13 +124,13 @@ A word that is being defined is not linked into its vocabulary until `;`. The st
 The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and copy the file.
 
 - The UF2 file says that it holds RISC-V code (family `0xe48bff5a`). The kernel contains a marker of 20 bytes, and the chip then switches from Arm to RISC-V by itself. See sections 5.1.20 and 5.9.5 of the [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
-- At first it loads into SRAM. That leaves the flash alone, but is lost when the power goes off. Starting from flash is a possible later step.
+- At first it loads into SRAM. That leaves the flash alone, but is lost when the power goes off. A second file starts Forth from flash whenever the board has power. Both files have worked on a Pico 2 and a Pico Plus 2 W.
 
 ### 8. Console on the board
 
 **Decided:** a UART, joined to the PC by a 3.3 V FTDI cable. Any terminal program can then be used, and no debug probe is needed. It first worked on 27 December 2026, at 115200 bits per second.
 
-UART1 is on GP4 and GP5. On the Pico 2 these are header pins, next to a ground. The Pico Plus 2 W has no header pins, but its Qw/ST socket carries the same signals, so a Qw/ST cable with loose ends avoids soldering:
+UART1 is on GP4 and GP5. On the Pico 2 these are header pins, next to a ground. A Raspberry Pi Debug Probe also works as the serial link: it was first used on 28 December 2026, with a Pico Plus 2 W. That board comes without header pins, but its Qw/ST socket carries the same signals, so a Qw/ST cable with loose ends avoids soldering:
 
 | FTDI cable | Signal | Pico 2 | Usual Qw/ST colour |
 |---|---|---|---|

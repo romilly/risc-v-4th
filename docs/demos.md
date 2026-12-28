@@ -7,7 +7,7 @@ You need Forth [running on the board](load-the-board.md) with its serial cable c
 ## Connect
 
 1. Close any other program that uses the serial port, such as `tio` or `forth`.
-2. Open the page and click **Connect**. Choose the serial cable from the browser's list. An FTDI cable is usually called `FT232R` or `TTL232R`.
+2. Open the page and click **Connect**. Choose the serial cable from the browser's list. An FTDI cable is usually called `FT232R` or `TTL232R`, and a Debug Probe has `Debug Probe` in its name.
 3. Type at the prompt. **Stop** or Ctrl-C stops a program.
 
 If you paste several lines, they run one at a time. The last one waits for you to press Enter.
