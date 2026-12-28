@@ -1,0 +1,59 @@
+# Play and record demos
+
+[Forth in your browser](https://romilly.github.io/risc-v-4th/web/) is a page that connects to your board. You can type at Forth there, load a file, or play a **demo**: a file of Forth that types itself, with captions. It can record the demo as a video.
+
+You need Forth [running on the board](load-the-board.md) with its serial cable connected, and Chrome or Edge, or a recent Firefox, on a desktop or laptop computer. There is nothing to install.
+
+## Connect
+
+1. Close any other program that uses the serial port, such as `tio` or `forth`.
+2. Open the page and click **Connect**. Choose the serial cable from the browser's list. An FTDI cable is usually called `FT232R` or `TTL232R`.
+3. Type at the prompt. **Stop** or Ctrl-C stops a program.
+
+If you paste several lines, they run one at a time. The last one waits for you to press Enter.
+
+## Play a demo
+
+1. Click **Choose a demo**, and choose a file. To try one, download [blink-demo.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink-demo.fs), which blinks the LED on a Pico 2.
+2. Set the speed and the size of the text.
+3. Click **Play**. The buttons disappear until the demo ends. Press Esc to end it early.
+
+If you change the file, choose it again before you play it.
+
+A demo stops at the first mistake, and shows you which line it was on. It does not clear Forth first, so words from earlier are still there.
+
+## Record a video
+
+Tick **Record a video** before you click **Play**. The browser asks what to share: choose this tab. When the demo ends, the video is saved with your downloads, as a `.webm` file with no sound.
+
+Make the browser's window the shape that you want for the video. For YouTube that is usually 16 wide by 9 high. You can also use your own screen recorder, and leave the box empty.
+
+## Write a demo
+
+A demo is an ordinary file of Forth. Instructions go in comments that begin with `\ @`:
+
+```forth
+\ @say Forth can add. The numbers go on the stack first
+1 2 + .
+\ @pause 2
+
+\ @say This word never ends, so Ctrl-C stops it
+: forever begin 0 until ;
+\ @stop-after 3
+forever
+
+\ @say Forth tells you if it does not know a word
+\ @mistake
+frob
+```
+
+| Instruction | What it does |
+|---|---|
+| `\ @say Some text` | shows a caption, until the next one. With no text, it hides the caption |
+| `\ @pause 2` | waits for 2 seconds. The speed changes this |
+| `\ @stop-after 3` | presses Ctrl-C 3 seconds after the next line is typed. The speed does not change this |
+| `\ @mistake` | says that the next line is meant to be a mistake, so the demo carries on |
+
+Blank lines and other comments that begin with `\` are left out. `include` does not work on the page.
+
+[Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

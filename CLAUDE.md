@@ -49,7 +49,8 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - `src/risc_v_4th/forth/` - the words written in Forth, compiled each time the kernel starts: `core.fs`, `assembler.fs`, `tools.fs`, the board's own files, `wait.fs`, `every.fs` and `greeting.fs`. `core_text` in `metacompiler.py` puts them in order
 - `src/risc_v_4th/first_kernel/` - the frozen kernel that builds the current one, for the GNU assembler
 - `src/risc_v_4th/domain/`, `src/risc_v_4th/ports/`, `src/risc_v_4th/adapters/` - Python code that builds it, runs it and gives a prompt on the PC
-- `examples/` - files of Forth to load with `include`
+- `examples/` - files of Forth to load with `include`. Names ending in `-demo.fs` are demos for the web page
+- `docs/web/` - the web page that connects to a board and plays demos. It is plain JavaScript with no build step and no dependencies. Its tests are in `tests/web/`, and `tests/test_web_page.py` runs them
 - `tests/` - tests
 - `docs/` - documentation for users and developers
 - `plan/` - project brief
