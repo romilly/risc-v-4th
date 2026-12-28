@@ -1,72 +1,93 @@
 # Two Minute Tutorial
 
-You need Forth [running on the board](load-the-board.md), with a terminal connected to it. Type each line and press Enter. Forth answers on the same line.
+Forth is a small language that runs directly on your Pico. You type something, and the Pico answers at once. If you have written a little Python, or something like it, you know enough to start.
 
-Forth keeps numbers on a *stack*. Typing a number puts it on top. A word such as `+` takes numbers from the top, and puts its result there. `.` takes the top number and prints it.
+You can run each example on your own Pico, without leaving this page. You need:
 
-```text
-1 2 + . 3 ok
+- a Pico with [Forth on it](load-the-board.md), connected to this computer by its serial cable
+- Chrome, Edge or a recent Firefox
+
+If you have no Pico yet, just read on. The answers are all here. If you have one, but there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/two-minute-tutorial).
+
+## Say hello to the Pico
+
+Click **Run** under this example. The first time, your browser asks which port to use. Choose the serial cable, which is usually called `FT232R` or `TTL232R`.
+
+```forth
+1 2 + .
 ```
 
-You typed `1 2 + .` and Forth added `3 ok`. Now square a number. `dup` copies the top of the stack:
+The Pico answers `3 ok`. In Python, you would write `print(1 + 2)`. The `ok` means that Forth has finished, and is ready for more.
 
-```text
-5 dup * . 25 ok
+You can change any example and run it again. You can also type at the `>` prompt below it, and press Enter.
+
+## Numbers go on a stack
+
+In Forth, the numbers come first. Each number that you type goes on top of a pile, called the *stack*. `+` takes two numbers off the stack, and puts their sum back. `.` takes the top number off, and prints it.
+
+`.s` shows what is on the stack, and leaves it there:
+
+```forth
+7 8
+.s
 ```
 
-The stack lasts from one line to the next. `.s` shows what is on it, with the top on the right:
+You see `7 8 ok`, with the top of the stack on the right. Both numbers are still there. Type `+ .` at the prompt, and Forth prints their sum, 15.
 
-```text
-7 8 ok
-.s 7 8 ok
-+ . 15 ok
+`dup` copies the top number. This is a way to square it:
+
+```forth
+5 dup * .
 ```
 
-Numbers can be in any base. This switches to base 16, and back to 10, which is `a` in base 16:
+The answer is `25 ok`.
 
-```text
-16 base ! ok
-ff 1 + . 100 ok
-a base ! ok
+## Make a word of your own
+
+Everything in Forth is a *word*, even `+` and `.`. A word is like a function in Python. To make one, type a colon, its name, what it does, and a semicolon:
+
+```forth
+: square dup * ;
+7 square .
 ```
 
-You can add words of your own. `:` starts a definition and `;` ends it:
+The answer is `49 ok`. The new word has no parameters. It takes its number from the stack, and leaves its result there.
 
-```text
-: square dup * ; ok
-7 square . 49 ok
+Now you can use `square` like any other word. This one uses it in a loop:
+
+```forth
+: squares 6 1 do i square . loop ;
+squares
 ```
 
-A definition can repeat something. `do` takes a limit and a first number, and `i` is the number that it has reached:
+You see `1 4 9 16 25 ok`. `6 1 do` is like Python's `for i in range(1, 6)`, so it stops before it gets to 6. `i` puts the number that it has reached on the stack.
 
-```text
-: squares 6 1 do i square . loop ; ok
-squares 1 4 9 16 25 ok
+## Print some text
+
+`."` prints everything up to the next `"`. Leave a space after it, because it is a word too:
+
+```forth
+: greet ." Hello, world! " ;
+greet
 ```
 
-A definition can also print some text. Leave a space after `."`:
+You see `Hello, world! ok`.
 
-```text
-: greet ." Hello, world! " ; ok
-greet Hello, world! ok
+## Make a mistake
+
+Forth does not know this word:
+
+```forth
+hello
 ```
 
-`words` lists every word that Forth knows, starting with the newest. Try it.
+It answers `hello ?`, and empties the stack. Nothing is broken, and your own words are still there. Change `hello` to `greet`, and run it again.
 
-If Forth does not know a word, it says so and empties the stack:
+## What next?
 
-```text
-hello hello ?
-```
-
-It also tells you if you take a number that is not there:
-
-```text
-drop stack underflow
-```
-
-`bye` stops Forth. You then have to load it again, or unplug the board and plug it in if you [keep Forth on the board](load-the-board.md#keep-forth-on-the-board).
-
-Next, try the [Five Minute Tutorial](five-minute-tutorial.md).
+- Type `words` at a prompt, to see every word that Forth knows. The ones that you made are at the start.
+- Try the [Five Minute Tutorial](five-minute-tutorial.md), and type its examples in [Forth in your browser](https://romilly.github.io/risc-v-4th/web/).
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
+
+<script type="module" src="web/runnable.js"></script>

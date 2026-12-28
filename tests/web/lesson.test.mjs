@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { runCode } from '../../docs/web/lesson.js';
+import { definitions, runCode } from '../../docs/web/lesson.js';
 import { withForth } from './qemu_link.mjs';
 
 // Run some code, and return what the student sees.
@@ -48,4 +48,17 @@ test('says if the mistake is in the words that the step needs', async () => {
       return true;
     });
   });
+});
+
+test('begins in base 10, whatever the last code did', async () => {
+  await withForth(async (forth) => {
+    await run(forth, '16 base !');
+    assert.equal(await run(forth, '10 9 + .', ': ten 10 ;'), '> 10 9 + .\n19 ok\n');
+  });
+});
+
+test('finds the definitions in some code', () => {
+  const code = ': square dup * ;\n7 square .\n: cube ( n -- n )\n  dup square * ;\n3 cube .\n';
+  assert.equal(definitions(code), ': square dup * ;\n: cube ( n -- n )\n  dup square * ;');
+  assert.equal(definitions('1 2 + .'), '');
 });

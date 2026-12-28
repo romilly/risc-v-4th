@@ -40,6 +40,16 @@ Forth remembers words from one step to the next, but a reader may miss a step or
 </risc-v-4th>
 ```
 
+## Make the Forth in a Markdown page runnable
+
+The [Two Minute Tutorial](two-minute-tutorial.md) is an ordinary page of Markdown, on GitHub Pages. This line at the end of it turns each block of code that is marked `forth` into an element:
+
+```html
+<script type="module" src="web/runnable.js"></script>
+```
+
+Each element needs the definitions in the blocks before it, so you do not have to list them. A definition must begin at the start of a line, and end with ` ;` at the end of one. Where the script cannot run, such as on GitHub itself, your readers see the code as usual.
+
 ## Use it from JavaScript
 
 | Name | What it does |

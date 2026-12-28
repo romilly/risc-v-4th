@@ -24,6 +24,9 @@ risc-v-4th textarea, risc-v-4th .forth-terminal { box-sizing: border-box; width:
 risc-v-4th textarea { display: block; color: #1a2229; background: #fff; resize: vertical; }
 risc-v-4th .forth-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; font-family: system-ui, sans-serif; }
 risc-v-4th .forth-state { margin-left: auto; }
+risc-v-4th button { padding: 0.3rem 0.8rem; font: inherit; color: #1a2229; background: #f3f5f6; border: 1px solid #b9c1c7; border-radius: 6px; cursor: pointer; }
+risc-v-4th button[name=run] { color: #fff; background: #1f5f8b; border-color: #1f5f8b; }
+risc-v-4th button:disabled { opacity: 0.5; cursor: default; }
 risc-v-4th .forth-terminal { max-height: 24rem; overflow-y: auto; color: #e4e9ec; background: #12181f; border-color: #12181f; }
 risc-v-4th .forth-screen { white-space: pre-wrap; overflow-wrap: anywhere; }
 risc-v-4th .forth-typed, risc-v-4th form { color: #ffc46b; }

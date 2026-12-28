@@ -8,12 +8,18 @@ import { playDemo, readDemo } from './demo.js';
 export async function runCode(conversation, { source, needs = '' }, write) {
   const steps = readDemo(source);
   await conversation.typeLine('abort');          // begin with an empty stack
+  await conversation.typeLine('decimal');        // and in base 10
   try {
     await playDemo(readDemo(needs), conversation, stage(() => {}));
   } catch (problem) {
     throw new Error(`There is a mistake in the words that this step needs, ${problem.message}`);
   }
   await playDemo(steps, conversation, stage(write));
+}
+
+// Return the definitions in some code, and leave out the rest. Each must begin a line.
+export function definitions(code) {
+  return (code.match(/^: [^]*?\s;$/gm) ?? []).join('\n');
 }
 
 // Show the lines and answers at once, with no captions or pauses.
