@@ -1,0 +1,107 @@
+// The page's connection to a Forth. Several parts of a page can share one.
+
+import { Conversation } from './conversation.js';
+import { SerialLink } from './serial_link.js';
+
+const PATIENCE = 3000;          // milliseconds that Forth may take to answer
+
+export class Connection {
+  // serial is navigator.serial, which some browsers do not have.
+  constructor(serial, { makeLink = (port) => new SerialLink(port), patience = PATIENCE } = {}) {
+    this.serial = serial;
+    this.makeLink = makeLink;
+    this.patience = patience;
+    this.state = 'disconnected';     // or 'connecting' or 'connected'
+    this.reason = '';                // why it is not connected
+    this.conversation = null;        // for typing at Forth, while connected
+    this.onStray = () => {};         // called with text that is not an answer to a line
+    this.listeners = [];
+  }
+
+  // listener(state) is called each time that the state changes.
+  onChange(listener) { this.listeners.push(listener); }
+
+  setState(state, reason = '') {
+    this.state = state;
+    this.reason = reason;
+    for (const listener of this.listeners) listener(state);
+  }
+
+  // Return the conversation, connecting first if necessary. If the user has allowed just
+  // one port before, use that, unless ask is true.
+  async connect({ ask = false } = {}) {
+    if (this.conversation) return this.conversation;
+    this.opening ??= this.open(ask).finally(() => { this.opening = null; });
+    return this.opening;
+  }
+
+  async open(ask) {
+    if (!this.serial) {
+      throw new Error('This browser cannot use serial ports. Try Chrome or Edge, or a recent Firefox.');
+    }
+    const link = this.makeLink(await this.choosePort(ask));
+    this.setState('connecting');
+    try {
+      await link.open();
+    } catch (problem) {
+      const message = `The port did not open. Is another program, such as tio, using it? ${problem.message}`;
+      this.setState('disconnected', message);
+      throw new Error(message);
+    }
+    const conversation = new Conversation(link);
+    conversation.onStray = (text) => this.onStray(text);
+    link.onLost = () => this.forget('The board was unplugged.');
+    this.link = link;
+    try {
+      await this.findForth(conversation);
+    } catch (problem) {
+      conversation.end(problem.message);
+      this.link = null;
+      await link.close();
+      this.setState('disconnected', problem.message);
+      throw problem;
+    }
+    this.conversation = conversation;
+    this.setState('connected');
+    return conversation;
+  }
+
+  async choosePort(ask) {
+    const known = ask ? [] : await this.serial.getPorts();
+    return known.length === 1 ? known[0] : this.serial.requestPort();
+  }
+
+  // Forth answers an empty line if it is ready. If not, a program may be running, so stop it.
+  async findForth(conversation) {
+    const answer = conversation.typeLine('');
+    if (await this.isSoon(answer)) return;
+    await conversation.stop();
+    if (await this.isSoon(answer)) return;
+    throw new Error('Forth does not answer. Check the wires, or load Forth again.');
+  }
+
+  isSoon(answer) {
+    return Promise.race([
+      answer.then(() => true, () => false),
+      new Promise((resolve) => { setTimeout(() => resolve(false), this.patience); }),
+    ]);
+  }
+
+  forget(reason) {
+    const { conversation } = this;
+    this.link = this.conversation = null;
+    conversation?.end(reason);
+    this.setState('disconnected', reason);
+  }
+
+  // Let the port go, so that another program can use it. This stops a running program.
+  async disconnect() {
+    const { link, conversation } = this;
+    if (!link) return;
+    if (conversation?.isBusy) await conversation.stop();
+    this.forget('Disconnected.');
+    await link.close();
+  }
+
+  toggle() { return this.conversation ? this.disconnect() : this.connect({ ask: true }); }
+}

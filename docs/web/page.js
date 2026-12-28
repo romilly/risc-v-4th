@@ -1,9 +1,8 @@
 // The web page: a prompt for a Forth on a board, which can also load files and play demos.
 
-import { Conversation } from './conversation.js';
+import { Connection } from './connection.js';
 import { playDemo, readDemo } from './demo.js';
 import { Recorder } from './recorder.js';
-import { SerialLink } from './serial_link.js';
 import { describe } from './status.js';
 
 const TYPING_DELAY = 60;        // milliseconds for each character in a demo
@@ -15,12 +14,10 @@ const element = (id) => document.getElementById(id);
 const [screen, terminal, input, caption] =
   ['screen', 'terminal', 'line', 'caption'].map(element);
 
-let link = null;
-let conversation = null;
+const connection = new Connection(navigator.serial);
 let demo = null;                // the demo that the user chose: { name, steps }
 let isWorking = false;          // a line, a file or a demo has not finished
 let isSlow = false;             // ...and it has taken a long time
-let reason = '';                // why the page is not connected
 let endDemo = null;             // while a demo is playing, call this to end it
 const history = [];
 let place = 0;                  // where the user is in the history
@@ -38,16 +35,16 @@ function write(text, kind = 'answer') {
 function writeProblem(problem) { write(`${problem.message}\n`, 'problem'); }
 
 function refresh() {
-  const isConnected = conversation !== null;
+  const isConnected = connection.state === 'connected';
   element('connect').textContent = isConnected ? 'Disconnect' : 'Connect';
-  element('connect').disabled = isWorking && !isConnected;
+  element('connect').disabled = connection.state === 'connecting';
   element('stop').disabled = !isConnected;
   element('load').disabled = !isConnected || isWorking;
   element('play').disabled = !isConnected || isWorking || !demo;
   element('play').textContent = demo ? `Play ${demo.name}` : 'Play';
   input.disabled = !isConnected;
   element('status').textContent = describe({
-    isConnected, isWorking, isSlow, demo: demo?.name, reason,
+    isConnected, isWorking, isSlow, demo: demo?.name, reason: connection.reason,
   });
 }
 
@@ -71,47 +68,20 @@ async function work(job) {
 
 // --- Connecting
 
-async function connect() {
-  if (!navigator.serial) {
-    forget('This browser cannot use serial ports. Try Chrome or Edge, or a recent Firefox.');
-    return;
-  }
-  let port;
-  try {
-    port = await navigator.serial.requestPort();
-  } catch {
-    return;                     // the user closed the list without choosing
-  }
-  const newLink = new SerialLink(port);
-  try {
-    await newLink.open();
-  } catch (problem) {
-    forget(`The port did not open. Is another program, such as tio, using it? ${problem.message}`);
-    return;
-  }
-  link = newLink;
-  conversation = new Conversation(link);
-  conversation.onStray = (text) => write(text);
-  link.onLost = () => {
-    forget('The board was unplugged.');
-  };
-  // Forth answers an empty line if it is ready.
-  await work(() => conversation.typeLine(''));
-}
-
-function forget(why) {
-  reason = why;
-  endDemo?.();
-  const ended = conversation;
-  link = conversation = null;
-  ended?.end(why);
+connection.onStray = (text) => write(text);
+connection.onChange((state) => {
+  if (state === 'disconnected') endDemo?.();
   refresh();
-}
+});
 
-async function disconnect() {
-  const oldLink = link;
-  forget('Disconnected.');
-  await oldLink.close();
+async function connect() {
+  try {
+    await connection.connect({ ask: true });
+  } catch (problem) {
+    // The user may just have closed the browser's list of ports.
+    if (problem.name !== 'NotFoundError') writeProblem(problem);
+  }
+  input.focus();
 }
 
 // --- Typing
@@ -126,7 +96,7 @@ async function enter(line) {
     return;
   }
   if (/^\s*include\s/i.test(line)) throw new Error('Click "Load a file" instead.');
-  await conversation.typeLine(line, (text) => write(text));
+  await connection.conversation.typeLine(line, (text) => write(text));
 }
 
 function showHistory(step) {
@@ -147,15 +117,15 @@ input.addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.key === 'c' && nothingIsSelected) {
     event.preventDefault();
     input.value = '';
-    if (conversation?.isBusy) conversation.stop();
+    if (connection.conversation?.isBusy) connection.conversation.stop();
   } else if (event.ctrlKey || event.altKey || event.metaKey) {
     return;
   } else if (isWorking) {
     // The keys go to the program that is running, for words such as KEY.
     event.preventDefault();
-    if (!conversation?.isBusy || endDemo) return;
-    if (event.key.length === 1) conversation.sendKeys(event.key);
-    else if (event.key === 'Enter') conversation.sendKeys('\r');
+    if (!connection.conversation?.isBusy || endDemo) return;
+    if (event.key.length === 1) connection.conversation.sendKeys(event.key);
+    else if (event.key === 'Enter') connection.conversation.sendKeys('\r');
   } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault();
     showHistory(event.key === 'ArrowUp' ? -1 : 1);
@@ -196,7 +166,7 @@ const quickly = { say() {}, async pause() {}, async typeSlowly() {}, show: (text
 
 whenChosen('load-file', (name, text) => work(async () => {
   const steps = readDemo(text);
-  await playDemo(steps, conversation, quickly);
+  await playDemo(steps, connection.conversation, quickly);
   write(`${name} loaded\n`);
 }));
 
@@ -246,7 +216,7 @@ async function play() {
   document.body.classList.add('playing');
   if (recorder) await recorder.start();
   try {
-    await playDemo(demo.steps, conversation, stage);
+    await playDemo(demo.steps, connection.conversation, stage);
     await wait(READING_TIME);
   } finally {
     endDemo = null;
@@ -270,13 +240,13 @@ function download(contents, name) {
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !endDemo) return;
   endDemo();
-  if (conversation?.isBusy) conversation.stop();
+  if (connection.conversation?.isBusy) connection.conversation.stop();
 });
 
 // --- The controls
 
-element('connect').addEventListener('click', () => (conversation ? disconnect() : connect()));
-element('stop').addEventListener('click', () => conversation.stop());
+element('connect').addEventListener('click', () => (connection.conversation ? connection.disconnect() : connect()));
+element('stop').addEventListener('click', () => connection.conversation.stop());
 element('load').addEventListener('click', () => element('load-file').click());
 element('choose').addEventListener('click', () => element('demo-file').click());
 element('play').addEventListener('click', () => work(play));

@@ -51,7 +51,7 @@ function seconds(value, number, line) {
 }
 
 function problem(number, line, message) {
-  return new Error(`line ${number}: ${line.trim()}\n${message}`);
+  return Object.assign(new Error(`line ${number}: ${line.trim()}\n${message}`), { number });
 }
 
 // Play the steps at Forth. The stage shows them: say(caption), pause(seconds),

@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Connection } from '../../docs/web/connection.js';
+import { Conversation } from '../../docs/web/conversation.js';
+import { QemuLink } from './qemu_link.mjs';
+
+const FTDI = { getInfo: () => ({ usbVendorId: 0x0403 }) };
+
+// The browser's list of ports. It remembers which ones the user has allowed.
+function pretendSerial(...allowed) {
+  const serial = { asked: 0, getPorts: async () => allowed };
+  serial.requestPort = async () => { serial.asked += 1; return FTDI; };
+  return serial;
+}
+
+// A real Forth in place of the port.
+class PretendLink extends QemuLink {
+  async open() { this.isOpen = true; }
+
+  async close() { super.close(); this.isOpen = false; }
+}
+
+// Run a test with a connection to a Forth that has started.
+async function withConnection(test, { serial = pretendSerial(FTDI), before = async () => {} } = {}) {
+  const link = new PretendLink();
+  try {
+    const conversation = new Conversation(link);
+    await conversation.waitUntilReady();
+    await before(conversation);
+    await test(new Connection(serial, { makeLink: () => link, patience: 300 }), link, serial);
+  } finally {
+    link.qemu.kill();
+  }
+}
+
+test('connects once, and says when its state changes', async () => {
+  await withConnection(async (connection) => {
+    const states = [];
+    connection.onChange((state) => states.push(state));
+    const [first, second] = await Promise.all([connection.connect(), connection.connect()]);
+    assert.equal(first, second);
+    assert.equal(await first.typeLine('1 2 + .'), '3 ok\n');
+    await connection.toggle();
+    assert.deepEqual(states, ['connecting', 'connected', 'disconnected']);
+  });
+});
+
+test('lets the port go', async () => {
+  await withConnection(async (connection, link) => {
+    await connection.connect();
+    assert(link.isOpen);
+    await connection.disconnect();
+    assert(!link.isOpen);
+    assert.equal(connection.conversation, null);
+  });
+});
+
+test('only asks for a port if it does not know which one to use', async () => {
+  await withConnection(async (connection, link, serial) => {
+    await connection.connect();
+    assert.equal(serial.asked, 0);
+  });
+  await withConnection(async (connection, link, serial) => {
+    await connection.connect();
+    assert.equal(serial.asked, 1);
+  }, { serial: pretendSerial(FTDI, FTDI) });
+});
+
+test('stops a program that was running before', async () => {
+  await withConnection(async (connection) => {
+    const conversation = await connection.connect();
+    assert.equal(await conversation.typeLine('7 .'), '7 ok\n');
+  }, {
+    before: async (conversation) => {
+      await conversation.typeLine(': forever begin 0 until ;');
+      conversation.typeLine('forever');
+      await new Promise((resolve) => { setTimeout(resolve, 100); });
+    },
+  });
+});
+
+test('says so if there is no Forth', async () => {
+  let isOpen = false;
+  const silent = { open: async () => { isOpen = true; }, send: async () => {}, close: async () => { isOpen = false; } };
+  const connection = new Connection(pretendSerial(FTDI), { makeLink: () => silent, patience: 20 });
+  await assert.rejects(connection.connect(), /Forth does not answer.*wires/);
+  assert.equal(connection.state, 'disconnected');
+  assert(!isOpen);
+});
+
+test('says so if another program is using the port', async () => {
+  const busy = { open: async () => { throw new Error('Failed to open'); } };
+  const connection = new Connection(pretendSerial(FTDI), { makeLink: () => busy });
+  await assert.rejects(connection.connect(), /another program/);
+  assert.equal(connection.state, 'disconnected');
+});
+
+test('notices that the board was unplugged', async () => {
+  await withConnection(async (connection, link) => {
+    await connection.connect();
+    link.onLost();
+    assert.equal(connection.state, 'disconnected');
+    assert.match(connection.reason, /unplugged/);
+  });
+});

@@ -144,3 +144,6 @@ tests/output/
 
 # The UF2 files that people download from the documentation site
 !docs/downloads/
+
+# Pages that are not ready to publish
+docs/drafts/
