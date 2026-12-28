@@ -16,7 +16,7 @@ It runs on a Raspberry Pi Pico 2 or a Pimoroni Pico Plus 2 W, and on a PC under 
 - [Five Minute Tutorial](https://romilly.github.io/risc-v-4th/five-minute-tutorial)
 - [Blink the LED](https://romilly.github.io/risc-v-4th/blink)
 - [Load Forth onto the board](https://romilly.github.io/risc-v-4th/load-the-board)
-- [Load files from your PC](https://romilly.github.io/risc-v-4th/terminal) with the `forth` command, or try Forth without a board
+- **[Forth in your browser](https://romilly.github.io/risc-v-4th/web/)**: once Forth is on your board, connect to it here, with nothing to install
 
 ## Documentation
 

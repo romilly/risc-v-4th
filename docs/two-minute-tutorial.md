@@ -93,7 +93,8 @@ When it is connected, click **Use my own Pico** under any example. Your browser 
 ## What next?
 
 - Type `words` at a prompt, to see every word that Forth knows. The ones that you made are at the start.
-- Try the [Five Minute Tutorial](five-minute-tutorial.md), and type its examples in [Forth in your browser](https://romilly.github.io/risc-v-4th/web/).
+- Try the [Five Minute Tutorial](five-minute-tutorial.md).
+- If you have a Pico with Forth on it, open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/) to type your own programs and [load them from files](demos.md#load-a-file).
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
 

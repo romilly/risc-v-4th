@@ -2,6 +2,11 @@
 
 [View the project on GitHub](https://github.com/romilly/risc-v-4th)
 
+There is nothing to install:
+
+- **No board?** Start with the [Two Minute Tutorial](two-minute-tutorial.md). Its examples run on a simulated Pico, inside the page.
+- **Have a Pico 2?** [Load Forth onto it](load-the-board.md), then open **[Forth in your browser](https://romilly.github.io/risc-v-4th/web/)** to connect to it.
+
 ## Tutorials
 
 You can run the examples in these pages on a simulated Pico, inside your browser. If you have a Pico 2, you can use that instead.
@@ -14,8 +19,7 @@ You can run the examples in these pages on a simulated Pico, inside your browser
 ## How-to guides
 
 - [Load Forth onto the board](load-the-board.md)
-- [Use the forth command](terminal.md): a prompt on your PC that can load files
-- [Play and record demos](demos.md) in your browser, with nothing to install
+- [Use Forth in your browser](demos.md): connect to your board, load files, and play and record demos
 - [Put Forth in your own web page](embedding.md), for lessons that run on a simulated Pico, or the reader's own
 - [Use the Pico's pins](pins.md)
 - [Run a word at regular intervals](timer.md)
@@ -34,3 +38,4 @@ You can run the examples in these pages on a simulated Pico, inside your browser
 ## Installation and development
 
 - [For developers](developers.md)
+- [Use the forth command](terminal.md): a prompt in a terminal, for people who have installed the project

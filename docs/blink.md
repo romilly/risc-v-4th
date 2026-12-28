@@ -55,7 +55,7 @@ This will not work on a Pico Plus 2 W, because its LED is not connected to one o
 
 ## Where to go next
 
-- [Use the forth command](terminal.md) to load these words from a file, `examples/blink.fs`.
+- [Load these words from a file](demos.md#load-a-file) onto your own Pico. They are in [blink.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink.fs).
 - [Use the Pico's pins](pins.md) lists the other words for pins, and shows how to read a button.
 - To see how `pin-high` works, type `see pin-high`, or read [pins_pico.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/forth/pins_pico.fs).
 

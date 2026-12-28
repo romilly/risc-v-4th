@@ -1,6 +1,6 @@
-# Play and record demos
+# Use Forth in your browser
 
-[Forth in your browser](https://romilly.github.io/risc-v-4th/web/) is a page that connects to your board. You can type at Forth there, load a file, or play a **demo**: a file of Forth that types itself, with captions. It can record the demo as a video.
+**[Forth in your browser](https://romilly.github.io/risc-v-4th/web/)** is a page that connects to your board. You can type at Forth there, load a file, or play a **demo**: a file of Forth that types itself, with captions. It can record the demo as a video.
 
 You need Forth [running on the board](load-the-board.md) with its serial cable connected, and Chrome or Edge, or a recent Firefox, on a desktop or laptop computer. There is nothing to install.
 
@@ -11,6 +11,14 @@ You need Forth [running on the board](load-the-board.md) with its serial cable c
 3. Type at the prompt. **Stop** or Ctrl-C stops a program.
 
 If you paste several lines, they run one at a time. The last one waits for you to press Enter.
+
+## Load a file
+
+Write your words in a file, with any editor, and give it a name that ends in `.fs`. Click **Load a file** and choose it. To try one, download [blink.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink.fs).
+
+Loading stops at the first mistake, and shows you which line it was on. Correct the file, and load it again. Forth uses the newest word with each name.
+
+`include` does not work on the page, so a file cannot load others.
 
 ## Play a demo
 
@@ -54,6 +62,6 @@ frob
 | `\ @stop-after 3` | presses Ctrl-C 3 seconds after the next line is typed. The speed does not change this |
 | `\ @mistake` | says that the next line is meant to be a mistake, so the demo carries on |
 
-Blank lines and other comments that begin with `\` are left out. `include` does not work on the page.
+Blank lines and other comments that begin with `\` are left out.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

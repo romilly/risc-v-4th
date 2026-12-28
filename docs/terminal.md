@@ -1,5 +1,7 @@
 # Use the forth command
 
+Most people do not need this command. [Forth in your browser](demos.md) does nearly the same, with nothing to install. The command is for people who have installed the project, and prefer a terminal or want files that `include` others.
+
 `forth` runs on your PC. It gives you a prompt for the Forth on your board, and loads files of Forth from your PC. You need the project [installed](developers.md#set-up), with its `venv` active.
 
 ## Start it
@@ -7,10 +9,10 @@
 | Type | To |
 |---|---|
 | `forth` | use the board on `/dev/ttyUSB0` |
-| `forth /dev/ttyUSB1` | use a board on another port |
+| `forth /dev/ttyACM0` | use a board on another port, such as a Debug Probe's |
 | `forth --qemu` | try Forth without a board |
 
-Close `tio` first, because only one program can use the port. The board needs version 0.2.6 of Forth, or later.
+Close `tio` and disconnect the web page first, because only one program can use the port. The board needs version 0.2.6 of Forth, or later.
 
 ```text
 $ forth --qemu

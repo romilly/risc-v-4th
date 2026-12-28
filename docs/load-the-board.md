@@ -87,6 +87,6 @@ Pimoroni's Pico Plus 2 W runs the same files. If you solder header pins to it, c
 
 The two yellow wires do not go together.
 
-Next, try the [Two Minute Tutorial](two-minute-tutorial.md). When you have words that you want to keep, [load them from a file](terminal.md).
+Next, try the [Two Minute Tutorial](two-minute-tutorial.md). When you have words that you want to keep, [load them from a file](demos.md#load-a-file).
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
