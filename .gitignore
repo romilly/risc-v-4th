@@ -141,3 +141,6 @@ resources/moving-forth/
 
 # Files that the tests write
 tests/output/
+
+# The UF2 files that people download from the documentation site
+!docs/downloads/

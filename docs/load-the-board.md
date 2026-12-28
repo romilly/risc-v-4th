@@ -6,25 +6,15 @@ You need:
 - a USB cable for it that carries data. Some cables only carry power.
 - a **3.3 V** FTDI serial cable, such as the TTL-232R-3V3
 - three jump wires, to join the serial cable to the pins
-- a terminal program, such as `tio`
-- a Linux PC with Python 3.12 or later, to make the file. Only Linux has been tried.
+- a desktop or laptop computer with Chrome or Edge, or a recent Firefox
 
-## 1. Make the file
+There is nothing to install. We have only tried this on Linux.
 
-On Ubuntu or Linux Mint:
+## 1. Download Forth
 
-```bash
-sudo apt install qemu-system-misc binutils-riscv64-unknown-elf tio
-git clone https://github.com/romilly/risc-v-4th.git
-cd risc-v-4th
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements-test.txt
-pip install -e .
-pytest tests/test_pico_kernel.py
-```
+Download **[forth.uf2](downloads/forth.uf2)**. It runs until you unplug the board, and does not change what is stored there.
 
-The last command builds the kernel under QEMU, and writes two files in `tests/output`. `forth.uf2` runs until you unplug the board. `forth-flash.uf2` [stays on the board](#keep-forth-on-the-board).
+There is also a file that [stays on the board](#keep-forth-on-the-board). If you would rather build the files, see [For developers](developers.md#make-the-files-for-the-board).
 
 ## 2. Connect the cables
 
@@ -41,10 +31,13 @@ The FTDI cable's red wire carries 5 V, which could damage the board. Do not push
 
 ## 3. Load Forth
 
-1. Plug in the FTDI cable, and run `tio /dev/ttyUSB0`.
+1. Plug in the FTDI cable.
 2. Hold down BOOTSEL on the board while you plug in its own USB cable. A disk called `RP2350` appears.
-3. Copy `tests/output/forth.uf2` to that disk. The disk vanishes, and Forth starts.
-4. Forth says its name and version, such as `risc-v-4th 0.2.11`. If you opened the terminal later than that, you will not see it. Press Enter, and Forth answers `ok`.
+3. Copy `forth.uf2` to that disk. The disk vanishes, and Forth starts.
+4. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose the FTDI cable. It is usually called `FT232R` or `TTL232R`.
+5. Type `1 2 + .` and press Enter. Forth answers `3 ok`.
+
+You can use a terminal program instead of the browser, such as `tio` on Linux: run `tio /dev/ttyUSB0`. Forth uses 115200 bits per second. If the terminal is open before you load Forth, you will see its name and version when it starts.
 
 Your flash is not changed. Forth is only in the board's working memory, so load it again after you unplug the board.
 
@@ -52,7 +45,7 @@ Your flash is not changed. Forth is only in the board's working memory, so load 
 
 Flash keeps what is in it when the power is off. If Forth is there, it starts whenever the board has power, from a PC or any other USB supply.
 
-**This replaces the program that is in the board's flash now.** Follow the same steps as before, but copy `tests/output/forth-flash.uf2` instead. After that, just plug the board in, without holding BOOTSEL.
+**This replaces the program that is in the board's flash now.** Follow the same steps as before, but download and copy **[forth-flash.uf2](downloads/forth-flash.uf2)** instead. After that, just plug the board in, without holding BOOTSEL.
 
 - The words that you define are not kept. They are only in the working memory.
 - To put a newer Forth in flash, do the same again.
@@ -63,9 +56,10 @@ Flash keeps what is in it when the power is off. If Forth is there, it starts wh
 
 - If no disk appears, make sure that you are holding BOOTSEL as the USB cable goes in. Then try another cable, or plug it straight into the PC instead of a hub.
 - Check that no wire has come loose, and that yellow and orange are the right way round.
+- Only one program can use the serial port. If the browser cannot open it, close any other one, such as `tio`.
 - If the PC says that you are not authorized to mount the disk, you may be using its desktop through VNC. Mount the disk in a terminal, with `sudo mount`, or use the PC's own screen.
-- Test the FTDI cable on its own. Join its orange and yellow wires, and type in the terminal. The characters should appear.
-- If `tio` cannot open the port, you may need to join the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and in again.
+- Test the FTDI cable on its own. Join its orange and yellow wires, and type in a terminal program. The characters should appear.
+- On Linux, if nothing can open the port, you may need to join the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and in again.
 
 ## Using a Pico Plus 2 W
 

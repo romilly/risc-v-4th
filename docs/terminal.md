@@ -1,6 +1,6 @@
 # Use the forth command
 
-`forth` runs on your PC. It gives you a prompt for the Forth on your board, and loads files of Forth from your PC. You need the project [installed](load-the-board.md#1-make-the-file), with its `venv` active.
+`forth` runs on your PC. It gives you a prompt for the Forth on your board, and loads files of Forth from your PC. You need the project [installed](developers.md#set-up), with its `venv` active.
 
 ## Start it
 

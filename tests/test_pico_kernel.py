@@ -3,9 +3,11 @@
 import struct
 from pathlib import Path
 
+import pytest
 from hamcrest import assert_that, equal_to
 
 from risc_v_4th.adapters.pico_kernel import FLASH, SRAM, make_image, write_uf2
+from risc_v_4th.adapters.uf2 import to_uf2
 
 # The marker that the chip looks for. Table numbers are from the RP2350 datasheet.
 START_OF_MARKER = 0xFFFFDED3
@@ -16,6 +18,7 @@ END_OF_ITEMS = 0x000008FF  # the items above take 8 words
 END_OF_MARKER = 0xAB123579
 
 OUTPUT = Path(__file__).parent / "output"
+DOWNLOADS = Path(__file__).parent.parent / "docs" / "downloads"
 
 
 def marker() -> tuple[int, ...]:
@@ -55,12 +58,24 @@ def contents(uf2: bytes) -> tuple[int, bytes]:
     return address, b"".join(block[32:288] for block in blocks)
 
 
-def test_uf2_files_hold_the_kernel() -> None:
+UF2_FILES = [("forth.uf2", SRAM), ("forth-flash.uf2", FLASH)]
+
+
+@pytest.mark.parametrize(("name", "place"), UF2_FILES)
+def test_uf2_files_hold_the_kernel(name: str, place: int) -> None:
     """This leaves files that can be copied to the board."""
     OUTPUT.mkdir(exist_ok=True)
     image = make_image()
-    for name, place in [("forth.uf2", SRAM), ("forth-flash.uf2", FLASH)]:
-        write_uf2(OUTPUT / name, place)
-        address, held = contents((OUTPUT / name).read_bytes())
-        assert_that(address, equal_to(place))
-        assert_that(held[: len(image)], equal_to(image))
+    write_uf2(OUTPUT / name, place)
+    address, held = contents((OUTPUT / name).read_bytes())
+    assert_that(address, equal_to(place))
+    assert_that(held[: len(image)], equal_to(image))
+
+
+@pytest.mark.parametrize(("name", "place"), UF2_FILES)
+def test_downloads_are_up_to_date(name: str, place: int) -> None:
+    download = DOWNLOADS / name
+    is_current = download.exists() and download.read_bytes() == to_uf2(
+        make_image(), place
+    )
+    assert is_current, f"Copy tests/output/{name} to docs/downloads"

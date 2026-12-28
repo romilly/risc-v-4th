@@ -29,6 +29,20 @@ The tests that need QEMU are skipped if it is not installed. No board is needed.
 - `src/risc_v_4th/adapters/` also has the Python code that builds the kernel, runs it under QEMU and makes the UF2 file.
 - `tests/`: `test_text_interpreter.py` types lines at Forth and checks its answers. `test_forth_2012.py` runs the standard's own tests of the Core words. Most of the others test single words.
 
+## Make the files for the board
+
+```bash
+pytest tests/test_pico_kernel.py
+```
+
+This builds the Pico's kernel under QEMU, and writes `forth.uf2` and `forth-flash.uf2` in `tests/output`. [Load Forth onto the board](load-the-board.md) says what to do with them.
+
+The same files are in `docs/downloads`, for people to download. A test fails if they do not match the source, so copy the new ones there after you change the kernel:
+
+```bash
+cp tests/output/forth.uf2 tests/output/forth-flash.uf2 docs/downloads/
+```
+
 ## Try some Forth without a board
 
 In Python or a Jupyter notebook:
