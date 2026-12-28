@@ -1,0 +1,69 @@
+// Checks the pages whose examples can be run. Each example runs on a simulated Pico, and the
+// text after it must say what Forth answers.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { Connection } from '../../docs/web/connection.js';
+import { definitions, runCode } from '../../docs/web/lesson.js';
+import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
+
+const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
+
+const PAGES = ['two-minute-tutorial', 'five-minute-tutorial', 'blink', 'button', 'pins', 'timer',
+  'look-around', 'assembly-language'];
+
+// Return the code of each example, and the text from there to the next one.
+function examples(page) {
+  const [, ...parts] = page.split('```forth\n');
+  return parts.map((part) => {
+    const end = part.indexOf('\n```');
+    return { code: part.slice(0, end), text: part.slice(end + 4) };
+  });
+}
+
+// Addresses change whenever the kernel does, and spaces at the end of a line do not show.
+function tidy(text) {
+  return text.replace(/\b20[0-9A-F]{6}\b/g, 'ADDRESS').replace(/ +$/gm, '').trim();
+}
+
+// Run some code, and return what Forth says after each line, except for "ok".
+async function answers(conversation, code, needs) {
+  const shown = [];
+  try {
+    await runCode(conversation, { source: code, needs }, (text, kind) => {
+      if (kind === 'typed') shown.push('');
+      else shown[shown.length - 1] += text;
+    });
+  } catch (problem) {
+    if (!problem.number) throw problem;        // the reader sees the mistake as an answer
+  }
+  return shown.map(tidy).filter((answer) => answer !== '' && answer !== 'ok');
+}
+
+for (const name of PAGES) {
+  const page = readFileSync(new URL(`../../docs/${name}.md`, import.meta.url), 'utf8');
+
+  test(`${name} says what Forth answers`, async () => {
+    assert(page.trimEnd().endsWith('<script type="module" src="web/runnable.js"></script>'));
+    const link = new SimulatedLink(loadKernel);
+    const connection = new Connection(simulatedSerial, { makeLink: () => link });
+    const conversation = await connection.connect();
+    // Some examples wait for the reader to press the button.
+    const presses = setInterval(() => { if (link.pins.hasButton) link.press(true); }, 100);
+    try {
+      const needs = [];
+      for (const { code, text } of examples(page)) {
+        for (const answer of await answers(conversation, code, needs.join('\n'))) {
+          const isThere = [`\`${answer}\``, `\`\`\`text\n${answer}\n\`\`\``]
+            .some((shown) => tidy(text).includes(shown));
+          assert(isThere, `After this:\n${code}\nthe page needs:\n${answer}`);
+        }
+        needs.push(definitions(code));
+      }
+    } finally {
+      clearInterval(presses);
+      await connection.disconnect();
+    }
+  });
+}

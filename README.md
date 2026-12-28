@@ -12,10 +12,10 @@ It runs on a Raspberry Pi Pico 2 or a Pimoroni Pico Plus 2 W, and on a PC under 
 
 ## Get started
 
-- [Load Forth onto the board](https://romilly.github.io/risc-v-4th/load-the-board)
-- [Two Minute Tutorial](https://romilly.github.io/risc-v-4th/two-minute-tutorial)
+- [Two Minute Tutorial](https://romilly.github.io/risc-v-4th/two-minute-tutorial): try Forth in your browser now, on a simulated Pico
 - [Five Minute Tutorial](https://romilly.github.io/risc-v-4th/five-minute-tutorial)
 - [Blink the LED](https://romilly.github.io/risc-v-4th/blink)
+- [Load Forth onto the board](https://romilly.github.io/risc-v-4th/load-the-board)
 - [Load files from your PC](https://romilly.github.io/risc-v-4th/terminal) with the `forth` command, or try Forth without a board
 
 ## Documentation

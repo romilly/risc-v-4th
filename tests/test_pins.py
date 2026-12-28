@@ -7,7 +7,6 @@ place of the registers, and checks what is written there.
 import re
 import shutil
 from functools import cache
-from pathlib import Path
 
 import pytest
 from hamcrest import assert_that, equal_to
@@ -19,8 +18,6 @@ from risc_v_4th.adapters.qemu_runner import QemuImageRunner, QemuRunner
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
-
-DOCS = Path(__file__).parent.parent / "docs"
 
 
 def use_memory(text: str) -> str:
@@ -110,41 +107,3 @@ PINS = """hex variable count
 def test_word_runs_when_a_pin_changes(line: str, answer: str) -> None:
     screen = pretend_pico().run(f"{PINS}{line}\n").splitlines()[-1]
     assert_that(screen.removeprefix(f"{line} "), equal_to(answer))
-
-
-BLINKING = """25 constant led
-led pin-output
-led pin-high
-led pin-low
-: blink led pin-high 200 ms led pin-low 200 ms ;
-blink
-: blinks 0 do blink loop ;
-20 blinks
-"""
-
-
-BUTTON = """15 constant button
-button pin-input
-variable presses
-: count-press 1 presses +! ;
-' count-press button when-pin-falls
-: is-pressed 10 ms button pin-read 0= button forget-changes ;
-: count-press is-pressed if 1 presses +! then ;
-0 presses !
-' count-press button when-pin-falls
-25 constant led
-led pin-output
-: change-led is-pressed if led pin-toggle then ;
-' change-led button when-pin-falls
-: slow 10000 ms ;
-"""
-
-
-@pytest.mark.parametrize(
-    ("page", "typed"), [("blink.md", BLINKING), ("button.md", BUTTON)]
-)
-def test_tutorial_shows_what_forth_does(page: str, typed: str) -> None:
-    text = (DOCS / page).read_text()
-    shown = "".join(re.findall(r"```text\n(.*?)```", text, flags=re.S))
-    _, screen = pretend_pico().run(typed).split("\n", 1)
-    assert_that(shown, equal_to(screen))

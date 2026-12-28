@@ -1,21 +1,23 @@
 # Run a word at regular intervals
 
-`every` runs one of your words again and again, while you carry on typing or run other programs. This blinks the LED on a Pico 2:
+`every` runs one of your words again and again, while you carry on typing or run other programs. This blinks the LED on a Pico 2, or on the simulated one here:
 
-```text
-25 constant led ok
-led pin-output ok
-: change-led led pin-toggle ; ok
-' change-led 500 every ok
+```forth
+25 constant led
+led pin-output
+: change-led led pin-toggle ;
+' change-led 500 every
 ```
 
-The LED changes every 500 milliseconds, so it blinks once a second. The prompt still works:
+The LED changes every 500 milliseconds, so it blinks once a second. Forth still answers you:
 
-```text
-1 2 + . 3 ok
+```forth
+1 2 + .
 ```
 
-To stop it, type `timer-off`.
+The answer is `3 ok`, and the LED carries on. To stop it, type `timer-off` at a prompt.
+
+If there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/timer).
 
 | Type this | What it does |
 |---|---|
@@ -41,12 +43,17 @@ Ctrl-C stops the program that is running, but not the timer.
 
 Suppose that your word changes two variables, and a program reads both. The interrupt could come after the program has read the first, and then the two would not match. Put the part that reads them in a word, and run it with `critical`, which holds back interrupts until it has finished:
 
-```text
-variable minutes variable seconds ok
-: read-time minutes @ seconds @ ; ok
-: show-time ['] read-time critical swap . . ; ok
+```forth
+variable minutes variable seconds
+: read-time minutes @ seconds @ ;
+: show-time ['] read-time critical swap . . ;
+show-time
 ```
+
+Nothing has changed the variables yet, so the answer is `0 0 ok`.
 
 A program that only reads or stores one variable does not need this. `+!` in a program does, if your word changes the same variable.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
+
+<script type="module" src="web/runnable.js"></script>

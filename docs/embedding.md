@@ -50,7 +50,7 @@ The [Two Minute Tutorial](two-minute-tutorial.md) is an ordinary page of Markdow
 <script type="module" src="web/runnable.js"></script>
 ```
 
-Each element needs the definitions in the blocks before it, so you do not have to list them. A definition must begin at the start of a line, and end with ` ;` at the end of one. Where the script cannot run, such as on GitHub itself, your readers see the code as usual.
+Each element needs the definitions in the blocks before it, so you do not have to list them. These are the words made with `:`, `code`, `constant`, `variable` and `create`, and any lines that set up a pin with `pin-output` or `pin-input`. Each must begin at the start of a line, with nothing after it on its last line. Where the script cannot run, such as on GitHub itself, your readers see the code as usual.
 
 ## Use it from JavaScript
 

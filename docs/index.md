@@ -4,17 +4,19 @@
 
 ## Tutorials
 
+You can run the examples in these pages on a simulated Pico, inside your browser. If you have a Pico 2, you can use that instead.
+
 - [Two Minute Tutorial](two-minute-tutorial.md)
 - [Five Minute Tutorial](five-minute-tutorial.md): from `if` to machine code
-- [Blink the LED](blink.md) on a Pico 2
-- [A button that interrupts](button.md), also on a Pico 2
+- [Blink the LED](blink.md)
+- [A button that interrupts](button.md)
 
 ## How-to guides
 
 - [Load Forth onto the board](load-the-board.md)
 - [Use the forth command](terminal.md): a prompt on your PC that can load files
 - [Play and record demos](demos.md) in your browser, with nothing to install
-- [Put Forth in your own web page](embedding.md), for lessons that run on the reader's board
+- [Put Forth in your own web page](embedding.md), for lessons that run on a simulated Pico, or the reader's own
 - [Use the Pico's pins](pins.md)
 - [Run a word at regular intervals](timer.md)
 - [Look around inside Forth](look-around.md): show the stack, words and memory

@@ -1,6 +1,6 @@
 # Use the Pico's pins
 
-These words are only on the board, not under QEMU. Each takes the pin's GP number, which is not the same as its place on the edge of the board. The [Pico 2 datasheet](https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf) has a drawing that shows both.
+These words are for a Pico 2, real or simulated. They are not there under QEMU. Each takes the pin's GP number, which is not the same as its place on the edge of the board. The [Pico 2 datasheet](https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf) has a drawing that shows both.
 
 | Type | To |
 |---|---|
@@ -14,15 +14,17 @@ These words are only on the board, not under QEMU. Each takes the pin's GP numbe
 
 ## Read a button
 
-Connect one side of a button to GP15, and the other side to a GND pin. You need no other parts, because `pin-input` also connects the pin to 3.3 volts, through a large resistor inside the chip. So the pin is high until you press the button, which makes it low.
+The simulated Pico on this page has a button on GP15. For a real one, connect one side of a button to GP15, and the other side to a GND pin. You need no other parts, because `pin-input` also connects the pin to 3.3 volts, through a large resistor inside the chip. So the pin is high until you press the button, which makes it low.
 
-This waits for you to press it:
+This waits for you to press the button:
 
 ```forth
 15 pin-input
 : wait-for-button begin 15 pin-read while repeat ;
 wait-for-button
 ```
+
+If there is no **Run** button here, open this page [on our website](https://romilly.github.io/risc-v-4th/pins).
 
 ## Run a word when a pin changes
 
@@ -45,3 +47,5 @@ Each pin has one word, for falling or for rising. Use `pin-input` or `pin-output
 - Do not join an output pin directly to another output, to 3.3 volts or to ground. An LED of your own needs a resistor, such as 330 ohms.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
+
+<script type="module" src="web/runnable.js"></script>
