@@ -1,10 +1,10 @@
-// A connection to a Forth on a simulated board. It is used in the same way as SerialLink.
+// A connection to a Forth on a simulated Pico. It is used in the same way as SerialLink.
 
 import { Computer } from './computer.js';
 
 const READY = 0x11;             // Forth sends this when it is ready for a line
 const TURN = 8;                 // milliseconds to run for, before the page has a turn
-const REST = 4;                 // milliseconds between turns, when only the timer is in use
+const REST = 4;                 // milliseconds between turns, while Forth waits for the timer or the button
 const INSTRUCTIONS = 20000;     // to run before looking at the clock
 
 // The browser's list of ports has a simulated one too, which is always there.
@@ -21,6 +21,8 @@ export class SimulatedLink {
     this.loadKernel = loadKernel;
     this.onData = () => {};     // called with the bytes that Forth sends
     this.onLost = () => {};     // called if Forth stops, after BYE
+    this.onPins = () => {};     // called when a pin has changed
+    this.pinsVersion = 0;
     this.sent = [];
     this.isReady = false;       // Forth is waiting for a line
     this.timer = null;          // for the next turn
@@ -44,6 +46,17 @@ export class SimulatedLink {
     this.nextTurn(0);
   }
 
+  // The pins, for drawing the LED and the button.
+  get pins() { return this.computer?.pins ?? null; }
+
+  press(isDown) {
+    this.pins.press(isDown);
+    this.nextTurn(0);
+  }
+
+  // Whether Forth has nothing to do until something interrupts it.
+  get isWaiting() { return this.isReady && this.computer.processor.allowsInterrupts; }
+
   nextTurn(delay) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.takeTurn(), delay);
@@ -53,15 +66,19 @@ export class SimulatedLink {
   takeTurn() {
     const { computer } = this;
     const end = performance.now() + TURN;
-    do computer.run(INSTRUCTIONS); while (!this.isReady && computer.isOn && performance.now() < end);
+    do computer.run(INSTRUCTIONS); while (!this.isWaiting && computer.isOn && performance.now() < end);
     // There may be another turn to stop, if this data makes someone close the link.
     if (!computer.isOn) this.timer = null;
-    else if (!this.isReady) this.nextTurn(0);
-    else if (computer.usesTimer) this.nextTurn(REST);
+    else if (!this.isWaiting) this.nextTurn(0);
+    else if (computer.expectsSomething) this.nextTurn(REST);
     else this.timer = null;     // nothing can happen until someone types
     const data = new Uint8Array(this.sent);
     this.sent = [];
     if (data.length) this.onData(data);
+    if (this.pinsVersion !== this.pins.version) {
+      this.pinsVersion = this.pins.version;
+      this.onPins();
+    }
     if (!computer.isOn) this.onLost();
   }
 

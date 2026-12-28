@@ -19,13 +19,16 @@ export class Connection {
     this.listeners = [];
   }
 
-  // listener(state) is called each time that the state changes.
+  // listener(state) is called each time that the state changes. On a simulated Pico, it is
+  // also called when a pin changes.
   onChange(listener) { this.listeners.push(listener); }
+
+  tell() { for (const listener of this.listeners) listener(this.state); }
 
   setState(state, reason = '') {
     this.state = state;
     this.reason = reason;
-    for (const listener of this.listeners) listener(state);
+    this.tell();
   }
 
   // Return the conversation, connecting first if necessary. If the user has allowed just
@@ -50,6 +53,7 @@ export class Connection {
     }
     const conversation = new Conversation(link);
     conversation.onStray = (text) => this.onStray(text);
+    link.onPins = () => this.tell();
     link.onLost = () => this.forget('The board was unplugged.');
     this.link = link;
     try {

@@ -61,4 +61,8 @@ test('finds the definitions in some code', () => {
   const code = ': square dup * ;\n7 square .\n: cube ( n -- n )\n  dup square * ;\n3 cube .\n';
   assert.equal(definitions(code), ': square dup * ;\n: cube ( n -- n )\n  dup square * ;');
   assert.equal(definitions('1 2 + .'), '');
+  assert.equal(definitions('code double\ntos tos tos add,\nend-code\n21 double .'),
+    'code double\ntos tos tos add,\nend-code');
+  const pins = '25 constant led\nled pin-output\nvariable a variable b\ncreate c 1 , 2 ,';
+  assert.equal(definitions(`${pins}\nled pin-high\n0 a !\n' word led when-pin-falls`), pins);
 });

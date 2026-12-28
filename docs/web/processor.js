@@ -24,6 +24,7 @@ const MTVEC = 0x305;            // where to go for a trap
 const MEPC = 0x341;             // where the trap happened
 const MCAUSE = 0x342;
 const MTVAL = 0x343;
+const MEINEXT = 0xbe4;           // which device wants something? Only the RP2350 has this
 
 const INTERRUPTS_ON = 0x8;      // in MSTATUS
 const WERE_ON = 0x80;           // in MSTATUS, what it was before the trap
@@ -49,8 +50,9 @@ export class Trap extends Error {
 }
 
 export class Processor {
-  // memory has fetch(address), load(address, kind), store(address, value, kind) and
-  // interrupts(), which returns a bit for each kind of interrupt that is waiting.
+  // memory has fetch(address), load(address, kind) and store(address, value, kind). It also
+  // has interrupts(), which returns a bit for each kind of interrupt that is waiting, and
+  // nextInterrupt(), which says which device to deal with.
   constructor(memory, start) {
     this.memory = memory;
     this.x = new Int32Array(32);      // the registers. x[0] is always 0
@@ -60,6 +62,8 @@ export class Processor {
   }
 
   wants(interrupt) { return Boolean(this.control[MIE] & (1 << interrupt)); }
+
+  get allowsInterrupts() { return Boolean(this.control[MSTATUS] & INTERRUPTS_ON); }
 
   run(instructions) {
     const end = this.count + instructions;
@@ -79,7 +83,7 @@ export class Processor {
   }
 
   takeInterrupt() {
-    if (!(this.control[MSTATUS] & INTERRUPTS_ON)) return;
+    if (!this.allowsInterrupts) return;
     const waiting = this.memory.interrupts() & this.control[MIE];
     // The highest bit of the cause says that it is an interrupt.
     if (waiting & (1 << OUTSIDE)) this.trap(0x80000000 | OUTSIDE);
@@ -174,7 +178,7 @@ export class Processor {
     const register = instruction >>> 20;
     const from = (instruction >> 15) & 31;
     const value = kind & 4 ? from : a;                   // FROM can be a small number itself
-    const before = this.control[register];
+    const before = register === MEINEXT ? this.memory.nextInterrupt() : this.control[register];
     switch (kind & 3) {
       case 1: this.control[register] = value; break;
       case 2: this.control[register] = before | value; break;

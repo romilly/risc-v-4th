@@ -5,7 +5,7 @@ import { Connection } from '../../docs/web/connection.js';
 import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
 import { withForth } from './qemu_link.mjs';
 
-const loadKernel = async () => new Uint8Array(readFileSync(process.env.FORTH_KERNEL));
+const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // Run a test with a Forth on the simulated board.
@@ -103,5 +103,69 @@ test('does nothing while it waits for a line', async () => {
     const before = link.computer.processor.count;
     await pause(50);
     assert.equal(link.computer.processor.count, before);
+  });
+});
+
+test('lights the LED on pin 25', async () => {
+  await withSimulated(async (forth, link) => {
+    const { pins } = link.computer;
+    assert.equal(pins.led, null);              // nothing uses it yet
+    await forth.typeLine('25 constant led led pin-output');
+    assert.equal(pins.led, false);
+    await forth.typeLine('led pin-high');
+    assert.equal(pins.led, true);
+    assert.equal(await forth.typeLine('led pin-read .'), '-1 ok\n');
+    await forth.typeLine('led pin-toggle');
+    assert.equal(pins.led, false);
+    await forth.typeLine('led pin-high 24 pin-low led pin-low');
+    assert.equal(pins.led, false);
+  });
+});
+
+test('tells the page when a pin changes, even while a program runs', async () => {
+  await withSimulated(async (forth, link, connection) => {
+    const seen = [];
+    connection.onChange(() => { seen.push(link.computer.pins.led); });
+    await forth.typeLine('25 pin-output 25 pin-high 60 ms 25 pin-low 60 ms 25 pin-high');
+    assert.deepEqual(seen.filter((led, i) => led !== null && led !== seen[i - 1]), [true, false, true]);
+  });
+});
+
+test('has a button on pin 15, which makes it low', async () => {
+  await withSimulated(async (forth, link) => {
+    assert.equal(link.computer.pins.hasButton, false);
+    await forth.typeLine('15 pin-input');
+    assert.equal(link.computer.pins.hasButton, true);
+    assert.equal(await forth.typeLine('15 pin-read .'), '-1 ok\n');
+    link.press(true);
+    await pause(20);
+    assert.equal(await forth.typeLine('15 pin-read .'), '0 ok\n');
+    link.press(false);
+    await pause(20);
+    assert.equal(await forth.typeLine('15 pin-read .'), '-1 ok\n');
+  });
+});
+
+test('runs a word when the button is pressed, and the button bounces', async () => {
+  await withSimulated(async (forth, link) => {
+    const lines = ['15 constant button button pin-input', 'variable presses variable good',
+      ': count-press 1 presses +! 10 ms button pin-read 0= button forget-changes if 1 good +! then ;',
+      ': count 1 presses +! ;', "' count button when-pin-falls"];
+    for (const line of lines) assert.equal(await forth.typeLine(line), 'ok\n');
+    link.press(true);
+    await pause(40);
+    assert(parseInt(await forth.typeLine('presses @ .'), 10) > 1);
+    link.press(false);
+    await pause(40);
+    await forth.typeLine("' count-press button when-pin-falls");
+    for (const isDown of [true, false, true, false]) { link.press(isDown); await pause(60); }
+    assert.equal(await forth.typeLine('good @ .'), '2 ok\n');
+  });
+});
+
+test('stops after bye', async () => {
+  await withSimulated(async (forth, link, connection) => {
+    await assert.rejects(forth.typeLine('bye'));
+    assert.equal(connection.state, 'disconnected');
   });
 });

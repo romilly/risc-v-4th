@@ -27,6 +27,12 @@ risc-v-4th .forth-bar { display: flex; flex-wrap: wrap; align-items: center; gap
 risc-v-4th .forth-state { margin-left: auto; }
 risc-v-4th button { padding: 0.3rem 0.8rem; font: inherit; color: #1a2229; background: #f3f5f6; border: 1px solid #b9c1c7; border-radius: 6px; cursor: pointer; }
 risc-v-4th button[name=run] { color: #fff; background: #1f5f8b; border-color: #1f5f8b; }
+risc-v-4th .forth-led { display: inline-flex; align-items: center; gap: 0.4rem; }
+risc-v-4th .forth-led::before { content: ""; width: 0.9rem; height: 0.9rem; border: 1px solid #6c777f; border-radius: 50%; background: #dfe4e7; }
+risc-v-4th .forth-led.on::before { border-color: #2f8f3a; background: #4be35a; box-shadow: 0 0 0.6rem #4be35a; }
+risc-v-4th button[name=press] { touch-action: none; user-select: none; -webkit-user-select: none; }
+risc-v-4th button[name=press]:active { background: #cfd6da; }
+risc-v-4th [hidden] { display: none; }
 risc-v-4th button:disabled { opacity: 0.5; cursor: default; }
 risc-v-4th .forth-terminal { max-height: 24rem; overflow-y: auto; color: #e4e9ec; background: #12181f; border-color: #12181f; }
 risc-v-4th .forth-screen { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -101,13 +107,14 @@ class ForthElement extends HTMLElement {
 
     this.buttons = {
       run: button('run', 'Run'), stop: button('stop', 'Stop'), reset: button('reset', 'Start again'),
-      board: button('board', ''),
+      board: button('board', ''), press: button('press', 'Button on pin 15'),
     };
+    this.led = make('span', 'forth-led', 'LED');
     this.state = make('span', 'forth-state');
     this.state.setAttribute('role', 'status');
     const bar = make('div', 'forth-bar');
-    const { run, stop, reset, board } = this.buttons;
-    bar.append(run, stop, reset, this.state, board);
+    const { run, stop, reset, board, press } = this.buttons;
+    bar.append(run, stop, reset, press, this.led, this.state, board);
 
     this.screen = make('div', 'forth-screen');
     this.screen.setAttribute('role', 'log');
@@ -129,6 +136,7 @@ class ForthElement extends HTMLElement {
       this.screen.replaceChildren();
     });
     board.addEventListener('click', () => this.changeBoard());
+    this.connectPress(press);
     this.prompt.addEventListener('submit', (event) => {
       event.preventDefault();
       this.enter();
@@ -136,6 +144,26 @@ class ForthElement extends HTMLElement {
     this.input.addEventListener('keydown', (event) => {
       if (event.ctrlKey && event.key === 'c' && this.isRunning) this.stop();
     });
+  }
+
+  // Press the simulated button for as long as the real one on the page is held down.
+  connectPress(button) {
+    let isDown = false;
+    const press = (isPressed) => {
+      if (isPressed === isDown) return;
+      isDown = isPressed;
+      this.connection.link?.press?.(isPressed);
+    };
+    button.addEventListener('pointerdown', (event) => {
+      button.setPointerCapture(event.pointerId);        // notice the release anywhere
+      press(true);
+    });
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('keydown', (event) => { if (event.key === ' ') press(true); });
+    button.addEventListener('keyup', () => press(false));
+    for (const name of ['pointerup', 'pointercancel', 'blur']) {
+      button.addEventListener(name, () => press(false));
+    }
   }
 
   get connection() { return this.boards.connection; }
@@ -233,6 +261,12 @@ class ForthElement extends HTMLElement {
     board.disabled = this.isRunning;
     board.hidden = !this.boards.connections.own.serial;    // this browser has no serial ports
     board.textContent = isOwn ? 'Use the simulated Pico' : 'Use my own Pico';
+    // Only a simulated Pico has pins that the page can see.
+    const pins = this.connection.link?.pins;
+    this.led.hidden = (pins?.led ?? null) === null;
+    this.led.classList.toggle('on', pins?.led === true);
+    this.led.title = pins?.led ? 'The LED is on' : 'The LED is off';
+    this.buttons.press.hidden = !pins?.hasButton;
     this.state.textContent = isOwn ? `Your Pico: ${STATES[state]}` : 'Simulated Pico';
   }
 }

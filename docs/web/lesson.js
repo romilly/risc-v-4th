@@ -17,10 +17,18 @@ export async function runCode(conversation, { source, needs = '' }, write) {
   await playDemo(steps, conversation, stage(write));
 }
 
-// Return the definitions in some code, and leave out the rest. Each must begin a line.
-export function definitions(code) {
-  return (code.match(/^: [^]*?\s;$/gm) ?? []).join('\n');
-}
+// What later steps may need. Each must begin a line, and be the last thing on one.
+const DEFINITIONS = [
+  /: [^]*?\s;/,                          // : name ... ;
+  /code [^]*?\send-code/,
+  /\S+ constant \S+/,
+  /(?:variable|create) .*/,
+  /\S+ pin-(?:output|input)/,           // a pin must be set up before it is used
+];
+const DEFINITION = new RegExp(`^(?:${DEFINITIONS.map(({ source }) => source).join('|')})$`, 'gm');
+
+// Return the definitions in some code, and leave out the rest.
+export function definitions(code) { return (code.match(DEFINITION) ?? []).join('\n'); }
 
 // Show the lines and answers at once, with no captions or pauses.
 function stage(write) {

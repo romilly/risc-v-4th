@@ -4,7 +4,7 @@ You can put a piece of Forth in a lesson, for your readers to change and run. Th
 
 It runs on a simulated Pico, inside the browser, so your readers need nothing else. If they have Forth [running on a real one](load-the-board.md), they can click **Use my own Pico**. That needs Chrome, Edge or a recent Firefox, on a computer.
 
-The simulated Pico runs the same Forth, but it has no pins, so words such as `pin-high` are not there.
+The simulated Pico runs exactly the same Forth. It has an LED on pin 25 and a button on pin 15, which appear when the code uses those pins. Nothing is connected to its other pins.
 
 ## Add it to a page
 
