@@ -46,7 +46,7 @@ The probe does not power the board, so each needs its own USB cable. In the step
 1. Plug in the FTDI cable.
 2. Hold down BOOTSEL on the board while you plug in its own USB cable. A disk called `RP2350` appears.
 3. Copy `forth.uf2` to that disk. The disk vanishes, and Forth starts.
-4. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose the FTDI cable. It is usually called `FT232R` or `TTL232R`. A Debug Probe has `Debug Probe` in its name.
+4. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose the FTDI cable. It is usually called `FT232R` or `TTL232R`. A Debug Probe has `CMSIS-DAP` in its name.
 5. Type `1 2 + .` and press Enter. Forth answers `3 ok`.
 
 You can use a terminal program instead of the browser, such as `tio` on Linux: run `tio /dev/ttyUSB0`, or `tio /dev/ttyACM0` for a Debug Probe. Forth uses 115200 bits per second. If the terminal is open before you load Forth, you will see its name and version when it starts.
