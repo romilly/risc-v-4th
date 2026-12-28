@@ -41,6 +41,6 @@ see blink
 
 timer-off
 led pin-low
-\ @say Two small words, and the Pico understands them both
+\ @say Small words, built from smaller ones. That's Forth
 \ @pause 4
 \ @say
