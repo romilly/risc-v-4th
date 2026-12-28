@@ -32,6 +32,7 @@ test = [
 
 [project.urls]
 Homepage = "https://github.com/romilly/risc-v-4th"
+Documentation = "https://romilly.github.io/risc-v-4th/"
 Repository = "https://github.com/romilly/risc-v-4th.git"
 Issues = "https://github.com/romilly/risc-v-4th/issues"
 

@@ -6,19 +6,21 @@ A small Forth for RISC-V, for anyone who wants to see how a language works all t
 
 It runs on a Raspberry Pi Pico 2 or a Pimoroni Pico Plus 2 W, and on a PC under the QEMU emulator. The first Pico and Pico W will not work, because they have no RISC-V processor.
 
-**Status:** you can type numbers and more than 170 built-in words, and define new words that make decisions and loop. You can also make new kinds of word with `CREATE` and `DOES>`. It has all of the Core words of the [Forth 2012 standard](https://forth-standard.org/), and passes the standard's tests for them, on the board and under QEMU. See [how it follows the standard](docs/standard.md). You can also [write words in RISC-V assembly language](docs/assembly-language.md). Forth can also rebuild itself, including its own machine code: a Pico 2 has built its own kernel, and run it.
+**Status:** you can type numbers and more than 170 built-in words, and define new words that make decisions and loop. You can also make new kinds of word with `CREATE` and `DOES>`. It has all of the Core words of the [Forth 2012 standard](https://forth-standard.org/), and passes the standard's tests for them, on the board and under QEMU. See [how it follows the standard](https://romilly.github.io/risc-v-4th/standard). You can also [write words in RISC-V assembly language](https://romilly.github.io/risc-v-4th/assembly-language). Forth can also rebuild itself, including its own machine code: a Pico 2 has built its own kernel, and run it.
+
+**[Read the documentation](https://romilly.github.io/risc-v-4th/)**
 
 ## Get started
 
-- [Load Forth onto the board](docs/load-the-board.md)
-- [Two Minute Tutorial](docs/two-minute-tutorial.md)
-- [Five Minute Tutorial](docs/five-minute-tutorial.md)
-- [Blink the LED](docs/blink.md)
-- [Load files from your PC](docs/terminal.md) with the `forth` command, or try Forth without a board
+- [Load Forth onto the board](https://romilly.github.io/risc-v-4th/load-the-board)
+- [Two Minute Tutorial](https://romilly.github.io/risc-v-4th/two-minute-tutorial)
+- [Five Minute Tutorial](https://romilly.github.io/risc-v-4th/five-minute-tutorial)
+- [Blink the LED](https://romilly.github.io/risc-v-4th/blink)
+- [Load files from your PC](https://romilly.github.io/risc-v-4th/terminal) with the `forth` command, or try Forth without a board
 
 ## Documentation
 
-[All the documentation](docs/index.md) · [How it is designed](plan/PROJECT_BRIEF.md) · [For developers](docs/developers.md)
+[All the documentation](https://romilly.github.io/risc-v-4th/) · [How it is designed](plan/PROJECT_BRIEF.md) · [For developers](https://romilly.github.io/risc-v-4th/developers)
 
 ## Thanks
 
