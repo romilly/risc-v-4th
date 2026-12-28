@@ -87,3 +87,10 @@ test('the example demos have no mistakes in their steps', () => {
   assert.notEqual(demos.length, 0);
   for (const name of demos) readDemo(readFileSync(new URL(name, EXAMPLES), 'utf8'));
 });
+
+// Demos that use the Pico's pins can only be played at a board.
+test('the first demo plays to the end', async () => {
+  const demo = readFileSync(new URL('meet-forth-demo.fs', EXAMPLES), 'utf8');
+  const events = await play(demo);
+  assert(events.includes('\n* \n** \n*** \n**** \n***** ok\n'), events.join('\n'));
+});

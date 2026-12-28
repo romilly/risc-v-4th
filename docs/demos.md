@@ -14,7 +14,7 @@ If you paste several lines, they run one at a time. The last one waits for you t
 
 ## Play a demo
 
-1. Click **Choose a demo**, and choose a file. To try one, download [blink-demo.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink-demo.fs), which blinks the LED on a Pico 2.
+1. Click **Choose a demo**, and choose a file. To try one, download [meet-forth-demo.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/meet-forth-demo.fs), a two-minute introduction, or [blink-demo.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink-demo.fs), which blinks the LED on a Pico 2.
 2. Set the speed and the size of the text.
 3. Click **Play**. The buttons disappear until the demo ends. Press Esc to end it early.
 
