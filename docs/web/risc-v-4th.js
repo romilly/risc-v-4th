@@ -1,4 +1,5 @@
-// <risc-v-4th>: some Forth to edit and run on a board, with a prompt, for lessons.
+// <risc-v-4th>: some Forth to edit and run, with a prompt, for lessons. It runs on a
+// simulated Pico in the page, or on the reader's own.
 //
 //   <script type="module" src="risc-v-4th.js"></script>
 //   <risc-v-4th needs=": squared dup * ;">
@@ -9,13 +10,13 @@
 //
 //   element.value         get or set the code
 //   element.needs         words to load before the code runs, also set by the attribute
-//   element.connection    its Connection. Elements on a page share one, unless you set it
-//                         before you add the element to the page
+//   element.boards        the boards that it can use, from boards.js. Elements on a page
+//                         share them, unless you set this before you add the element
 //   element.run()         run the code, connecting first if necessary
 //   element.stop()        stop the program that is running
 //   'done' event          after each run. event.detail.problem is the mistake, or null
 
-import { Connection } from './connection.js';
+import { usualBoards } from './boards.js';
 import { runCode } from './lesson.js';
 
 const STYLES = `
@@ -36,9 +37,9 @@ risc-v-4th input { flex: 1; min-width: 0; padding: 0; font: inherit; color: inhe
 risc-v-4th .forth-terminal:focus-within { outline: 2px solid #ffc46b; outline-offset: 2px; }
 `;
 
-const STATES = { connected: 'Connected', connecting: 'Connecting...', disconnected: 'Not connected' };
+const STATES = { connected: 'connected', connecting: 'connecting...', disconnected: 'not connected' };
 
-let shared = null;              // the connection for elements that are not given one
+let shared = null;              // the boards for elements that are not given any
 
 function make(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -83,11 +84,11 @@ class ForthElement extends HTMLElement {
   connectedCallback() {
     if (this.editor) return;    // it was only moved
     addStyles();
-    this.connection ??= shared ??= new Connection(navigator.serial);
+    this.boards ??= shared ??= usualBoards();
     this.isRunning = false;
     this.start = tidy(this.textContent);
     this.build();
-    this.connection.onChange(() => this.refresh());
+    this.boards.onChange(() => this.refresh());
     this.refresh();
   }
 
@@ -100,13 +101,13 @@ class ForthElement extends HTMLElement {
 
     this.buttons = {
       run: button('run', 'Run'), stop: button('stop', 'Stop'), reset: button('reset', 'Start again'),
-      connect: button('connect', 'Connect'),
+      board: button('board', ''),
     };
     this.state = make('span', 'forth-state');
     this.state.setAttribute('role', 'status');
     const bar = make('div', 'forth-bar');
-    const { run, stop, reset, connect } = this.buttons;
-    bar.append(run, stop, reset, this.state, connect);
+    const { run, stop, reset, board } = this.buttons;
+    bar.append(run, stop, reset, this.state, board);
 
     this.screen = make('div', 'forth-screen');
     this.screen.setAttribute('role', 'log');
@@ -127,7 +128,7 @@ class ForthElement extends HTMLElement {
       this.editor.value = this.start;
       this.screen.replaceChildren();
     });
-    connect.addEventListener('click', () => this.work(() => this.connection.toggle()));
+    board.addEventListener('click', () => this.changeBoard());
     this.prompt.addEventListener('submit', (event) => {
       event.preventDefault();
       this.enter();
@@ -136,6 +137,8 @@ class ForthElement extends HTMLElement {
       if (event.ctrlKey && event.key === 'c' && this.isRunning) this.stop();
     });
   }
+
+  get connection() { return this.boards.connection; }
 
   get value() { return this.editor ? this.editor.value : tidy(this.textContent); }
 
@@ -174,6 +177,21 @@ class ForthElement extends HTMLElement {
     this.input.focus();
   }
 
+  // Use the other board. If it is the reader's own, connect to it at once, because the
+  // browser only lets a page ask for a port just after a click.
+  async changeBoard() {
+    if (this.boards.name === 'own') {
+      await this.work(() => this.boards.choose('simulated'));
+      return;
+    }
+    const problem = await this.work(async () => {
+      await this.boards.choose('own');
+      await this.connection.connect({ ask: true });
+      this.write('Now you are using your own Pico.\n');
+    });
+    if (problem) await this.boards.choose('simulated');
+  }
+
   async stop() { await this.connection.conversation?.stop(); }
 
   // Do a job that uses Forth. Return the problem, or null if there was none.
@@ -208,12 +226,14 @@ class ForthElement extends HTMLElement {
 
   refresh() {
     const { state } = this.connection;
-    const canConnect = Boolean(this.connection.serial);
-    this.buttons.run.disabled = this.isRunning || !canConnect;
-    this.buttons.stop.disabled = !this.isRunning || state !== 'connected';
-    this.buttons.connect.disabled = this.isRunning || !canConnect;
-    this.buttons.connect.textContent = state === 'connected' ? 'Disconnect' : 'Connect';
-    this.state.textContent = canConnect ? STATES[state] : 'To run this, use Chrome, Edge or a recent Firefox on a computer';
+    const isOwn = this.boards.name === 'own';
+    const { run, stop, board } = this.buttons;
+    run.disabled = this.isRunning;
+    stop.disabled = !this.isRunning || state !== 'connected';
+    board.disabled = this.isRunning;
+    board.hidden = !this.boards.connections.own.serial;    // this browser has no serial ports
+    board.textContent = isOwn ? 'Use the simulated Pico' : 'Use my own Pico';
+    this.state.textContent = isOwn ? `Your Pico: ${STATES[state]}` : 'Simulated Pico';
   }
 }
 

@@ -28,3 +28,8 @@ test('sends and receives, then lets the port go', async () => {
   await link.close();
   assert(port.closed);
 });
+
+test('asks about other programs if the port does not open', async () => {
+  const link = new SerialLink({ open: async () => { throw new Error('Failed to open'); } });
+  await assert.rejects(link.open(), /another program/);
+});

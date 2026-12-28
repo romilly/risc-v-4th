@@ -6,7 +6,8 @@ import { SerialLink } from './serial_link.js';
 const PATIENCE = 3000;          // milliseconds that Forth may take to answer
 
 export class Connection {
-  // serial is navigator.serial, which some browsers do not have.
+  // serial is navigator.serial, which some browsers do not have. makeLink(port) makes a
+  // SerialLink, or something that is used in the same way.
   constructor(serial, { makeLink = (port) => new SerialLink(port), patience = PATIENCE } = {}) {
     this.serial = serial;
     this.makeLink = makeLink;
@@ -44,9 +45,8 @@ export class Connection {
     try {
       await link.open();
     } catch (problem) {
-      const message = `The port did not open. Is another program, such as tio, using it? ${problem.message}`;
-      this.setState('disconnected', message);
-      throw new Error(message);
+      this.setState('disconnected', problem.message);
+      throw problem;
     }
     const conversation = new Conversation(link);
     conversation.onStray = (text) => this.onStray(text);
@@ -81,10 +81,11 @@ export class Connection {
   }
 
   isSoon(answer) {
-    return Promise.race([
-      answer.then(() => true, () => false),
-      new Promise((resolve) => { setTimeout(() => resolve(false), this.patience); }),
-    ]);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), this.patience);
+      const finish = (isAnswered) => { clearTimeout(timer); resolve(isAnswered); };
+      answer.then(() => finish(true), () => finish(false));
+    });
   }
 
   forget(reason) {

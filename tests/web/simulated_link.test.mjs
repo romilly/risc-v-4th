@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { Connection } from '../../docs/web/connection.js';
+import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
+import { withForth } from './qemu_link.mjs';
+
+const loadKernel = async () => new Uint8Array(readFileSync(process.env.FORTH_KERNEL));
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+// Run a test with a Forth on the simulated board.
+async function withSimulated(test) {
+  const link = new SimulatedLink(loadKernel);
+  const connection = new Connection(simulatedSerial, { makeLink: () => link });
+  try {
+    await test(await connection.connect(), link, connection);
+  } finally {
+    await connection.disconnect();
+  }
+}
+
+async function answers(conversation, lines) {
+  const all = [];
+  for (const line of lines) all.push(await conversation.typeLine(line));
+  return all;
+}
+
+// These use every kind of instruction, and the ways that arithmetic can overflow.
+const LINES = [
+  '1 2 + . 3 4 - . 5 -6 * . 7 8 and . 7 8 or . 7 8 xor . 9 negate . 0 invert .',
+  '-7 2 / . -7 2 mod . 7 -2 /mod . . -7 -1 2 sm/rem . . -7 -1 2 fm/mod . .',
+  'hex 80000000 -1 / . 80000000 -1 mod . 1 0 / . 5 0 mod . ffffffff 0 2 um/mod u. u. decimal',
+  '-1 -1 um* u. u. -1 -1 m* . . -5 7 m* . . 2147483647 dup * .',
+  '-16 2/ . -16 2 rshift u. 1 31 lshift . 5 2* .',
+  '-1 1 < . -1 1 u< . 3 3 = . 0 0= . -1 0< . 4 5 max . 4 5 min .',
+  'create cells 1 , 2 , 3 c, 255 c, cells @ . cells 4 + @ . cells 8 + c@ . cells 9 + c@ .',
+  ': loops 10 0 do i 3 = if leave then i . loop ; loops',
+  'code double tos tos tos add, end-code 21 double .',
+  'code bits tos tos 3 slli, tos tos 1 srai, tos tos 5 xori, end-code -9 bits .',
+  '0 @', '0 0 !', 'frob', 'drop', '-1 execute', '7 .',
+];
+
+test('gives the same answers as QEMU', async () => {
+  let expected;
+  await withForth(async (forth) => { expected = await answers(forth, LINES); });
+  await withSimulated(async (forth) => {
+    assert.deepEqual(await answers(forth, LINES), expected);
+  });
+});
+
+test("passes the standard's tests of the core words", async () => {
+  const read = (name) => readFileSync(new URL(`../data/forth2012/${name}`, import.meta.url), 'utf8');
+  const lines = [...read('tester.fr').split('\n'), ...read('core.fr').split('\n')];
+  await withSimulated(async (forth) => {
+    // One test waits for some typing.
+    const typing = lines.findIndex((line) => /ACCEPT-TEST\s+\]?\s*[-}]/.test(line));
+    for (const [index, line] of lines.entries()) {
+      const answer = forth.typeLine(line.trimEnd());
+      if (index === typing) { await pause(20); await forth.sendKeys('hello\r'); }
+      assert(!(await answer).endsWith(' ?\n'), line);
+    }
+    assert.equal(await forth.typeLine('decimal #errors @ .'), '0 ok\n');
+  });
+});
+
+test('says if an address is not a multiple of 4, as a Pico does', async () => {
+  await withSimulated(async (forth) => {
+    assert.equal(await forth.typeLine('here 1+ @'), 'address is not a multiple of 4\n');
+    assert.equal(await forth.typeLine('5 here 2 + !'), 'address is not a multiple of 4\n');
+  });
+});
+
+test('stops a program with Ctrl-C', async () => {
+  await withSimulated(async (forth) => {
+    await forth.typeLine(': forever begin 0 until ;');
+    const answer = forth.typeLine('forever');
+    await pause(30);
+    await forth.stop();
+    assert.match(await answer, /stopped/);
+    assert.equal(await forth.typeLine('7 .'), '7 ok\n');
+  });
+});
+
+test('keeps time, and runs a word at intervals while nobody types', async () => {
+  await withSimulated(async (forth) => {
+    const start = performance.now();
+    await forth.typeLine('200 ms');
+    const taken = performance.now() - start;
+    assert(taken >= 199 && taken < 1000, `${taken} ms`);
+    await forth.typeLine('variable ticks : tick 1 ticks +! ;');
+    await forth.typeLine("' tick 20 every");
+    await pause(300);
+    const count = parseInt(await forth.typeLine('timer-off ticks @ .'), 10);
+    // There is time for 15, but a busy computer can miss some.
+    assert(count >= 5 && count <= 16, `${count} ticks`);
+  });
+});
+
+test('does nothing while it waits for a line', async () => {
+  await withSimulated(async (forth, link) => {
+    await forth.typeLine('1 .');
+    await pause(20);
+    const before = link.computer.processor.count;
+    await pause(50);
+    assert.equal(link.computer.processor.count, before);
+  });
+});

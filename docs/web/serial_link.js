@@ -8,7 +8,11 @@ export class SerialLink {
   }
 
   async open() {
-    await this.port.open({ baudRate: 115200 });
+    try {
+      await this.port.open({ baudRate: 115200 });
+    } catch (problem) {
+      throw new Error(`The port did not open. Is another program, such as tio, using it? ${problem.message}`);
+    }
     this.writer = this.port.writable.getWriter();
     this.receiving = this.receive();
   }

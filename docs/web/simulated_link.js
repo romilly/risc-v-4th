@@ -1,0 +1,72 @@
+// A connection to a Forth on a simulated board. It is used in the same way as SerialLink.
+
+import { Computer } from './computer.js';
+
+const READY = 0x11;             // Forth sends this when it is ready for a line
+const TURN = 8;                 // milliseconds to run for, before the page has a turn
+const REST = 4;                 // milliseconds between turns, when only the timer is in use
+const INSTRUCTIONS = 20000;     // to run before looking at the clock
+
+// The browser's list of ports has a simulated one too, which is always there.
+export const simulatedSerial = { getPorts: async () => ['simulated'] };
+
+async function fetchKernel() {
+  const response = await fetch(new URL('kernel.bin', import.meta.url));
+  if (!response.ok) throw new Error('The simulated Pico did not load. Try to reload this page.');
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export class SimulatedLink {
+  constructor(loadKernel = fetchKernel) {
+    this.loadKernel = loadKernel;
+    this.onData = () => {};     // called with the bytes that Forth sends
+    this.onLost = () => {};     // called if Forth stops, after BYE
+    this.sent = [];
+    this.isReady = false;       // Forth is waiting for a line
+    this.timer = null;          // for the next turn
+  }
+
+  async open() {
+    const kernel = await this.loadKernel();
+    this.computer = new Computer(kernel, (code) => {
+      this.sent.push(code);
+      this.isReady = code === READY;
+    });
+    // Forth says its name before anyone is listening, as on a real board that was just
+    // plugged in.
+    while (!this.isReady) this.computer.run(INSTRUCTIONS);
+    this.sent = [];
+  }
+
+  async send(text) {
+    this.computer.received.push(...new TextEncoder().encode(text));
+    this.isReady = false;
+    this.nextTurn(0);
+  }
+
+  nextTurn(delay) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.takeTurn(), delay);
+  }
+
+  // Run for a short time, so that the page can still show things and notice clicks.
+  takeTurn() {
+    const { computer } = this;
+    const end = performance.now() + TURN;
+    do computer.run(INSTRUCTIONS); while (!this.isReady && computer.isOn && performance.now() < end);
+    // There may be another turn to stop, if this data makes someone close the link.
+    if (!computer.isOn) this.timer = null;
+    else if (!this.isReady) this.nextTurn(0);
+    else if (computer.usesTimer) this.nextTurn(REST);
+    else this.timer = null;     // nothing can happen until someone types
+    const data = new Uint8Array(this.sent);
+    this.sent = [];
+    if (data.length) this.onData(data);
+    if (!computer.isOn) this.onLost();
+  }
+
+  async close() {
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+}

@@ -1,27 +1,24 @@
 # Two Minute Tutorial
 
-Forth is a small language that is available on many computers and microcontrollers. This version runs directly on your Pico.
+Forth is a small language that is available on many computers and microcontrollers. This version runs directly on a Raspberry Pi Pico 2, with no operating system.
 
-You use it through a [REPL](https://en.wikipedia.org/wiki/Read%E2%80%93eval%E2%80%93print_loop), as you may have done with Python: you type some Forth, and the Pico answers at once.
+You use it through a [REPL](https://en.wikipedia.org/wiki/Read%E2%80%93eval%E2%80%93print_loop), as you may have done with Python: you type some Forth, and it answers at once.
 
 Forth looks a bit different to Python or C. But if you already know about functions, `if` statements and loops, it's easy to learn once you've mastered one new idea: the *stack*. You'll explore that, and more, in the examples below.
 
-You can run each example on your own Pico, without leaving this page. You need:
+You can run each example on this page. They run on a *simulated* Pico, inside your browser, so there is nothing to buy or install. If you have a Pico of your own, you can [use that instead](#use-your-own-pico).
 
-- a Pico with [Forth on it](load-the-board.md), connected to this computer by its serial cable
-- Chrome, Edge or a recent Firefox
+If there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/two-minute-tutorial).
 
-If you have a Pico connected, but there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/two-minute-tutorial).
+## Say hello to Forth
 
-## Say hello to the Pico
-
-Click **Run** under this example. The first time, your browser asks which port to use. Choose the serial cable, which is usually called `FT232R` or `TTL232R`.
+Click **Run** under this example:
 
 ```forth
 1 2 + .
 ```
 
-The Pico answers `3 ok`. In Python, you would write `print(1 + 2)`. The `ok` means that Forth has finished, and is ready for more.
+Forth answers `3 ok`. In Python, you would write `print(1 + 2)`. The `ok` means that Forth has finished, and is ready for more.
 
 You can change any example and run it again. You can also type at the `>` prompt below it, and press Enter.
 
@@ -86,6 +83,12 @@ hello
 ```
 
 It answers `hello ?`, and empties the stack. Nothing is broken, and your own words are still there. Change `hello` to `greet`, and run it again.
+
+## Use your own Pico
+
+A real Pico runs the same Forth, and can do things that the simulated one cannot, such as blink a light. You need a Pico 2 with [Forth on it](load-the-board.md), connected to this computer by its serial cable, and Chrome, Edge or a recent Firefox.
+
+Click **Use my own Pico** under any example. Your browser asks which port to use. Choose the serial cable, which is usually called `FT232R` or `TTL232R`. From then on, every example on this page runs on your Pico.
 
 ## What next?
 

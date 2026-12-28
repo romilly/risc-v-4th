@@ -1,12 +1,14 @@
 # Put Forth in your own web page
 
-You can put a piece of Forth in a lesson, for your readers to change and run on their own boards.
+You can put a piece of Forth in a lesson, for your readers to change and run. The [Two Minute Tutorial](two-minute-tutorial.md) shows what it looks like.
 
-Your readers need Forth [running on a board](load-the-board.md), and Chrome or Edge, or a recent Firefox, on a computer. There is nothing to install.
+It runs on a simulated Pico, inside the browser, so your readers need nothing else. If they have Forth [running on a real one](load-the-board.md), they can click **Use my own Pico**. That needs Chrome, Edge or a recent Firefox, on a computer.
+
+The simulated Pico runs the same Forth, but it has no pins, so words such as `pin-high` are not there.
 
 ## Add it to a page
 
-Copy the `.js` files from [docs/web](https://github.com/romilly/risc-v-4th/tree/main/docs/web) into a folder next to your page. Then load the script, and put your Forth in a `<risc-v-4th>` element:
+Copy the `.js` files and `kernel.bin` from [docs/web](https://github.com/romilly/risc-v-4th/tree/main/docs/web) into a folder next to your page. Then load the script, and put your Forth in a `<risc-v-4th>` element:
 
 ```html
 <script type="module" src="web/risc-v-4th.js"></script>
@@ -23,16 +25,16 @@ Browsers only allow this on pages whose address begins with `https://` or `http:
 
 ## What your readers can do
 
-- **Run** types the code at the board, one line at a time, with an empty stack to begin with. It stops at the first mistake, and selects that line.
+- **Run** types the code at Forth, one line at a time, with an empty stack to begin with. It stops at the first mistake, and selects that line.
 - **Stop** presses Ctrl-C.
-- **Start again** puts back your code. It does not make the board forget anything.
+- **Start again** puts back your code. It does not make Forth forget anything.
 - The prompt under the code is for trying things. The stack and all the words are still there after the code has run.
 
-All the elements on a page share one connection.
+All the elements on a page use the same board.
 
 ## Give a step the words that it needs
 
-Forth remembers words from one step to the next, but a reader may miss a step or unplug the board. Put any earlier words that the code uses in `needs`. They are loaded each time, before the code, and are not shown:
+Forth remembers words from one step to the next, but a reader may miss a step, or change to another board. Put any earlier words that the code uses in `needs`. They are loaded each time, before the code, and are not shown:
 
 ```html
 <risc-v-4th needs=": squared dup * ;">
@@ -56,9 +58,9 @@ Each element needs the definitions in the blocks before it, so you do not have t
 |---|---|
 | `element.value` | gets or sets the code |
 | `element.needs` | gets or sets the words that it needs |
-| `element.run()` | runs the code, and connects first if necessary |
+| `element.run()` | runs the code |
 | `element.stop()` | stops the program that is running |
-| `element.connection` | a `Connection`, from `connection.js`. To use one of your own, set this before you add the element to the page |
+| `element.boards` | the `Boards`, from `boards.js`, that it can use. To use your own, set this before you add the element to the page |
 | `done` event | comes after each run. `event.detail.problem` is the mistake, or `null` |
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

@@ -12,6 +12,7 @@ from risc_v_4th.adapters.board import QEMU
 from risc_v_4th.adapters.qemu_runner import EMULATE, current_kernel
 
 HERE = Path(__file__).parent
+PUBLISHED_KERNEL = HERE.parent / "docs" / "web" / "kernel.bin"
 
 
 @pytest.mark.skipif(
@@ -25,9 +26,26 @@ def test_web_page(tmp_path: Path) -> None:
     result = subprocess.run(
         ["node", "--test", "--test-timeout=20000", *tests],
         env=os.environ
-        | {"FORTH_COMMAND": json.dumps([*EMULATE, "-kernel", str(kernel)])},
+        | {
+            "FORTH_COMMAND": json.dumps([*EMULATE, "-kernel", str(kernel)]),
+            "FORTH_KERNEL": str(kernel),
+        },
         capture_output=True,
         text=True,
         timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.skipif(
+    shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
+)
+def test_simulated_board_has_the_current_kernel() -> None:
+    kernel = current_kernel(QEMU)
+    output = HERE / "output"
+    output.mkdir(exist_ok=True)
+    (output / "kernel.bin").write_bytes(kernel)
+    is_current = (
+        PUBLISHED_KERNEL.exists() and PUBLISHED_KERNEL.read_bytes() == kernel
+    )
+    assert is_current, "Copy tests/output/kernel.bin to docs/web"

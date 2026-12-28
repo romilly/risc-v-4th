@@ -40,7 +40,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - `tests/test_text_interpreter.py` types lines at Forth and checks everything that it shows.
 - `stack_after` in `tests/stack.py` runs words inside a definition, and returns the whole data stack.
 - `tests/test_pins.py` runs the Pico's words for pins under QEMU, with ordinary memory in place of the registers. Only the board can show that a pin really changes.
-- `tests/test_pico_kernel.py` checks the Pico's kernel without a board, and writes `forth.uf2` and `forth-flash.uf2` in `tests/output`. When the kernel changes, copy them to `docs/downloads`, where people download them.
+- `tests/test_pico_kernel.py` checks the Pico's kernel without a board, and writes `forth.uf2` and `forth-flash.uf2` in `tests/output`. When the kernel changes, copy them to `docs/downloads`, where people download them, and copy `kernel.bin` to `docs/web`, for the simulated Pico.
 - Only a person can load the board, with BOOTSEL. Ask before using its serial port, because a terminal program may have it open.
 
 ## Layout

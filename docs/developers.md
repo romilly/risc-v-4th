@@ -43,6 +43,12 @@ The same files are in `docs/downloads`, for people to download. A test fails if 
 cp tests/output/forth.uf2 tests/output/forth-flash.uf2 docs/downloads/
 ```
 
+The simulated Pico on the website needs QEMU's kernel. `pytest tests/test_web_page.py` checks that too, and writes it in `tests/output`:
+
+```bash
+cp tests/output/kernel.bin docs/web/
+```
+
 ## Try some Forth without a board
 
 In Python or a Jupyter notebook:

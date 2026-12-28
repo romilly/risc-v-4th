@@ -88,11 +88,12 @@ test('says so if there is no Forth', async () => {
   assert(!isOpen);
 });
 
-test('says so if another program is using the port', async () => {
-  const busy = { open: async () => { throw new Error('Failed to open'); } };
+test('says why the port did not open', async () => {
+  const busy = { open: async () => { throw new Error('Another program is using it.'); } };
   const connection = new Connection(pretendSerial(FTDI), { makeLink: () => busy });
-  await assert.rejects(connection.connect(), /another program/);
+  await assert.rejects(connection.connect(), /Another program/);
   assert.equal(connection.state, 'disconnected');
+  assert.match(connection.reason, /Another program/);
 });
 
 test('notices that the board was unplugged', async () => {
