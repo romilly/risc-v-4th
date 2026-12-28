@@ -1,13 +1,17 @@
 # Two Minute Tutorial
 
-Forth is a small language that runs directly on your Pico. You type something, and the Pico answers at once. If you have written a little Python, or something like it, you know enough to start.
+Forth is a small language that is available on many computers and microcontrollers. This version runs directly on your Pico.
+
+You use it through a [REPL](https://en.wikipedia.org/wiki/Read%E2%80%93eval%E2%80%93print_loop), as you may have done with Python: you type some Forth, and the Pico answers at once.
+
+Forth looks a bit different to Python or C. But if you already know about functions, `if` statements and loops, it's easy to learn once you've mastered one new idea: the *stack*. You'll explore that, and more, in the examples below.
 
 You can run each example on your own Pico, without leaving this page. You need:
 
 - a Pico with [Forth on it](load-the-board.md), connected to this computer by its serial cable
 - Chrome, Edge or a recent Firefox
 
-If you have no Pico yet, just read on. The answers are all here. If you have one, but there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/two-minute-tutorial).
+If you have a Pico connected, but there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/two-minute-tutorial).
 
 ## Say hello to the Pico
 
@@ -44,7 +48,7 @@ The answer is `25 ok`.
 
 ## Make a word of your own
 
-Everything in Forth is a *word*, even `+` and `.`. A word is like a function in Python. To make one, type a colon, its name, what it does, and a semicolon:
+Forth's commands are called *words*, even `+` and `.`. A word is like a function in Python. To make one, type a colon, its name, what it does, and a semicolon:
 
 ```forth
 : square dup * ;
