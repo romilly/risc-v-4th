@@ -90,6 +90,8 @@ A real Pico runs exactly the same Forth. You need a Pico 2, a serial cable, and 
 
 When it is connected, click **Use my own Pico** under any example. Your browser asks which port to use. Choose the serial cable, which is usually called `FT232R` or `TTL232R`. If you use a Debug Probe, look for `CMSIS-DAP` in the name. From then on, every example on this page runs on your Pico.
 
+To disconnect your Pico, click **Use the simulated Pico**. Other programs can then use the serial port.
+
 ## What next?
 
 - Type `words` at a prompt, to see every word that Forth knows. The ones that you made are at the start.
