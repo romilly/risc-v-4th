@@ -247,11 +247,19 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 
 The standard comes first, to give the assembler and metacompiler a tested base. The assembler comes before the metacompiler, so that the metacompiler can build the primitives itself.
 
+## Suggested next steps
+
+Discussed on 28 December 2026, but not started:
+
+1. **Move the serial link from GP4 and GP5 to GP0 and GP1.** That frees the Pico Plus 2 W's Qw/ST socket for I2C, which students will expect. That board would then need header pins for its serial link. Change `examples/i2c.fs` to GP4 and GP5, and correct `docs/i2c.md`, before publishing them.
+2. **Use the Pico's own USB socket as the serial port,** so that students need no converter. It is a big job, and QEMU cannot test it. Write it as a file to load over the serial link, and begin with the riskiest part: getting a PC to recognise the Pico. Then send and receive characters, handle Ctrl-C, and build it into the kernel. Keep the serial link on GP0 and GP1.
+
 ## Ideas for later
 
 - **I2C words in the kernel.** They are in `examples/i2c.fs` for now, on GP20 and GP21, and have read and written the registers of a BME680 (28 December 2026). Try a second device before building them in.
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
-- **A USB driver in Forth,** so that the Pico's own socket could be the serial port. It is a big job.
+- **Floating point, in software.** The Pico 2's RISC-V cores have no hardware for it: that belongs to its Arm cores. Forth 2012 makes these words optional. Until then, teach whole numbers in smaller units, with `*/`. It could be a file to load, and QEMU could test nearly all of it.
+- **A Forth for the Pico's Arm cores,** as a separate project. Most of the Forth source, the tests and the web page could be shared, and the metacompiler could build it. It would need its own assembler, primitives, start-up code and interrupts. The main gain would be the original Pico and Pico W, which have no RISC-V cores.
 
 ## Main risks
 
