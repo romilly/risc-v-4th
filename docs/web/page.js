@@ -4,10 +4,11 @@ import { Conversation } from './conversation.js';
 import { playDemo, readDemo } from './demo.js';
 import { Recorder } from './recorder.js';
 import { SerialLink } from './serial_link.js';
+import { describe } from './status.js';
 
 const TYPING_DELAY = 60;        // milliseconds for each character in a demo
 const READING_TIME = 0.8;       // seconds after each line of a demo
-const START_TIME = 3000;        // milliseconds that Forth may take to say it is ready
+const SLOW = 3000;              // milliseconds before the page says that Forth is slow
 const ENDED_BY_USER = 'The demo was stopped.';
 
 const element = (id) => document.getElementById(id);
@@ -18,6 +19,8 @@ let link = null;
 let conversation = null;
 let demo = null;                // the demo that the user chose: { name, steps }
 let isWorking = false;          // a line, a file or a demo has not finished
+let isSlow = false;             // ...and it has taken a long time
+let reason = '';                // why the page is not connected
 let endDemo = null;             // while a demo is playing, call this to end it
 const history = [];
 let place = 0;                  // where the user is in the history
@@ -34,8 +37,6 @@ function write(text, kind = 'answer') {
 
 function writeProblem(problem) { write(`${problem.message}\n`, 'problem'); }
 
-function setStatus(text) { element('status').textContent = text; }
-
 function refresh() {
   const isConnected = conversation !== null;
   element('connect').textContent = isConnected ? 'Disconnect' : 'Connect';
@@ -45,6 +46,9 @@ function refresh() {
   element('play').disabled = !isConnected || isWorking || !demo;
   element('play').textContent = demo ? `Play ${demo.name}` : 'Play';
   input.disabled = !isConnected;
+  element('status').textContent = describe({
+    isConnected, isWorking, isSlow, demo: demo?.name, reason,
+  });
 }
 
 // Do something that keeps Forth busy, and show any problem.
@@ -52,12 +56,14 @@ async function work(job) {
   if (isWorking) return;
   isWorking = true;
   refresh();
+  const timer = setTimeout(() => { isSlow = true; refresh(); }, SLOW);
   try {
     await job();
   } catch (problem) {
     writeProblem(problem);
   } finally {
-    isWorking = false;
+    clearTimeout(timer);
+    isWorking = isSlow = false;
     refresh();
     input.focus();
   }
@@ -67,7 +73,7 @@ async function work(job) {
 
 async function connect() {
   if (!navigator.serial) {
-    setStatus('This browser cannot use serial ports. Try Chrome or Edge, or a recent Firefox.');
+    forget('This browser cannot use serial ports. Try Chrome or Edge, or a recent Firefox.');
     return;
   }
   let port;
@@ -80,7 +86,7 @@ async function connect() {
   try {
     await newLink.open();
   } catch (problem) {
-    setStatus(`The port did not open. Is another program, such as tio, using it? ${problem.message}`);
+    forget(`The port did not open. Is another program, such as tio, using it? ${problem.message}`);
     return;
   }
   link = newLink;
@@ -89,28 +95,16 @@ async function connect() {
   link.onLost = () => {
     forget('The board was unplugged.');
   };
-  await work(findForth);
+  // Forth answers an empty line if it is ready.
+  await work(() => conversation.typeLine(''));
 }
 
-async function findForth() {
-  setStatus('Looking for Forth...');
-  const timer = setTimeout(() => {
-    setStatus('Forth has not answered. If a program is running, click Stop. If not, check the wires.');
-  }, START_TIME);
-  try {
-    await conversation.typeLine('');
-    setStatus('Connected.');
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function forget(reason) {
+function forget(why) {
+  reason = why;
   endDemo?.();
   const ended = conversation;
   link = conversation = null;
-  ended?.end(reason);
-  setStatus(reason);
+  ended?.end(why);
   refresh();
 }
 
@@ -209,7 +203,6 @@ whenChosen('load-file', (name, text) => work(async () => {
 whenChosen('demo-file', (name, text) => {
   try {
     demo = { name, steps: readDemo(text) };
-    setStatus(`${name} is ready to play.`);
   } catch (problem) {
     demo = null;
     writeProblem(new Error(`${name}, ${problem.message}`));
