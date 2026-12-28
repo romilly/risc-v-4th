@@ -213,7 +213,7 @@ whenChosen('demo-file', (name, text) => {
 async function play() {
   const recorder = element('record').checked ? new Recorder() : null;
   // Ask first, because a browser only allows this just after a click.
-  if (recorder) await recorder.start();
+  if (recorder) await recorder.askPermission();
   const ended = new Promise((_, reject) => {
     endDemo = () => reject(new Error(ENDED_BY_USER));
   });
@@ -244,6 +244,7 @@ async function play() {
   screen.replaceChildren();
   input.value = '';
   document.body.classList.add('playing');
+  if (recorder) await recorder.start();
   try {
     await playDemo(demo.steps, conversation, stage);
     await wait(READING_TIME);
