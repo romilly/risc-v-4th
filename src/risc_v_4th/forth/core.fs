@@ -35,10 +35,10 @@
 \   limit first DO ... LOOP           adds 1 each time
 \   limit first DO ... step +LOOP     adds any number, which can be negative
 \ The kernel's word (DO) is followed by a cell for the address of the loop's end,
-\ which LEAVE uses. DO keeps the address of that cell on the stack. The loop goes
-\ back to just after the cell, and +LOOP fills it in.
-: do postpone (do) here 0 , ; immediate
-: +loop postpone (+loop) dup 4 + , here swap ! ; immediate
+\ which LEAVE uses. DO keeps two addresses on the stack: that cell, which +LOOP fills
+\ in, and the place that the loop goes back to.
+: do postpone (do) here 0 , here ; immediate
+: +loop postpone (+loop) , here swap ! ; immediate
 : loop 1 postpone literal postpone +loop ; immediate
 
 \ Data space. A cell takes 4 bytes, and must be at a multiple of 4. A character
@@ -108,6 +108,29 @@
 : > ( n1 n2 -- flag ) swap < ;
 : max ( n1 n2 -- n3 ) 2dup < if swap then drop ;
 : min ( n1 n2 -- n3 ) 2dup > if swap then drop ;
+: <> ( x1 x2 -- flag ) = 0= ;
+: 0<> ( x -- flag ) 0= 0= ;
+: 0> ( n -- flag ) 0 > ;
+
+\ ?DO is like DO, but does nothing if the limit and the first number are equal. DO
+\ would go all the way round, through every number. The test comes before the loop
+\ begins, and its flag waits under the two numbers. Then LEAVE ends the loop at once.
+\ +LOOP goes back to the place after this, so it happens only once.
+: ?do
+  postpone 2dup postpone = postpone rot postpone rot
+  postpone (do) here 0 ,
+  postpone if postpone leave postpone then
+  here ; immediate
+
+\ Choose by a number.
+\   n CASE  1 OF ... ENDOF  2 OF ... ENDOF  ...  ENDCASE
+\ Each OF is an IF, and each ENDOF is an ELSE. ENDCASE needs a THEN for every one of
+\ them, so CASE puts 0 on the stack to mark where they begin. If nothing matches, the
+\ number is still there at ENDCASE, which drops it.
+: case 0 ; immediate
+: of postpone over postpone = postpone if postpone drop ; immediate
+: endof postpone else ; immediate
+: endcase postpone drop begin ?dup while postpone then repeat ; immediate
 
 \ Numbers that take two cells, with the high half on top.
 : dnegate ( low high -- low high ) invert swap negate swap over 0= - ;
@@ -176,6 +199,11 @@ variable number-start
   r> ;
 : #s ( low high -- 0 0 ) begin # 2dup or 0= until ;
 
+\ Numbers in columns. Spaces before the number make it as wide as you ask.
+: type-right ( address length width -- ) over - spaces type ;
+: u.r ( u width -- ) >r 0 <# #s #> r> type-right ;
+: .r ( n width -- ) >r dup abs 0 <# #s rot sign #> r> type-right ;
+
 \ Copying memory. The two places may overlap, so if the text is to move up, start with
 \ the last byte.
 : copy-byte ( from to offset -- from to ) >r over r@ + c@ over r> + c! ;
@@ -187,6 +215,7 @@ variable number-start
 : fill ( address length char -- )
   >r begin dup while 1- 2dup + r@ swap c! repeat
   2drop r> drop ;
+: erase ( address length -- ) 0 fill ;
 
 \ A counted string is a byte that holds a length, and then that many characters.
 : count ( address -- address length ) dup 1+ swap c@ ;
