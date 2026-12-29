@@ -56,6 +56,10 @@ Pimoroni's Pico Plus 2 W runs the same files, and you load it just like a Pico 2
 
 Its Qw/ST socket is for [sensors and other I2C devices](i2c.md), with no soldering.
 
+## This is experimental
+
+Every kind of USB device has an ID. For now, Forth uses `1209:0001`, which is a shared one for testing, so another experimental device could have the same ID. We have [asked for one of our own](https://github.com/pidcodes/pidcodes.github.com/pull/1521). Please do not put this version in anything that you sell.
+
 ## Use a serial cable instead
 
 Most people do not need this. Forth also uses two of the board's pins as a serial port, at the same time as USB. That is useful if USB does not work, or if you want to see Forth's version and any messages as it starts.

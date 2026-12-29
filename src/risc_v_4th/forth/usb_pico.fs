@@ -52,7 +52,10 @@ usb 90 + constant watched-events
 
 \ Each description begins with its length and its kind. Numbers of two bytes have the
 \ low byte first. In this one they are the version of USB, 2.0, then the maker, the
-\ product and its version. Class 2 is for serial ports. 1209 and 1 are for testing only.
+\ product and its version. Class 2 is for serial ports.
+\
+\ Warning: 1209 and 1 are an ID that anyone can use for testing, so other devices may
+\ have it too. Do not use it in a product. We have asked pid.codes for an ID of our own.
 create device-description
 bytes 12 1  0 2  2 0 0  40  9 12  1 0  0 1  0 1 0  1
 
