@@ -55,6 +55,15 @@ test('has no I2C devices', async () => {
   });
 });
 
+test('has no SPI devices', async () => {
+  await withSimulated(async (forth) => {
+    assert.deepEqual(
+      (await answers(forth, ['spi-start-up 9 spi-device', '9 spi-begin 5 spi-transfer spi-end .'])).map((answer) => answer.trim()),
+      ['ok', '255 ok'],
+    );
+  });
+});
+
 test('keeps blocks when the board is turned off', async () => {
   const storage = pretendStorage();
   const last = async (lines) => {

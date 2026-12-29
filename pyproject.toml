@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "risc-v-4th"
-version = "0.2.19"
+version = "0.2.20"
 description = "A bootstrapped Forth for RISC-V, starting with the Pico"
 authors = [{name = "Romilly Cocking"}]
 license = {text = "MIT"}

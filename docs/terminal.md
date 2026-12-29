@@ -16,7 +16,7 @@ Close `tio` and disconnect the web page first, because only one program can use 
 
 ```text
 $ forth --qemu
-risc-v-4th 0.2.19
+risc-v-4th 0.2.20
 > 1 2 + .
 3 ok
 ```

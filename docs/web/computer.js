@@ -21,6 +21,7 @@ const CRYSTAL = 0x40048000;
 const PLL = 0x40050000;
 const USB_PLL = 0x40058000;
 const SERIAL_PORT = 0x40070000;
+const SPI = 0x40088000;
 const I2C = 0x40090000;
 const USB_MEMORY = 0x50100000;                 // nothing is ever connected to this USB
 const USB = 0x50110000;
@@ -44,6 +45,10 @@ const CELL = 2 ** 32;
 // No I2C device is connected. So the events say that a conversation has ended with no answer,
 // and the status says that there is room for another command.
 const I2C_ANSWERS = { 0x34: 0x240, 0x70: 0x02 };
+
+// No SPI device is connected either, so only 1s come back. The status says that there is
+// room to send, and that a byte has arrived.
+const SPI_ANSWERS = { 0x08: 0xff, 0x0c: 0x06 };
 
 // Devices that interrupt, as Forth sees them: 4 times their number (section 3.2).
 const SERIAL_INTERRUPT = 4 * 33;
@@ -157,6 +162,7 @@ export class Computer {
       case CRYSTAL: case PLL: case USB_PLL: return READY;
       case USB_MEMORY: case USB: return 0;
       case I2C: return I2C_ANSWERS[offset] ?? 0;
+      case SPI: return SPI_ANSWERS[offset] ?? 0;
       case CLOCKS: return offset === SYSTEM_CLOCK_SELECTED ? 1 << this.systemClock : 0;
       default: throw new Trap(NO_MEMORY, address);
     }
@@ -172,7 +178,7 @@ export class Computer {
         if (offset === SERIAL_DATA) this.send(value & 255);
         if (offset === SERIAL_INTERRUPTS) this.serialInterrupts = value;
         break;
-      case RESETS: case CRYSTAL: case PLL: case USB_PLL: case USB_MEMORY: case USB: case I2C: break;
+      case RESETS: case CRYSTAL: case PLL: case USB_PLL: case USB_MEMORY: case USB: case I2C: case SPI: break;
       case CLOCKS:
         if (offset === SYSTEM_CLOCK_CONTROL) this.systemClock = value & 1;
         break;

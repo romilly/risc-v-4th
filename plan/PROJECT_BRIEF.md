@@ -261,6 +261,12 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 **Tried on 29 December 2026:** a Pico Plus 2 W with a CardKB keyboard and a Grove 1.12" OLED works as a small computer. The words are in `examples/cardkb.fs`, `oled.fs` and `computer.fs`. The kernel always keeps its last 255 characters of output in a ring, and the OLED's words read them from there. This is only a proof of concept, because the keyboard is cramped and the display is hard to read. Real work needs a larger keyboard and display. A USB keyboard cannot be plugged straight in, because the Pico's USB socket acts as a device. The words must also be loaded again each time the power goes off.
 
+### SPI
+
+**Added on 29 December 2026, in version 0.2.20:** words for SPI, in `spi_pico.fs`, on SPI1 with GP8, GP10 and GP11. That leaves GP16 to GP19 free for the SD card of an Adafruit PiCowBell Adalogger. `spi-write` is in machine code, because a picture has hundreds of thousands of bytes. The examples are for an MCP23S17 port expander and for a 3.5 inch display with an ILI9488. None of this has been tried on a board yet.
+
+**Next:** letters on the display, and then everything that Forth shows, as `oled.fs` does. The ILI9488 can also take 2 pixels in each byte, in 8 colours. That would make text about six times faster than full colour.
+
 ### Blocks
 
 **Decided on 29 December 2026:** keep source text on the board in blocks, as Forth traditionally does, and not compiled words. A user can read and change them, and they still work with a new version of Forth. Files on the PC remain, for larger programs.

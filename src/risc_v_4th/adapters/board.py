@@ -35,5 +35,5 @@ PICO = Board(
         "rom_pico",
         "storage_pico",
     ),
-    ("i2c_pico",),
+    ("i2c_pico", "spi_pico"),
 )
