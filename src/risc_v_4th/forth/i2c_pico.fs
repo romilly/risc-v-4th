@@ -98,4 +98,10 @@ hex
   i2c-talk-to  over + swap
   begin 2dup > while i2c-if-last over c@ + i2c-command  1+ repeat
   2drop i2c-must-answer ;
+
+\ A word that the timer runs can interrupt a program that is using I2C. So is I2C free?
+\ It must be on, with nothing to send or to read (4 of these bits), and with no events
+\ that the program has not seen: 200 is the end of a conversation, and 40 is no answer.
+: i2c-free? ( -- flag )
+  i2c-enable @ 1 =  i2c-status @ 2c and 4 =  and  i2c-events @ 240 and 0=  and ;
 decimal

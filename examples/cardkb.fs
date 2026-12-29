@@ -4,17 +4,13 @@
 \ as if you had typed it on the PC, and the PC still works too. Its Esc key stops a
 \ program, as Ctrl-C does. CARD-OFF turns it off.
 \
-\ This uses EVERY, which can only run one word. So your program cannot use EVERY too.
+\ This needs version 0.2.16 of Forth, or later. It uses EVERY, which can only
+\ run one word. So your program cannot use EVERY too.
 hex
 5f constant card-keyboard          \ its address, which I2C-SCAN shows
 create pressed 0 ,
 
-\ The timer can interrupt a program that is using I2C. So is I2C free? It must be on,
-\ with nothing to send or to read (4 of these bits), and with no events that the program
-\ has not seen: 200 is the end of a conversation, and 40 is no answer.
-: i2c-free? ( -- flag )
-  i2c-enable @ 1 =  i2c-status @ 2c and 4 =  and  i2c-events @ 240 and 0=  and ;
-
+\ The timer can interrupt a program that is using I2C, so first ask whether it is free.
 \ The keyboard sends one byte: the character of the key, or 0 if no key was pressed. The
 \ program may have chosen its device already, so choose that one again afterwards.
 : card-key? ( -- char | 0 )

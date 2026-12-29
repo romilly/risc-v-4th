@@ -1,6 +1,6 @@
 \ Use Seeed's Grove OLED Display 1.12", version 2, which has 128 by 128 pixels.
 \
-\ Load this, then type OLED-START and OLED-TEST. It needs version 0.2.14 of Forth, or
+\ Load this, then type OLED-START and OLED-TEST. It needs version 0.2.16 of Forth, or
 \ later. The display's chip is an SH1107G. The numbers of its commands are from the
 \ chip's datasheet, and the settings are from the panel's.
 hex
@@ -163,3 +163,71 @@ create letter-message 64 c, 6 allot       \ 64 is for pixels, then 5 and a gap
 
 \ Show every character.
 : oled-test ( -- ) oled-clear 127 32 do i oled-emit loop ;
+
+\ --- Showing everything that Forth shows
+
+\ Drawing is slow, so Forth does not wait for it. This is the text that the screen
+\ should have, with 21 characters for each line. The timer draws the lines that have
+\ changed.
+create screen-text 16 21 * allot
+variable changed-lines              \ a bit for each line, with the top one lowest
+variable screen-column
+variable screen-row
+: screen-line ( line -- address ) 21 * screen-text + ;
+: has-changed ( line -- ) 1 swap lshift changed-lines @ or changed-lines ! ;
+: all-changed ( -- ) 65535 changed-lines ! ;
+
+: scroll ( -- )
+  1 screen-line screen-text 15 21 * move  15 screen-line 21 bl fill  all-changed ;
+: next-row ( -- )
+  0 screen-column !  screen-row @ 15 = if scroll else 1 screen-row +! then ;
+: add-to-screen ( char -- )
+  screen-column @ 21 = if next-row then
+  screen-row @ screen-line screen-column @ + c!
+  screen-row @ has-changed  1 screen-column +! ;
+
+\ 10 begins a new line, and 8 is Backspace. Other control characters have no effect.
+: type-on-screen ( char -- )
+  dup 10 = if drop next-row exit then
+  dup 8 = if drop screen-column @ 1- 0 max screen-column ! exit then
+  dup 31 > if add-to-screen else drop then ;
+
+\ Forth keeps the last 255 characters that it has shown in a ring. Take the new ones.
+variable next-output-place
+: ignore-old-output ( -- ) output-end @ next-output-place ! ;
+: take-output ( -- )
+  begin next-output-place @ output-end @ <> while
+    next-output-place @ output-buffer + c@ type-on-screen
+    next-output-place @ 1+ 255 and next-output-place !
+  repeat ;
+
+: screen-clear ( -- )
+  screen-text 16 21 * bl fill  all-changed
+  0 screen-column ! 0 screen-row !  ignore-old-output ;
+
+\ A line is 126 columns of pixels, and then 2 dark ones.
+create line-message 64 c, 128 allot  line-message 1+ 128 erase
+: add-shape ( char place -- )
+  6 * line-message 1+ +  swap dup has-shape? 0= if drop 127 then
+  shape swap 5 move ;
+: draw-line ( line -- )
+  dup screen-line 21 0 do dup i + c@ i add-shape loop drop
+  0 swap oled-place  line-message 129 oled i2c-write ;
+
+: lowest-line ( bits -- line )
+  0 begin over 1 and 0= while 1+ swap 1 rshift swap repeat swap drop ;
+: draw-changed-line ( -- )
+  changed-lines @ dup if
+    lowest-line  1 over lshift invert changed-lines @ and changed-lines !
+    draw-line
+  else drop then ;
+
+\ The program may have chosen its device already, so choose that one again afterwards.
+: draw-if-free ( -- )
+  i2c-free? if i2c-device @ >r draw-changed-line r> i2c-talk-to then ;
+
+\ OLED-ON shows everything that Forth shows, from now on. It uses EVERY.
+: look-after-screen ( -- ) take-output draw-if-free ;
+: oled-on ( -- )
+  timer-off oled-start screen-clear  ['] look-after-screen 20 every ;
+: oled-off ( -- ) timer-off ;

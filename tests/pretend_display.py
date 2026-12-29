@@ -18,12 +18,15 @@ class PretendDisplay:
         self.page = 0
         self.column = 0
         self.settings: dict[int, int] = {}
+        self.lines_drawn: list[int] = []  # only whole lines
 
     def receive(self, message: bytes) -> None:
         kind, rest = message[0], message[1:]
         if kind == COMMANDS:
             self.obey(rest)
         elif kind == PIXELS:
+            if len(rest) == 128:
+                self.lines_drawn.append(self.page)
             for byte in rest:
                 self.pages[self.page][self.column] = byte
                 self.column = (self.column + 1) % 128  # the page does not change
