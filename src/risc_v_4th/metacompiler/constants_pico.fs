@@ -77,6 +77,9 @@ be0 constant meiea
 00020002 constant allow-uart-interrupt      \ group 2, number 1
 
 \ MEIPRA says which go first, in groups of 4 with 4 bits for each. The others have 0.
+be2 constant meifa                  \ writing to it makes an interrupt happen
+40000000 constant make-usb-interrupt        \ group 0, number 14
+
 be3 constant meipra
 00100008 constant put-uart-first            \ group 8, number 1
 

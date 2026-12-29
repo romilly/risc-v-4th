@@ -33,12 +33,15 @@ variable new-text-length
   source >in ! drop                 \ do not interpret the last line
   align ;
 
+\ A whole kernel has too many labels for the space that the assembler has for them, so
+\ use a bigger one. Nothing checks that they fit.
+create image-label-space 16384 allot
+
 \ Start an image that will run at this target address. See IMAGE-OFFSET in assembler.fs.
-\ A whole kernel uses about 6700 of the 8192 bytes that the assembler has for labels.
 variable image-start
 variable image-end
 : image ( target -- )
-  new-labels 0 image-words !
+  new-labels 0 image-words !  image-label-space label-here !
   here - image-offset !
   here image-start ! ;
 

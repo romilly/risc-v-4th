@@ -74,7 +74,7 @@ This builds an image with one word in it. In the project's folder, start Forth w
 
 ```text
 > include src/risc_v_4th/metacompiler/image.fs
-src/risc_v_4th/metacompiler/image.fs: 229 lines loaded
+src/risc_v_4th/metacompiler/image.fs: 232 lines loaded
 > also assembler
 ok
 ```

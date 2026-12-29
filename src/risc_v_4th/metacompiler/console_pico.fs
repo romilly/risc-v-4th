@@ -1,6 +1,7 @@
 \ The console for a Pico 2 or a Pico Plus 2 W, which is a UART. See uart_pico.fs.
+\ USB is a second console, which copy.fs and usb_pico.fs look after.
 
-\ send_character: send the character code in a0. Uses t0 and t1.
+\ send_character: send the character code in a0. Uses t0, t1 and t2.
 label send_character
   t0 uart li,
 label wait_until_ready
@@ -8,6 +9,13 @@ label wait_until_ready
   t1 t1 cannot-send andi,
   t1 to wait_until_ready bnez,
   a0 uart-data t0 sw,
+  to copy_output j,         \ that code returns for us
+
+\ announce_change: there is something to send by USB, or room for more characters from
+\ it. Interrupt Forth, so that RUN-USB in usb_pico.fs can deal with it. Uses t0.
+label announce_change
+  t0 make-usb-interrupt li,
+  zero t0 meifa csrrs,
   ret,
 
 \ outside_interrupt: find out whether it is from the console, or from a pin. The number
@@ -49,7 +57,7 @@ label listen_to_console
   t0 uart li,
   t1 when-received li,
   t1 uart-interrupts t0 sw,
-  ret,
+  to announce_change j,
 
 \ ignore_console: make no interrupts, but keep the characters. Uses t0.
 label ignore_console

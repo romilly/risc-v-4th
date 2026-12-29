@@ -5,13 +5,11 @@ registers. ASK does what the chip does when a question arrives, and SENT does wh
 does when the PC has taken a packet. Only a board can show that a PC understands.
 """
 
-import re
 import shutil
 
 import pytest
 from hamcrest import assert_that, contains_string, empty, equal_to
 
-from risc_v_4th.adapters.metacompiler import FORTH_SOURCE
 from tests.test_pins import pretend_pico
 
 pytestmark = pytest.mark.skipif(
@@ -30,14 +28,8 @@ CHIP = """hex
 
 
 def last_line(line: str, more_words: str = "") -> str:
-    """Load the USB words, with pretend registers, then type a line in hexadecimal."""
-    pretend = re.sub(
-        r"^[0-9a-f]{8} constant (\S+)",
-        r"create \1 4000 allot \1 4000 0 fill",
-        (FORTH_SOURCE / "usb_pico.fs").read_text(),
-        flags=re.M,
-    )
-    screen = pretend_pico().run(f"{pretend}\n{CHIP}{more_words}{line}\n")
+    """Type a line in hexadecimal at a Pico's Forth that has pretend registers."""
+    screen = pretend_pico().run(f"{CHIP}{more_words}{line}\n")
     mistakes = [shown for shown in screen.splitlines() if shown.endswith(" ?")]
     assert_that(mistakes, empty())
     return screen.splitlines()[-1].removeprefix(f"{line} ")
@@ -81,6 +73,10 @@ def test_forth_answers_what_a_pc_asks(line: str, answer: str) -> None:
 
 # The PC chooses the configuration, then a program there opens the serial port.
 CONNECT = "0 10900 ask sent 0 12221 ask sent"
+CLOSE = "0 2221 ask sent"
+
+# Input from the test itself is in the same buffer as characters from USB. So ALONE
+# empties it, holds the interrupts while a word runs, then adds the 4 that ends a test.
 CHARACTERS = """hex
 : to-pc ( -- ) usb-memory 90 + @ u. ;
 : from-pc ( -- ) usb-memory 94 + @ u. ;
@@ -88,11 +84,21 @@ CHARACTERS = """hex
 : arrive ( address length -- )
   dup >r usb-memory 1c0 + swap move  r> 8000 or usb-memory 94 + !
   20 usb 58 + ! 10 happen ;
-: typed ( "text" -- ) parse-name arrive ;
 : many ( n -- ) 0 do s" 0123456789012345678901234567890123456789" arrive loop ;
-: keys ( n -- ) 0 do usb-key emit loop ;
-: greet ( -- ) s" hello" usb-type ;
+: keys ( n -- ) 0 do key emit loop ;
+variable subject
+: by-itself ( -- )
+  input-end @ input-start !  subject @ execute  input-end @ input-start !
+  4 input-end @ input-buffer + c!  input-end @ 1+ ff and input-end ! ;
+: alone ( word -- ) subject ! ['] by-itself critical ;
+: greet ( -- ) s" hello" type ;
 : show-packet ( length -- ) usb-memory 200 + swap type ;
+: xs ( n -- ) 0 do [char] x emit loop ;
+: one ( -- ) s" abc" arrive from-pc 3 keys ;
+: two ( -- ) s" ab" arrive s" c" arrive from-pc 3 keys ;
+: too-many ( -- ) 5 many from-pc 8 keys 0 happen from-pc 1 keys 0 happen from-pc ;
+create ctrl-c-then-4 3 c, 4 c,
+: press-ctrl-c ( -- ) ctrl-c-then-4 2 arrive ;
 """
 
 
@@ -102,24 +108,45 @@ CHARACTERS = """hex
         # 400 means that the controller can use the buffer, and 40 is its size. 2000
         # changes with each packet, and the first one does not have it.
         (f"{CONNECT} from-pc", "440 ok"),
-        (f"{CONNECT} typed abc from-pc 3 keys depth .", "2440 abc0 ok"),
-        (f"{CONNECT} typed ab typed c from-pc 3 keys", "440 abcok"),
+        (f"{CONNECT} ' one alone depth .", "2440 abc0 ok"),
+        (f"{CONNECT} ' two alone", "440 abcok"),
         # There are 40 characters, 28 in hexadecimal, in each packet. After 5 of them
         # there is no room for a whole packet, so the PC must wait until some are read.
-        (f"{CONNECT} 5 many from-pc 8 keys from-pc 1 keys from-pc",
-         "8028 012345678028 82440 ok"),
-        (f"{CONNECT} greet to-pc 5 show-packet depth .", "8405 hello0 ok"),
-        (f"{CONNECT} greet taken greet to-pc", "A405 ok"),
+        (f"{CONNECT} ' too-many alone", "8028 012345678028 82440 ok"),
+        # Forth types on the screen as usual, and the PC gets a copy.
+        (f"{CONNECT} greet 0 happen to-pc 5 show-packet depth .",
+         "hello8405 hello0 ok"),
+        # The second packet has 8005 and a space as well.
+        (f"{CONNECT} greet 0 happen taken to-pc greet 0 happen to-pc",
+         "hello8005 helloA40A ok"),
+        # 63 characters are 3f. Then come the other 7, and 5 from TO-PC.
+        (f"{CONNECT} 46 xs 0 happen to-pc taken to-pc",
+         f"{'x' * 70}843F A40C ok"),
         # If no program on the PC has the port open, nobody would take the packet.
-        ("0 10900 ask sent greet greet to-pc depth .", "0 0 ok"),
-        (f"{CONNECT} greet taken 0 2221 ask sent greet to-pc", "8005 ok"),
+        ("0 10900 ask sent greet 0 happen to-pc depth .", "hello0 0 ok"),
+        (f"{CONNECT} {CLOSE} greet 0 happen to-pc", "hello0 ok"),
+        # The same is true if the cable is unplugged, or the PC is asleep. 10 in the
+        # status says so. The 4000 says that this has changed, and 8000 that it is over.
+        (f"{CONNECT} 10 usb 50 + ! 4000 happen copying-output @ .", "0 ok"),
+        (f"{CONNECT} 10 usb 50 + ! 4000 happen 0 usb 50 + ! 8000 happen "
+         "copying-output @ .", "-1 ok"),
+        # A word that runs without interrupts cannot wait for USB. It must still finish.
+        (f"{CONNECT} : flood 200 xs ; ' flood critical {CLOSE} depth .",
+         f"{'x' * 512}0 ok"),
         # A PC that starts again expects the first packet not to have the 2000.
-        (f"{CONNECT} greet taken typed a 1000 happen {CONNECT} greet to-pc from-pc",
-         "8405 440 ok"),
+        (f"{CONNECT} greet 0 happen taken 1000 happen {CONNECT} greet 0 happen "
+         "to-pc from-pc", "hellohello8405 440 ok"),
     ],
 )
 def test_characters_go_to_the_pc_and_back(line: str, answer: str) -> None:
     assert_that(last_line(line, CHARACTERS), equal_to(answer))
+
+
+def test_ctrl_c_from_the_pc_stops_a_program() -> None:
+    # It must arrive in an interrupt, so let the timer make one.
+    line = f"{CONNECT} ' press-ctrl-c 1 every : forever begin again ; forever"
+    screen = pretend_pico().run(f"{CHIP}{CHARACTERS}{line}\n")
+    assert_that(screen.splitlines()[-1], equal_to("stopped"))
 
 
 def test_configuration_describes_itself_correctly() -> None:

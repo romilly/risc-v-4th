@@ -1,6 +1,6 @@
 \ The console for QEMU's generic RISC-V board.
 
-\ send_character: send the character code in a0. Uses t0 and t1.
+\ send_character: send the character code in a0. Uses t0, t1 and t2.
 label send_character
   t0 uart li,
 label wait_until_ready
@@ -8,6 +8,10 @@ label wait_until_ready
   t1 t1 ready-to-send andi,
   t1 to wait_until_ready beqz,
   a0 0 t0 sb,
+  to copy_output j,         \ that code returns for us
+
+\ announce_change: there is no second console here to tell.
+label announce_change
   ret,
 
 \ outside_interrupt: only the console makes interrupts here.

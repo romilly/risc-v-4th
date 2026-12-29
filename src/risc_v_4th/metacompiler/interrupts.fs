@@ -16,10 +16,18 @@ label interrupt
 \ The buffer is a ring: after its last place comes its first. Only the interrupt changes
 \ INPUT_END, except that Ctrl-C empties the buffer, and only receive_character changes
 \ INPUT_START. So neither can spoil what the other is doing.
+\
+\ These have names so that usb_pico.fs can use them too.
+header INPUT-BUFFER
+address-of variable_code
 label input_buffer
   256 zeros
+header INPUT-START
+address-of variable_code
 label input_start           \ the place of the oldest character
   0 ,
+header INPUT-END
+address-of variable_code
 label input_end             \ the place for the next one to arrive
   0 ,
 
@@ -65,8 +73,14 @@ label interrupt_is_over
 label stop_program
   t0 to input_start la,
   t1 0 t0 sw,
+label stop_and_report
   ip to stopped_thread la,
   to start_again j,
+
+\ STOP-PROGRAM ( -- ) stop the program that was running, as Ctrl-C does. It is for words
+\ that interrupts run.
+header STOP-PROGRAM
+address-of stop_and_report
 
 label saved_registers
   20 cells zeros

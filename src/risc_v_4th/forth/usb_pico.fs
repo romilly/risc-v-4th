@@ -1,5 +1,5 @@
-\ The Pico's own USB socket, as a serial port. USB-TYPE and USB-KEY send and
-\ receive characters. The prompt does not use them yet.
+\ The Pico's own USB socket, as a serial port. It works at the same time as
+\ the one on GP0 and GP1: Forth listens to both, and what it shows goes to both.
 \
 \ When a device is plugged in, the PC asks it questions, such as what it is. The chip
 \ interrupts Forth when a question arrives. Section numbers refer to the RP2350
@@ -27,6 +27,8 @@ usb 90 + constant watched-events
 \ Events. Each has a bit in USB-EVENTS.
 10 constant packet-finished
 1000 constant pc-reset
+4000 constant suspended             \ or no longer suspended
+8000 constant resumed
 10000 constant question-arrived
 
 \ Reset some parts of the chip, then wait until they are ready (section 7.5).
@@ -125,62 +127,59 @@ usb-memory 94 + constant receiving-characters
 usb-memory 1c0 + constant characters-in
 usb-memory 200 + constant characters-out
 
+\ The kernel keeps characters in two rings. Each has 256 places, and after the last one
+\ comes the first. interrupts.fs has the ring for characters that arrive, whether from
+\ USB or the UART. copy.fs has the one for characters to send.
+: after ( place -- next ) 1+ ff and ;
+: how-many ( start end -- n ) @ swap @ - ff and ;
+: make-empty ( start end -- ) @ swap ! ;
+
 variable next-out-odd               \ ODD or 0, for the next packet to the PC
 variable next-in-odd                \ the same, for the next one from the PC
-variable pc-is-listening            \ true if a program has opened the port
-variable expecting                  \ true if the controller has the buffer
-
-\ Characters from the PC wait in a ring, like those from the UART in interrupts.fs.
-create ring 100 allot
-variable oldest                     \ the place of the oldest character
-variable newest                     \ the place for the next one to arrive
-
-: after ( place -- next ) 1+ ff and ;
-: how-many ( -- n ) newest @ oldest @ - ff and ;
-: keep ( character -- ) newest @ ring + c!  newest @ after newest ! ;
+variable expecting                  \ true if a packet has not reached the ring yet
+variable stopping                   \ true if Ctrl-C has arrived
+variable port-is-open               \ true if a program on the PC is using the port
 
 \ Ask for another packet, if there is room for a full one. Until then, the controller
-\ makes the PC wait. A packet that has arrived may not be in the ring yet, so EXPECTING
-\ says whether the buffer is free, and the controller's own bit does not.
+\ makes the PC wait.
 : expect-characters ( -- )
-  expecting @ 0=  how-many c0 <  and if
+  expecting @ 0=  input-start input-end how-many c0 <  and if
     true expecting !  40 next-in-odd @ or receiving-characters hand-over
     next-in-odd @ odd xor next-in-odd !
   then ;
 
+\ 3 is Ctrl-C. It also makes Forth forget what was typed before it.
+: take-character ( character -- )
+  dup 3 = if drop  input-start input-end make-empty  true stopping !  exit then
+  input-end @ input-buffer + c!  input-end @ after input-end ! ;
+
 : characters-arrived ( -- )
   receiving-characters @ 3ff and
-  characters-in swap begin dup while over c@ keep  1- swap 1+ swap repeat 2drop
-  0 expecting !  expect-characters ;
+  characters-in swap begin dup while over c@ take-character  1- swap 1+ swap repeat
+  2drop  0 expecting ! ;
 
-\ Wait for a character from the PC.
-: usb-key ( -- character )
-  begin how-many until
-  oldest @ ring + c@  oldest @ after oldest !
-  ['] expect-characters critical ;
-
-\ Wait until the PC has taken the last packet. If nobody is listening, it never will.
-: wait-for-pc ( -- )
-  begin sending-characters @ available and 0=  pc-is-listening @ 0=  or until ;
-
-: send-characters ( address length -- )
-  wait-for-pc  pc-is-listening @ 0= if 2drop exit then
-  dup >r characters-out swap move
-  r> full or next-out-odd @ or sending-characters hand-over
+\ Send some of the ring, if the PC has taken the last packet. A packet could have 64
+\ characters, but after a full one a PC may wait for more before it shows them. So send
+\ up to 63, which is 3f.
+: next-output ( -- character )
+  output-start @ dup after output-start !  output-buffer + c@ ;
+: send-characters ( -- )
+  sending-characters @ available and if exit then
+  output-start output-end how-many 3f min  dup 0= if drop exit then
+  dup 0 do next-output characters-out i + c! loop
+  full or next-out-odd @ or sending-characters hand-over
   next-out-odd @ odd xor next-out-odd ! ;
 
-\ A packet could have 64 characters, but after a full one a PC may wait for more before
-\ it shows them. So send up to 63, which is 3f.
-: usb-type ( address length -- )
-  begin dup while
-    2dup 3f min  dup >r send-characters
-    r@ -  swap r> + swap
-  repeat 2drop ;
+\ Copy output only if a program will take it, or Forth would wait for ever. The 10 is
+\ there when the cable is unplugged, or the PC is asleep.
+: copy-or-not ( -- )
+  port-is-open @  usb-status @ 10 and 0=  and  dup copying-output !
+  0= if output-start output-end make-empty then ;
 
 \ Forget everything about the last PC, or the last time that it chose a configuration.
 : start-characters ( -- )
-  0 pc-is-listening !  0 expecting !  0 next-out-odd !  0 next-in-odd !
-  0 sending-characters !  0 receiving-characters !  newest @ oldest ! ;
+  0 port-is-open !  copy-or-not  0 expecting !  0 next-out-odd !  0 next-in-odd !
+  0 sending-characters !  0 receiving-characters ! ;
 
 \ --- Answering questions
 
@@ -213,7 +212,7 @@ variable new-address                \ 0, or the one that the PC has just given u
   ac000180 usb-memory 8 + !         \ 81
   a8000200 usb-memory 10 + !        \ 82
   a80001c0 usb-memory 14 + !        \ 2
-  start-characters expect-characters ;
+  start-characters ;
 
 \ In a question, the low byte says what kind it is. If its top bit is set, the PC wants
 \ an answer. If not, it is telling us something.
@@ -225,7 +224,7 @@ variable new-address                \ 0, or the one that the PC has just given u
   dup 21a1 = if drop line-speed 7 reply exit then
   dup 80 and if drop refuse exit then
   dup 500 = if details new-address ! then
-  dup 2221 = if details 1 and 0= 0= pc-is-listening ! then
+  dup 2221 = if details 1 and 0= 0= port-is-open ! copy-or-not then
   900 = if configure then
   wanted if true data-is-coming ! expect-packet else acknowledge then ;
 
@@ -256,20 +255,28 @@ variable new-address                \ 0, or the one that the PC has just given u
 \ If a word here makes a mistake, Forth returns to the prompt from there. So watch no
 \ events until this has finished, or the mistake would be made again and again.
 : watch-events ( -- )
-  packet-finished pc-reset or question-arrived or watched-events ! ;
+  [ packet-finished pc-reset or suspended or resumed or question-arrived or ] literal
+  watched-events ! ;
 : run-usb ( -- )
   0 watched-events !
   usb-events @
   dup pc-reset and if forget-pc then
   dup packet-finished and if deal-with-packets then
+  dup suspended and if 10 usb-status ! copy-or-not then
+  dup resumed and if 800 usb-status ! copy-or-not then
   question-arrived and if 20000 usb-status ! answer-question then
-  watch-events ;
+  chosen-configuration c@ if expect-characters send-characters then
+  watch-events
+  stopping @ if 0 stopping ! stop-program then ;
 
 \ --- Starting
 
+\ The kernel also makes this interrupt, when it has more to send, or more room.
+\
 \ USB is number 14 of the interrupts from outside. be0 is MEIEA (section 3.8.6.1.1).
 code allow-usb ( -- ) t0 40000000 li, zero t0 be0 csrrs, end-code
 : run-devices ( -- ) run-usb run-pin-words ;
+' run-devices device-handler !
 
 \ The last line tells the PC that a device is here. The numbers before it connect the
 \ controller to the socket, and say that there is power.
@@ -277,6 +284,7 @@ code allow-usb ( -- ) t0 40000000 li, zero t0 be0 csrrs, end-code
   start-usb-clock  10000000 restart-part
   usb-memory 1000 0 fill
   9 usb-pins !  0c usb-power !  1 usb-control !
-  ['] run-devices device-handler !  watch-events allow-usb
+  watch-events allow-usb
   20010000 usb-connection ! ;
 decimal
+usb-start-up

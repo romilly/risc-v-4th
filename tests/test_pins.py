@@ -37,6 +37,8 @@ def pretend_pico() -> QemuImageRunner:
     qemu_timer = (FORTH_SOURCE / "timer_qemu.fs").read_text()
     fast_timer = qemu_timer.replace("10000 constant", "100 constant")
     before, after = core_text(PICO).split(pico_timer)
+    # Pretend registers are never ready, so do not start USB.
+    after = after.replace("\nusb-start-up\n", "\n")
     pins = use_memory(pico_timer) + fast_timer + use_memory(after)
     return QemuImageRunner(metacompile(QEMU, QemuRunner(), before + pins))
 
@@ -101,7 +103,7 @@ PINS = """hex variable count
          "11 ok"),
         ("' add-1 f when-pin-falls 0 press show depth .", "0 0 ok"),
         # The interrupt runs them.
-        ("device-handler @ ' run-pin-words = .", "-1 ok"),
+        ("device-handler @ ' run-devices = .", "-1 ok"),
     ],
 )
 def test_word_runs_when_a_pin_changes(line: str, answer: str) -> None:

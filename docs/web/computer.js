@@ -18,7 +18,10 @@ const PIN_FUNCTIONS = 0x40028000;
 const PADS = 0x40038000;
 const CRYSTAL = 0x40048000;
 const PLL = 0x40050000;
+const USB_PLL = 0x40058000;
 const SERIAL_PORT = 0x40070000;
+const USB_MEMORY = 0x50100000;                 // nothing is ever connected to this USB
+const USB = 0x50110000;
 const SIO = 0xd0000000;
 
 const SYSTEM_CLOCK_CONTROL = 0x3c;
@@ -141,7 +144,8 @@ export class Computer {
       case SERIAL_PORT: return this.loadFromSerialPort(offset);
       // These are ready at once, so that Forth does not have to wait.
       case RESETS: return -1;
-      case CRYSTAL: case PLL: return READY;
+      case CRYSTAL: case PLL: case USB_PLL: return READY;
+      case USB_MEMORY: case USB: return 0;
       case CLOCKS: return offset === SYSTEM_CLOCK_SELECTED ? 1 << this.systemClock : 0;
       default: throw new Trap(NO_MEMORY, address);
     }
@@ -157,7 +161,7 @@ export class Computer {
         if (offset === SERIAL_DATA) this.send(value & 255);
         if (offset === SERIAL_INTERRUPTS) this.serialInterrupts = value;
         break;
-      case RESETS: case CRYSTAL: case PLL: break;
+      case RESETS: case CRYSTAL: case PLL: case USB_PLL: case USB_MEMORY: case USB: break;
       case CLOCKS:
         if (offset === SYSTEM_CLOCK_CONTROL) this.systemClock = value & 1;
         break;
