@@ -70,7 +70,8 @@ def test_draws_only_lines_that_changed() -> None:
 
 
 def test_does_not_draw_while_a_program_uses_i2c() -> None:
-    busy = "24 i2c-status ! : draw-all 10 0 do draw-if-free loop ; screen-clear draw-all"
+    draw_all = ": draw-all 10 0 do draw-if-free loop ;"
+    busy = f"{draw_all} 24 i2c-status ! screen-clear draw-all"
     assert_that(display_after(busy).lines_drawn, equal_to([]))
 
 
