@@ -1,5 +1,5 @@
-\ The Pico's own USB socket, as a serial port. So far a PC can recognise the port, but
-\ it carries no characters.
+\ The Pico's own USB socket, as a serial port. USB-TYPE and USB-KEY send and
+\ receive characters. The prompt does not use them yet.
 \
 \ When a device is plugged in, the PC asks it questions, such as what it is. The chip
 \ interrupts Forth when a question arrives. Section numbers refer to the RP2350
@@ -117,6 +117,71 @@ variable next-odd                   \ ODD or 0, for the next packet to send
   next-odd @ odd xor next-odd ! ;
 : expect-packet ( -- ) 40 odd or receiving hand-over ;
 
+\ --- Characters
+
+\ Endpoint 82 sends characters to the PC, and endpoint 2 receives them.
+usb-memory 90 + constant sending-characters
+usb-memory 94 + constant receiving-characters
+usb-memory 1c0 + constant characters-in
+usb-memory 200 + constant characters-out
+
+variable next-out-odd               \ ODD or 0, for the next packet to the PC
+variable next-in-odd                \ the same, for the next one from the PC
+variable pc-is-listening            \ true if a program has opened the port
+variable expecting                  \ true if the controller has the buffer
+
+\ Characters from the PC wait in a ring, like those from the UART in interrupts.fs.
+create ring 100 allot
+variable oldest                     \ the place of the oldest character
+variable newest                     \ the place for the next one to arrive
+
+: after ( place -- next ) 1+ ff and ;
+: how-many ( -- n ) newest @ oldest @ - ff and ;
+: keep ( character -- ) newest @ ring + c!  newest @ after newest ! ;
+
+\ Ask for another packet, if there is room for a full one. Until then, the controller
+\ makes the PC wait. A packet that has arrived may not be in the ring yet, so EXPECTING
+\ says whether the buffer is free, and the controller's own bit does not.
+: expect-characters ( -- )
+  expecting @ 0=  how-many c0 <  and if
+    true expecting !  40 next-in-odd @ or receiving-characters hand-over
+    next-in-odd @ odd xor next-in-odd !
+  then ;
+
+: characters-arrived ( -- )
+  receiving-characters @ 3ff and
+  characters-in swap begin dup while over c@ keep  1- swap 1+ swap repeat 2drop
+  0 expecting !  expect-characters ;
+
+\ Wait for a character from the PC.
+: usb-key ( -- character )
+  begin how-many until
+  oldest @ ring + c@  oldest @ after oldest !
+  ['] expect-characters critical ;
+
+\ Wait until the PC has taken the last packet. If nobody is listening, it never will.
+: wait-for-pc ( -- )
+  begin sending-characters @ available and 0=  pc-is-listening @ 0=  or until ;
+
+: send-characters ( address length -- )
+  wait-for-pc  pc-is-listening @ 0= if 2drop exit then
+  dup >r characters-out swap move
+  r> full or next-out-odd @ or sending-characters hand-over
+  next-out-odd @ odd xor next-out-odd ! ;
+
+\ A packet could have 64 characters, but after a full one a PC may wait for more before
+\ it shows them. So send up to 63, which is 3f.
+: usb-type ( address length -- )
+  begin dup while
+    2dup 3f min  dup >r send-characters
+    r@ -  swap r> + swap
+  repeat 2drop ;
+
+\ Forget everything about the last PC, or the last time that it chose a configuration.
+: start-characters ( -- )
+  0 pc-is-listening !  0 expecting !  0 next-out-odd !  0 next-in-odd !
+  0 sending-characters !  0 receiving-characters !  newest @ oldest ! ;
+
 \ --- Answering questions
 
 \ A question is 8 bytes. These are its parts.
@@ -147,7 +212,8 @@ variable new-address                \ 0, or the one that the PC has just given u
   details chosen-configuration c!
   ac000180 usb-memory 8 + !         \ 81
   a8000200 usb-memory 10 + !        \ 82
-  a80001c0 usb-memory 14 + ! ;      \ 2
+  a80001c0 usb-memory 14 + !        \ 2
+  start-characters expect-characters ;
 
 \ In a question, the low byte says what kind it is. If its top bit is set, the PC wants
 \ an answer. If not, it is telling us something.
@@ -159,6 +225,7 @@ variable new-address                \ 0, or the one that the PC has just given u
   dup 21a1 = if drop line-speed 7 reply exit then
   dup 80 and if drop refuse exit then
   dup 500 = if details new-address ! then
+  dup 2221 = if details 1 and 0= 0= pc-is-listening ! then
   900 = if configure then
   wanted if true data-is-coming ! expect-packet else acknowledge then ;
 
@@ -179,11 +246,12 @@ variable new-address                \ 0, or the one that the PC has just given u
 : deal-with-packets ( -- )
   finished-packets @  dup finished-packets !        \ this clears them
   dup 1 and if packet-was-sent then
-  2 and if packet-was-received then ;
+  dup 2 and if packet-was-received then
+  20 and if characters-arrived then ;
 
 : forget-pc ( -- )
   80000 usb-status !  0 usb !  0 new-address !  0 data-is-coming !
-  0 chosen-configuration c! ;
+  0 chosen-configuration c!  start-characters ;
 
 \ If a word here makes a mistake, Forth returns to the prompt from there. So watch no
 \ events until this has finished, or the mistake would be made again and again.

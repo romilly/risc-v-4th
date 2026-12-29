@@ -29,7 +29,7 @@ CHIP = """hex
 """
 
 
-def last_line(line: str) -> str:
+def last_line(line: str, more_words: str = "") -> str:
     """Load the USB words, with pretend registers, then type a line in hexadecimal."""
     pretend = re.sub(
         r"^[0-9a-f]{8} constant (\S+)",
@@ -37,7 +37,7 @@ def last_line(line: str) -> str:
         (FORTH_SOURCE / "usb_pico.fs").read_text(),
         flags=re.M,
     )
-    screen = pretend_pico().run(f"{pretend}\n{CHIP}{line}\n")
+    screen = pretend_pico().run(f"{pretend}\n{CHIP}{more_words}{line}\n")
     mistakes = [shown for shown in screen.splitlines() if shown.endswith(" ?")]
     assert_that(mistakes, empty())
     return screen.splitlines()[-1].removeprefix(f"{line} ")
@@ -77,6 +77,49 @@ GET_CONFIGURATION = "ff0000 2000680 ask"
 )
 def test_forth_answers_what_a_pc_asks(line: str, answer: str) -> None:
     assert_that(last_line(line), equal_to(answer))
+
+
+# The PC chooses the configuration, then a program there opens the serial port.
+CONNECT = "0 10900 ask sent 0 12221 ask sent"
+CHARACTERS = """hex
+: to-pc ( -- ) usb-memory 90 + @ u. ;
+: from-pc ( -- ) usb-memory 94 + @ u. ;
+: taken ( -- ) usb-memory 90 + dup @ 400 invert and swap ! 10 usb 58 + ! 10 happen ;
+: arrive ( address length -- )
+  dup >r usb-memory 1c0 + swap move  r> 8000 or usb-memory 94 + !
+  20 usb 58 + ! 10 happen ;
+: typed ( "text" -- ) parse-name arrive ;
+: many ( n -- ) 0 do s" 0123456789012345678901234567890123456789" arrive loop ;
+: keys ( n -- ) 0 do usb-key emit loop ;
+: greet ( -- ) s" hello" usb-type ;
+: show-packet ( length -- ) usb-memory 200 + swap type ;
+"""
+
+
+@pytest.mark.parametrize(
+    ("line", "answer"),
+    [
+        # 400 means that the controller can use the buffer, and 40 is its size. 2000
+        # changes with each packet, and the first one does not have it.
+        (f"{CONNECT} from-pc", "440 ok"),
+        (f"{CONNECT} typed abc from-pc 3 keys depth .", "2440 abc0 ok"),
+        (f"{CONNECT} typed ab typed c from-pc 3 keys", "440 abcok"),
+        # There are 40 characters, 28 in hexadecimal, in each packet. After 5 of them
+        # there is no room for a whole packet, so the PC must wait until some are read.
+        (f"{CONNECT} 5 many from-pc 8 keys from-pc 1 keys from-pc",
+         "8028 012345678028 82440 ok"),
+        (f"{CONNECT} greet to-pc 5 show-packet depth .", "8405 hello0 ok"),
+        (f"{CONNECT} greet taken greet to-pc", "A405 ok"),
+        # If no program on the PC has the port open, nobody would take the packet.
+        ("0 10900 ask sent greet greet to-pc depth .", "0 0 ok"),
+        (f"{CONNECT} greet taken 0 2221 ask sent greet to-pc", "8005 ok"),
+        # A PC that starts again expects the first packet not to have the 2000.
+        (f"{CONNECT} greet taken typed a 1000 happen {CONNECT} greet to-pc from-pc",
+         "8405 440 ok"),
+    ],
+)
+def test_characters_go_to_the_pc_and_back(line: str, answer: str) -> None:
+    assert_that(last_line(line, CHARACTERS), equal_to(answer))
 
 
 def test_configuration_describes_itself_correctly() -> None:
