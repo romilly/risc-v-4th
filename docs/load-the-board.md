@@ -2,7 +2,7 @@
 
 You need:
 
-- a Raspberry Pi Pico 2 with header pins. A [Pico Plus 2 W](#using-a-pico-plus-2-w) also works.
+- a Raspberry Pi Pico 2 with header pins. A Pimoroni [Pico Plus 2 W](#using-a-pico-plus-2-w) also works.
 - a USB cable for it that carries data. Some cables only carry power.
 - a **3.3 V** FTDI serial cable, such as the TTL-232R-3V3, or a [Raspberry Pi Debug Probe](#using-a-debug-probe)
 - three jump wires, to join an FTDI cable to the pins
@@ -22,9 +22,9 @@ Unplug both USB cables first. Hold the board with its USB socket at the top. Pin
 
 | Pico 2 | FTDI cable |
 |---|---|
-| pin 6 (GP4, the board sends) | yellow (RXD) |
-| pin 7 (GP5, the board receives) | orange (TXD) |
-| pin 8 (GND) | black (GND) |
+| pin 1 (GP0, the board sends) | yellow (RXD) |
+| pin 2 (GP1, the board receives) | orange (TXD) |
+| pin 3 (GND) | black (GND) |
 | | red, brown and green: **do not connect** |
 
 The FTDI cable's red wire carries 5 V, which could damage the board. Do not push the cable's own plug onto the pins, because its wires are in a different order.
@@ -35,9 +35,9 @@ The Raspberry Pi Debug Probe can take the place of the FTDI cable. It comes with
 
 | Pico 2 | Debug Probe |
 |---|---|
-| pin 6 (GP4, the board sends) | yellow |
-| pin 7 (GP5, the board receives) | orange |
-| pin 8 (GND) | black |
+| pin 1 (GP0, the board sends) | yellow |
+| pin 2 (GP1, the board receives) | orange |
+| pin 3 (GND) | black |
 
 The probe does not power the board, so each needs its own USB cable. In the steps below, plug in the probe where they say the FTDI cable.
 
@@ -66,6 +66,7 @@ Flash keeps what is in it when the power is off. If Forth is there, it starts wh
 
 ## If nothing happens
 
+- The serial pins changed in version 0.2.12 of Forth. If your board has an older version, load it again.
 - If no disk appears, make sure that you are holding BOOTSEL as the USB cable goes in. Then try another cable, or plug it straight into the PC instead of a hub.
 - Check that no wire has come loose, and that yellow and orange are the right way round.
 - Only one program can use the serial port. If the browser cannot open it, close any other one, such as `tio`.
@@ -76,16 +77,9 @@ Flash keeps what is in it when the power is off. If Forth is there, it starts wh
 
 ## Using a Pico Plus 2 W
 
-Pimoroni's Pico Plus 2 W runs the same files. If you solder header pins to it, connect it just like a Pico 2. Without them, you can use its 4-pin Qw/ST socket. You need a Qw/ST cable with **4 wires** and loose ends, which is also sold as Qwiic or STEMMA QT. A 3-wire debug cable will not do. Check the colours of your cable, because they can vary.
+Pimoroni's Pico Plus 2 W runs the same files, and you connect it just like a Pico 2. It comes without header pins, so you need to solder some to it first.
 
-| Qw/ST cable | FTDI cable or Debug Probe |
-|---|---|
-| black (GND) | black (GND) |
-| blue (GP4, the board sends) | yellow (RXD) |
-| yellow (GP5, the board receives) | orange (TXD) |
-| red (3.3 V): **do not connect** | an FTDI cable's red, brown and green: **do not connect** |
-
-The two yellow wires do not go together.
+Its Qw/ST socket is free for [sensors and other I2C devices](i2c.md).
 
 Next, try the [Two Minute Tutorial](two-minute-tutorial.md). When you have words that you want to keep, [load them from a file](demos.md#load-a-file).
 

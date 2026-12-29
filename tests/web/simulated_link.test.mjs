@@ -169,3 +169,13 @@ test('stops after bye', async () => {
     assert.equal(connection.state, 'disconnected');
   });
 });
+
+test('the serial port uses GP0 and GP1, and leaves GP4 and GP5 for I2C', () => (
+  withSimulated(async (conversation) => {
+    assert.deepEqual(await answers(conversation, [
+      // The offsets are from the RP2350 datasheet. 2 connects a pin to a serial port.
+      'hex pin-functions 4 + @ . pin-functions c + @ .',
+      'pads 4 + @ . pads 8 + @ .',
+      'pin-functions 24 + @ 2 = . pin-functions 2c + @ 2 = .',
+    ]), ['2 2 ok\n', '52 5A ok\n', '0 0 ok\n']);
+  })));

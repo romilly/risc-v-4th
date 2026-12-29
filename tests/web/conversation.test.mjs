@@ -53,8 +53,8 @@ test('shows what Forth says when nobody has typed a line', () => {
   const conversation = new Conversation(link);
   let heard = '';
   conversation.onStray = (text) => { heard += text; };
-  link.onData(new TextEncoder().encode('risc-v-4th 0.2.11\r\n\x11'));
-  assert.equal(heard, 'risc-v-4th 0.2.11\n');
+  link.onData(new TextEncoder().encode('risc-v-4th 0.2.12\r\n\x11'));
+  assert.equal(heard, 'risc-v-4th 0.2.12\n');
 });
 
 test('gives up waiting if the board is unplugged', async () => {

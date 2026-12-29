@@ -40,16 +40,16 @@ def last_line(line: str) -> str:
 @pytest.mark.parametrize(
     ("line", "answer"),
     [
-        # Function 3 connects GP20 and GP21 to I2C, and 5A pulls them high.
-        ("10 resets 8 + ! i2c-start-up pin-functions a4 + @ . pin-functions ac + @ .",
+        # Function 3 connects GP4 and GP5 to I2C, and 5A pulls them high.
+        ("10 resets 8 + ! i2c-start-up pin-functions 24 + @ . pin-functions 2c + @ .",
          "3 3 ok"),
-        ("10 resets 8 + ! i2c-start-up pads 54 + @ . pads 58 + @ .", "5A 5A ok"),
+        ("10 resets 8 + ! i2c-start-up pads 14 + @ . pads 18 + @ .", "5A 5A ok"),
         ("10 resets 8 + ! i2c-start-up resets 2000 + @ . resets 3000 + @ . depth .",
          "10 10 0 ok"),
-        # The wiring test pulls GP20 low, weakly. A device with power pulls it high.
-        ("100000 sio 4 + ! 14 pulled-high? . 15 pulled-high? . depth .", "-1 0 0 ok"),
-        ("14 pulled-high? drop pads 54 + @ . sio 20 + @ . sio 40 + @ .",
-         "46 100000 100000 ok"),
+        # The wiring test pulls GP4 low, weakly. A device with power pulls it high.
+        ("10 sio 4 + ! 4 pulled-high? . 5 pulled-high? . depth .", "-1 0 0 ok"),
+        ("4 pulled-high? drop pads 14 + @ . sio 20 + @ . sio 40 + @ .",
+         "46 10 10 ok"),
         # The chip says whether a device answered.
         (f"{ENDED} 76 i2c-answers? . i2c 4 + @ . i2c 6c + @ .", "-1 76 1 ok"),
         (f"{NO_ANSWER} 76 i2c-answers? . depth .", "0 0 ok"),

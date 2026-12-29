@@ -130,14 +130,16 @@ The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and co
 
 **Decided:** a UART, joined to the PC by a 3.3 V FTDI cable. Any terminal program can then be used, and no debug probe is needed. It first worked on 27 December 2026, at 115200 bits per second.
 
-UART1 is on GP4 and GP5. On the Pico 2 these are header pins, next to a ground. A Raspberry Pi Debug Probe also works as the serial link: it was first used on 28 December 2026, with a Pico Plus 2 W. That board comes without header pins, but its Qw/ST socket carries the same signals, so a Qw/ST cable with loose ends avoids soldering:
+**Changed on 29 December 2026, in version 0.2.12:** it uses UART0, on GP0 and GP1, which are the usual serial pins on a Pico. It began on GP4 and GP5, because a Pico Plus 2 W comes without header pins and has those in its Qw/ST socket. But people expect to use that socket for I2C, so now it is free for that, and the board needs header pins for its serial link.
 
-| FTDI cable | Signal | Pico 2 | Usual Qw/ST colour |
-|---|---|---|---|
-| black, GND | GND | pin 8 | black |
-| yellow, RXD | GP4, UART1 TX | pin 6 | blue |
-| orange, TXD | GP5, UART1 RX | pin 7 | yellow |
-| **red: do not connect** | | | red |
+| FTDI cable or Debug Probe | Signal | Pin, on either board |
+|---|---|---|
+| yellow, RXD | GP0, UART0 TX | 1 |
+| orange, TXD | GP1, UART0 RX | 2 |
+| black, GND | GND | 3 |
+| **an FTDI cable's red: do not connect** | | |
+
+A Raspberry Pi Debug Probe was first used as the serial link on 28 December 2026.
 
 The 3-pin debug cable is not suitable: it carries the signals for the debugger.
 
@@ -249,14 +251,14 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 ## Suggested next steps
 
-Discussed on 28 December 2026, but not started:
+Discussed on 28 December 2026:
 
-1. **Move the serial link from GP4 and GP5 to GP0 and GP1.** That frees the Pico Plus 2 W's Qw/ST socket for I2C, which students will expect. That board would then need header pins for its serial link. Change `examples/i2c.fs` to GP4 and GP5, and correct `docs/i2c.md`, before publishing them.
+1. **Move the serial link from GP4 and GP5 to GP0 and GP1 (done).** Try I2C through the Pico Plus 2 W's Qw/ST socket, which is now free.
 2. **Use the Pico's own USB socket as the serial port,** so that students need no converter. It is a big job, and QEMU cannot test it. Write it as a file to load over the serial link, and begin with the riskiest part: getting a PC to recognise the Pico. Then send and receive characters, handle Ctrl-C, and build it into the kernel. Keep the serial link on GP0 and GP1.
 
 ## Ideas for later
 
-- **I2C words in the kernel.** They are in `examples/i2c.fs` for now, on GP20 and GP21, and have read and written the registers of a BME680 (28 December 2026). Try a second device before building them in.
+- **I2C words in the kernel.** They are in `examples/i2c.fs` for now, on GP4 and GP5. They have read and written the registers of a BME680 (28 December 2026, when they used GP20 and GP21). Try a second device before building them in.
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
 - **Floating point, in software.** The Pico 2's RISC-V cores have no hardware for it: that belongs to its Arm cores. Forth 2012 makes these words optional. Until then, teach whole numbers in smaller units, with `*/`. It could be a file to load, and QEMU could test nearly all of it.
 - **A Forth for the Pico's Arm cores,** as a separate project. Most of the Forth source, the tests and the web page could be shared, and the metacompiler could build it. It would need its own assembler, primitives, start-up code and interrupts. The main gain would be the original Pico and Pico W, which have no RISC-V cores.

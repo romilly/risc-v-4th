@@ -16,7 +16,7 @@ hex
 40020000 constant resets
 08 constant reset-done
 4000 constant pll-reset             \ bit 14
-08000000 constant uart1-reset       \ bit 27
+04000000 constant uart0-reset       \ bit 26
 200 constant pads-reset             \ bit 9
 40 constant pins-reset              \ bit 6
 
@@ -41,8 +41,8 @@ fabaa0 constant enable-crystal      \ for a crystal of 1 to 15 MHz
 52000 constant divide-by-10         \ 5 in bits 16 to 18, 2 in bits 12 to 14
 
 40028000 constant pins              \ what each pin is connected to
-24 constant pin-4-function
-2c constant pin-5-function
+04 constant pin-0-function
+0c constant pin-1-function
 2 constant uart-function
 
 \ The electrics of each pin. Pins are cut off from the chip until bit 8 is cleared.
@@ -50,12 +50,12 @@ fabaa0 constant enable-crystal      \ for a crystal of 1 to 15 MHz
 \ electrical noise. Bit 3 pulls the receiving pin high, so that it is quiet when no
 \ cable is connected.
 40038000 constant pads
-14 constant pad-4
-18 constant pad-5
+04 constant pad-0
+08 constant pad-1
 52 constant sending-pad
 5a constant receiving-pad
 
-40078000 constant uart              \ UART1 (section 12.1)
+40070000 constant uart              \ UART0 (section 12.1)
 00 constant uart-data
 18 constant uart-flags
 24 constant uart-divisor
@@ -70,18 +70,18 @@ fabaa0 constant enable-crystal      \ for a crystal of 1 to 15 MHz
 50 constant when-received           \ the queue is filling, or has waited for a time
 
 \ Interrupts that come from outside the processor have numbers. The pins have 21 and
-\ UART1 has 34 (section 3.2). MEIEA allows them, in groups of 16. The low bits choose
+\ UART0 has 33 (section 3.2). MEIEA allows them, in groups of 16. The low bits choose
 \ the group, and the high bits have one for each number in it (section 3.8.6.1.1).
 be0 constant meiea
 00200001 constant allow-pin-interrupts      \ group 1, number 5
-00040002 constant allow-uart-interrupt      \ group 2, number 2
+00020002 constant allow-uart-interrupt      \ group 2, number 1
 
 \ MEIPRA says which go first, in groups of 4 with 4 bits for each. The others have 0.
 be3 constant meipra
-01000008 constant put-uart-first            \ group 8, number 2
+00100008 constant put-uart-first            \ group 8, number 1
 
 be4 constant meinext                \ 4 times the number of the interrupt to deal with
-88 constant uart-interrupt-number   \ 4 times 34
+84 constant uart-interrupt-number   \ 4 times 33
 
 decimal
 previous definitions

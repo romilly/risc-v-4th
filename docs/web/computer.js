@@ -18,7 +18,7 @@ const PIN_FUNCTIONS = 0x40028000;
 const PADS = 0x40038000;
 const CRYSTAL = 0x40048000;
 const PLL = 0x40050000;
-const SERIAL_PORT = 0x40078000;
+const SERIAL_PORT = 0x40070000;
 const SIO = 0xd0000000;
 
 const SYSTEM_CLOCK_CONTROL = 0x3c;
@@ -37,7 +37,7 @@ const TICKS_PER_MILLISECOND = 150000;
 const CELL = 2 ** 32;
 
 // Devices that interrupt, as Forth sees them: 4 times their number (section 3.2).
-const SERIAL_INTERRUPT = 4 * 34;
+const SERIAL_INTERRUPT = 4 * 33;
 const PINS_INTERRUPT = 4 * 21;
 
 // Kinds of trap, for loading. For storing, they are 2 more.

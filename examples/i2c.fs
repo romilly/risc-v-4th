@@ -1,5 +1,5 @@
 \ Talk to I2C devices, such as sensors, from a Pico 2 or a Pico Plus 2 W.
-\ Connect a device's SDA to GP20, SCL to GP21, GND to GND, and its power to 3V3.
+\ Connect a device's SDA to GP4, SCL to GP5, GND to GND, and its power to 3V3.
 \ Load this, then type I2C-START-UP and HEX I2C-SCAN.
 \ Section numbers refer to the RP2350 datasheet.
 hex
@@ -36,7 +36,7 @@ decimal
 hex
 : i2c-start-up ( -- )
   reset-i2c  0 i2c-enable !  63 i2c-control !  set-speed  1 i2c-enable !
-  14 connect-to-i2c  15 connect-to-i2c ;
+  4 connect-to-i2c  5 connect-to-i2c ;
 
 \ Test the wiring of a pin. A device with power pulls its pins high, so the answer is
 \ true. 46 makes the chip pull the pin low, but more weakly. The pin starts low, because

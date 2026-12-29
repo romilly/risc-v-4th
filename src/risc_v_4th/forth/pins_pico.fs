@@ -1,5 +1,5 @@
 
-\ The Pico's pins. Each is known by its GP number, from 0 to 29. GP4 and GP5 are the
+\ The Pico's pins. Each is known by its GP number, from 0 to 29. GP0 and GP1 are the
 \ serial port, so Forth stops answering if you change them.
 
 \ In these registers, each pin has a bit. Writing 1 to it does what the name says, and

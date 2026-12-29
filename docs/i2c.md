@@ -2,22 +2,26 @@
 
 Many sensors and small displays use I2C. It needs only two wires for data, and several devices can share them. This page finds a device and reads a number from it, with a BME680 sensor as the example. It measures temperature, humidity, pressure and gas.
 
-You need a Pico 2 or a Pico Plus 2 W with [Forth on it](load-the-board.md), an I2C device that works at 3.3 volts, a breadboard and four jump wires. The simulated Pico has no I2C.
+You need a Pico 2 or a Pico Plus 2 W with [Forth on it](load-the-board.md), an I2C device that works at 3.3 volts, and a way to connect it: a breadboard and four jump wires, or a Qw/ST cable for a Pico Plus 2 W. The simulated Pico has no I2C.
 
 ## 1. Connect the device
 
 Unplug the Pico first.
 
+**On a Pico Plus 2 W,** if your device has a Qw/ST socket, join it to the one on the Pico. The cable is also sold as Qwiic or STEMMA QT. The Pico has two small sockets, so use the one marked `QW/ST`, not `DEBUG`.
+
+**On a Pico 2,** or for a device with pins, use four wires:
+
 | Device | Pico | Usual Qw/ST colour |
 |---|---|---|
-| SDA, or SDI (data) | pin 26 (GP20) | blue |
-| SCL, or SCK (clock) | pin 27 (GP21) | yellow |
-| GND | pin 28 (GND) | black |
+| SDA, or SDI (data) | pin 6 (GP4) | blue |
+| SCL, or SCK (clock) | pin 7 (GP5) | yellow |
+| GND | pin 8 (GND) | black |
 | 3V3, or VIN | pin 36 (3V3 OUT) | red |
 
-- With the USB socket at the top, pin 21 is at the bottom right, and the numbers go up that side. Count the holes in the breadboard: it is easy to be one out.
+- With the USB socket at the top, pin 1 is at the top left and pin 40 is at the top right. The numbers go down the left side, and up the right. Count the holes in the breadboard: it is easy to be one out.
 - Do not use pin 40 for power, because it carries 5 volts.
-- Do not use the Qw/ST socket on a Pico Plus 2 W. Its pins, GP4 and GP5, are Forth's serial port.
+- This needs version 0.2.12 of Forth, or later. Older ones used GP4 and GP5 for the serial port.
 
 ## 2. Load the I2C words
 
@@ -84,15 +88,15 @@ Forth keeps using hexadecimal until you type `decimal`.
 To test the wiring, type:
 
 ```forth
-decimal 20 pulled-high? . 21 pulled-high? .
+4 pulled-high? . 5 pulled-high? .
 ```
 
 | You see | It means |
 |---|---|
 | `-1 -1` | the device has power, and both wires reach the Pico. SDA and SCL may be the wrong way round |
 | `0 0` | neither wire reaches the Pico, or the device has no power |
-| `0 -1` | the wire to pin 26 is in the wrong place, or loose |
-| `-1 0` | the wire to pin 27 is in the wrong place, or loose |
+| `0 -1` | the wire to pin 6 (GP4) is in the wrong place, or loose |
+| `-1 0` | the wire to pin 7 (GP5) is in the wrong place, or loose |
 
 This relies on resistors that most I2C boards have. If yours has none, you will see `0 0` even when the wires are right. Type `i2c-start-up` again after this test.
 
