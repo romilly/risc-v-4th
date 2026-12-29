@@ -1,129 +1,121 @@
 # Five Minute Tutorial
 
-This follows the [Two Minute Tutorial](two-minute-tutorial.md). You will write a word in Forth, then write it again in the chip's own machine code. Run each example on the simulated Pico, or on your own.
+This follows the [Two Minute Tutorial](two-minute-tutorial.md). You will learn how Forth makes decisions, repeats things and remembers them. Then you will use all three to make a game that tests how fast you are.
 
-If there are no **Run** buttons below, open this page [on our website](https://romilly.github.io/risc-v-4th/five-minute-tutorial).
+Run each example on the simulated Pico, inside this page. If there are no **Run** buttons below, open the page [on our website](https://romilly.github.io/risc-v-4th/five-minute-tutorial).
 
 ## Make a decision
 
-`mod` gives the remainder after a division, and `0=` asks whether a number is zero. In Forth, `-1` means true and `0` means false:
+`<` compares two numbers, and leaves the answer on the stack. In Forth, `-1` means true and `0` means false:
 
 ```forth
-: even? 2 mod 0= ;
-6 even? .
-7 even? .
+3 5 < .
+5 3 < .
 ```
 
-The answers are `-1 ok` for 6, and `0 ok` for 7.
+The answers are `-1 ok`, because 3 is less than 5, and `0 ok`.
 
-`if` takes that answer from the stack. The words up to `else` run if it is true, and the words from `else` to `then` run if it is false:
+`if` takes an answer like that from the stack. The words up to `else` run if it is true, and the words from `else` to `then` run if it is false:
 
 ```forth
-: parity even? if ." even " else ." odd " then ;
-6 parity
-7 parity
+: compare < if ." less " else ." not less " then ;
+3 5 compare
+5 3 compare
 ```
 
-You see `even ok`, and then `odd ok`.
+You see `less ok`, and then `not less ok`.
+
+In Python, the test comes after `if`. In Forth it comes before, because `if` needs its answer to be on the stack already. `then` only marks the end. You can leave out `else`, as you can in Python.
 
 ## Repeat until something is true
 
-This finds the greatest number that divides two others. It is Euclid's method: replace the two numbers with the second one and the remainder, until the remainder is zero.
-
-A definition can take several lines. Forth says `ok` when it is finished. The part in brackets is a comment: it says what the word takes from the stack, and what it leaves there.
+`begin` marks the start of a loop. `until` takes a number from the stack, and goes back to `begin` unless it is true:
 
 ```forth
-: gcd ( a b -- divisor )
-  begin dup while
-    swap over mod
-  repeat drop ;
-48 18 gcd .
+: countdown begin dup . 1- dup 0= until drop ;
+5 countdown
 ```
 
-The answer is `6 ok`.
+You see `5 4 3 2 1 ok`. Each time round, `dup .` prints a copy of the number, and `1-` takes one from it. `0=` asks whether a number is zero. At the end, `drop` throws away the zero that is left.
 
-`while` leaves the loop when the top number is zero, and `repeat` goes back to `begin`. This is what happens to the stack the first time round, with the top on the right:
+## Remember something
 
-| Word | Stack afterwards |
-|---|---|
-| | `48 18` |
-| `swap` | `18 48` |
-| `over` | `18 48 18` |
-| `mod` | `18 12` |
-
-## Write some machine code
-
-`code` starts a word that is made of the chip's own instructions, and `end-code` finishes it. `tos` is the part of the chip that holds the top of the stack. This adds it to itself, and puts the result back in `tos`:
+So far, every number has been on the stack. A *variable* keeps a number until you need it. `!` stores a number in it, and `@` fetches the number back:
 
 ```forth
-code double
-  tos tos tos add,
-end-code
-21 double .
+variable score
+5 score !
+score @ .
 ```
 
-The answer is `42 ok`. Even the simulated Pico runs real machine code, by doing what a RISC-V processor would do for each instruction.
+The answer is `5 ok`. The name `score` does not give you the number itself. It says where the number is kept, like a pointer in C, so you need `@` to look there.
 
-You can use it like any other word:
+`+!` adds to a variable. A word can use it to keep count:
 
 ```forth
-: quadruple double double ;
-5 quadruple .
+: win 10 score +! ;
+0 score !
+win win win
+score @ .
 ```
 
-The answer is `20 ok`.
+The answer is `30 ok`.
 
-## Write `gcd` in machine code
+## Get the LED and the button ready
 
-This works in the same way as `gcd`:
+The game needs a light and a button. The simulated Pico has an LED on pin 25, and a button on pin 15:
 
 ```forth
-code fast-gcd
-  a0 0 psp lw,
-  psp psp 4 addi,
-label again
-  tos to done beqz,
-  t2 a0 tos remu,
-  a0 tos mv,
-  tos t2 mv,
-  to again j,
-label done
-  tos a0 mv,
-end-code
-48 18 fast-gcd .
+25 constant led
+15 constant button
+led pin-output
+button pin-input
 ```
 
-The answer is `6 ok` again. `a0` and `t2` are two more places in the chip that can hold a number. They are called *registers*, and so is `tos`.
+`constant` gives a number a name. The LED and the button appear above the prompt.
 
-| Lines | What they do |
-|---|---|
-| `a0 0 psp lw,` | Copy the second number on the stack from memory into `a0` |
-| `psp psp 4 addi,` | Take that number off the stack |
-| `label again` | Name this place, so that the code can come back to it |
-| `tos to done beqz,` | If `tos` is zero, go to `done` |
-| `t2 a0 tos remu,` | Divide `a0` by `tos`, and put the remainder in `t2` |
-| `a0 tos mv,` | Copy `tos` into `a0` |
-| `tos t2 mv,` | Copy the remainder into `tos` |
-| `to again j,` | Go back to `again` |
-| `tos a0 mv,` | Leave the answer on top of the stack |
-
-Do the two words agree? `2dup` copies the top two numbers, so that each word has its own:
+The next word measures how long you take to press the button. `button pin-read` is true until you do:
 
 ```forth
-: both 2dup gcd . fast-gcd . ;
-1071 462 both
+: time-press 0 begin button pin-read while 1+ 1 ms repeat ;
 ```
 
-They do: you see `21 21 ok`.
+It starts with 0 on the stack. `while` carries on with the loop if the number that it takes is true, and leaves it if not. `1+` adds one, `1 ms` waits for a millisecond, and `repeat` goes back to `begin`. So it leaves the number of milliseconds on the stack.
 
-If you make a mistake in the middle of a `code` word, type `only` at the prompt, then run the example again. If Forth stops answering, reload this page. On your own Pico, [load Forth](load-the-board.md) again.
+## Play the game
+
+Click **Run**, then watch the LED. When it comes on, press **Button on pin 15** as fast as you can:
+
+```forth
+variable best
+1000 best !
+: wait-a-while timer 3000 mod abs 1000 + ms ;
+: play
+  wait-a-while
+  led pin-high time-press led pin-low
+  dup . ." milliseconds "
+  dup best @ < if best ! ." Your best so far! " else drop then ;
+play
+```
+
+You see something like `312 milliseconds Your best so far! ok`.
+
+To play again, type `play` at the prompt. Forth remembers your best time until you click **Run**, which starts again.
+
+- `wait-a-while` waits for between one and four seconds. `timer` is a number that changes millions of times a second, so nobody can guess it. `3000 mod` gives the remainder after dividing it by 3000, and `abs` removes the minus sign if there is one.
+- `dup best @ <` asks whether this time is less than the best one. If it is, `best !` stores it.
+
+**Can you improve it?** If you hold the button down before the LED comes on, your time is `0`. Change `play` so that it says `Too soon!` instead.
+
+## Play it on a real Pico
+
+Put [Forth on your Pico 2](load-the-board.md), and [connect a button](button.md#connect-a-real-button) to pin 15. Then click **Use my own Pico** under any example, and run the game again. Watch the LED on the board, not on this page.
 
 ## Where to go next
 
-- [Blink the LED](blink.md), on the simulated Pico or your own.
-- [Look around inside Forth](look-around.md) shows how to see what your words are made of. Try `see gcd`.
-- [Write a word in assembly language](assembly-language.md) has more about registers, labels and mistakes.
-- Forth itself is made in the same way. Look for `header *` in [arithmetic.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/metacompiler/arithmetic.fs), and for `: max` in [core.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/forth/core.fs).
+- [Blink the LED](blink.md), and [use a button that interrupts](button.md).
+- [Write some machine code](machine-code.md): make a word from the chip's own instructions.
+- [Look around inside Forth](look-around.md) shows how to see what your words are made of. Try `see play`.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)
 
