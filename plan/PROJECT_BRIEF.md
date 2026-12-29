@@ -257,6 +257,10 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 **Decided on 29 December 2026:** the I2C words are built into the Pico's Forth, in version 0.2.13, on GP4 and GP5. They are in `i2c_pico.fs`. Before that they were an example to load. They have read and written the registers of a BME680, and several bytes at a time of an EEPROM. Names that only these words need begin with `i2c-`, so that they do not clash with a student's own words. The pins are left alone until `i2c-start-up`.
 
+**Added on 29 December 2026, in version 0.2.17:** if a device does not answer to its address, the I2C words wait 5 ms and send the message again, up to three times in all. A Grove OLED often missed the first message after the wires had been quiet. We do not know why. A message that was partly received is never repeated.
+
+**Tried on 29 December 2026:** a Pico Plus 2 W with a CardKB keyboard and a Grove 1.12" OLED works as a small computer. The words are in `examples/cardkb.fs`, `oled.fs` and `computer.fs`. The kernel always keeps its last 255 characters of output in a ring, and the OLED's words read them from there. This is only a proof of concept, because the keyboard is cramped and the display is hard to read. Real work needs a larger keyboard and display. A USB keyboard cannot be plugged straight in, because the Pico's USB socket acts as a device. The words must also be loaded again each time the power goes off.
+
 ## Suggested next steps
 
 Discussed on 28 December 2026:
