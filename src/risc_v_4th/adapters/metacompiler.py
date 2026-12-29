@@ -68,7 +68,8 @@ def find_mistakes(source: str, screen: str) -> list[str]:
 def core_text(board: Board) -> str:
     """Return the text that a board's kernel compiles when it starts."""
     shared = ["core", "assembler", "tools"]
-    names = [*shared, *board.forth_files, "wait", "every", "greeting"]
+    timing = ["wait", "every"]
+    names = [*shared, *board.forth_files, *timing, *board.device_files, "greeting"]
     return "".join((FORTH_SOURCE / f"{name}.fs").read_text() for name in names)
 
 

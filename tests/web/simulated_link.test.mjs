@@ -40,6 +40,15 @@ const LINES = [
   '0 @', '0 0 !', 'frob', 'drop', '-1 execute', '7 .',
 ];
 
+test('has no I2C devices', async () => {
+  await withSimulated(async (forth) => {
+    assert.deepEqual(
+      (await answers(forth, ['i2c-start-up', 'hex i2c-scan', 'd0 76 i2c@ .'])).map((answer) => answer.trim()),
+      ['ok', 'ok', 'no device answered'],
+    );
+  });
+});
+
 test('gives the same answers as QEMU', async () => {
   let expected;
   await withForth(async (forth) => { expected = await answers(forth, LINES); });

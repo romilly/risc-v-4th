@@ -1,13 +1,11 @@
-"""Checks examples/i2c.fs without a board.
+"""Checks i2c_pico.fs without a board.
 
 QEMU has no I2C. So ordinary memory takes the place of the registers. A test puts there
 what the chip would report, and checks what Forth writes. Only a board with a device can
 show that they really talk.
 """
 
-import re
 import shutil
-from pathlib import Path
 
 import pytest
 from hamcrest import assert_that, equal_to
@@ -18,22 +16,14 @@ pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
-I2C = (Path(__file__).parent.parent / "examples" / "i2c.fs").read_text
-
 # What the chip reports in its register of events.
 ENDED = "200 i2c-events !"
 NO_ANSWER = "240 i2c-events !"
 
 
 def last_line(line: str) -> str:
-    """Load i2c.fs, with pretend registers, then type a line in hexadecimal."""
-    pretend = re.sub(
-        r"^[0-9a-f]{8} constant (\S+)",
-        r"create \1 4000 allot \1 4000 0 fill",
-        I2C(),
-        flags=re.M,
-    )
-    screen = pretend_pico().run(f"{pretend}\nhex 2 i2c-status !\n{line}\n")
+    """Type a line in hexadecimal at a Pico's Forth that has pretend registers."""
+    screen = pretend_pico().run(f"hex 2 i2c-status !\n{line}\n")
     return screen.splitlines()[-1].removeprefix(f"{line} ")
 
 

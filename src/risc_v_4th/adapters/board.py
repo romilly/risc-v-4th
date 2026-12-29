@@ -9,21 +9,24 @@ class Board:
 
     A board runs the first of its start-up files first. If it has none, it runs the
     file called start, which all boards share. Its Forth files hold words that only it
-    has, or that are different on each board.
+    has, or that are different on each board. Its device files are the same, but they
+    can use MS, which needs the board's timer.
     """
 
     name: str
     start_files: tuple[str, ...]
     forth_files: tuple[str, ...]
+    device_files: tuple[str, ...]
 
     @property
     def console_file(self) -> str:
         return f"console_{self.name}"
 
 
-QEMU = Board("qemu", (), ("timer_qemu",))
+QEMU = Board("qemu", (), ("timer_qemu",), ())
 PICO = Board(
     "pico",
     ("start_pico", "clock_pico", "uart_pico"),
     ("timer_pico", "pins_pico", "pin_changes_pico", "usb_pico"),
+    ("i2c_pico",),
 )

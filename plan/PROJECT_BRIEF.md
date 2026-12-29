@@ -253,6 +253,10 @@ COIL's compiler, garbage collector and heap are not needed. Its assembler is a u
 
 The standard comes first, to give the assembler and metacompiler a tested base. The assembler comes before the metacompiler, so that the metacompiler can build the primitives itself.
 
+### I2C
+
+**Decided on 29 December 2026:** the I2C words are built into the Pico's Forth, in version 0.2.13, on GP4 and GP5. They are in `i2c_pico.fs`. Before that they were an example to load. They have read and written the registers of a BME680, and several bytes at a time of an EEPROM. Names that only these words need begin with `i2c-`, so that they do not clash with a student's own words. The pins are left alone until `i2c-start-up`.
+
 ## Suggested next steps
 
 Discussed on 28 December 2026:
@@ -262,7 +266,6 @@ Discussed on 28 December 2026:
 
 ## Ideas for later
 
-- **I2C words in the kernel.** They are in `examples/i2c.fs` for now, on GP4 and GP5. They have read and written the registers of a BME680 (28 December 2026, when they used GP20 and GP21). They have also read and written an EEPROM, several bytes at a time, on a Pico Plus 2 W (29 December 2026). So they are ready to be built in.
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
 - **Floating point, in software.** The Pico 2's RISC-V cores have no hardware for it: that belongs to its Arm cores. Forth 2012 makes these words optional. Until then, teach whole numbers in smaller units, with `*/`. It could be a file to load, and QEMU could test nearly all of it.
 - **A Forth for the Pico's Arm cores,** as a separate project. Most of the Forth source, the tests and the web page could be shared, and the metacompiler could build it. It would need its own assembler, primitives, start-up code and interrupts. The main gain would be the original Pico and Pico W, which have no RISC-V cores.

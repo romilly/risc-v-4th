@@ -21,15 +21,11 @@ Unplug the Pico first.
 
 - With the USB socket at the top, pin 1 is at the top left and pin 40 is at the top right. The numbers go down the left side, and up the right. Count the holes in the breadboard: it is easy to be one out.
 - Do not use pin 40 for power, because it carries 5 volts.
-- This needs version 0.2.12 of Forth, or later. Older ones used GP4 and GP5 for the serial port.
+- This needs version 0.2.13 of Forth, or later. If `i2c-start-up` gives `i2c-start-up ?`, [load Forth](load-the-board.md) again.
 
-## 2. Load the I2C words
+## 2. Find the device
 
-Download [i2c.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/i2c.fs). Plug in the Pico, open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), and click **Connect**. Then click **Load a file** and choose `i2c.fs`.
-
-The words are lost when you unplug the Pico, so load the file again after that.
-
-## 3. Find the device
+Plug in the Pico, open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), and click **Connect**.
 
 Each device has an address. They are usually given in hexadecimal, so change to that first:
 
@@ -44,7 +40,7 @@ Forth lists the address of each device that answers. A BME680 is at `76` or `77`
 76 ok
 ```
 
-## 4. Read and write
+## 3. Read and write
 
 Most devices have numbered registers, with one byte in each. The device's data sheet says what they are for. Register D0 of a BME680 always holds 61, so it is a good one to try:
 
@@ -79,7 +75,7 @@ Forth keeps using hexadecimal until you type `decimal`.
 | `i2c-read` ( address length device -- ) | reads several bytes, and puts them in memory at `address` |
 | `i2c-write` ( address length device -- ) | writes several bytes from memory |
 
-## 5. Read or write several bytes
+## 4. Read or write several bytes
 
 Sensors often give a reading in two or three bytes, which must be read together. First make some space for them with `create` and `allot`. This reads three registers of a BME680, starting at D0:
 
@@ -101,7 +97,7 @@ Some devices have no registers. You write a command to them, and read the answer
 
 ## Try an EEPROM
 
-An EEPROM is a chip that keeps bytes when the power is off. Its name is usually something like 24C02 or 24C256, and its address is usually `50`. Download [eeprom.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/eeprom.fs), and load it after `i2c.fs`. Then type:
+An EEPROM is a chip that keeps bytes when the power is off. Its name is usually something like 24C02 or 24C256, and its address is usually `50`. Download [eeprom.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/eeprom.fs), and use **Load a file** to load it. Then type:
 
 ```forth
 i2c-start-up
@@ -144,6 +140,6 @@ This relies on resistors that most I2C boards have. If yours has none, you will 
 
 ## How it works
 
-The chip has a part that deals with I2C, so Forth only tells it what to send, and waits. [i2c.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/i2c.fs) is short, and has comments that explain each step.
+The chip has a part that deals with I2C, so Forth only tells it what to send, and waits. [i2c_pico.fs](https://github.com/romilly/risc-v-4th/blob/main/src/risc_v_4th/forth/i2c_pico.fs) is short, and has comments that explain each step.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

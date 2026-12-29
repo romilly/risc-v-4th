@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, contains_string, equal_to, not_
 
+from risc_v_4th.adapters.metacompiler import FORTH_SOURCE
 from tests.test_pins import pretend_pico
 
 pytestmark = pytest.mark.skipif(
@@ -43,11 +44,11 @@ create contents 100 allot
 
 
 def answer(line: str, address_size: int = 2, before: str = "") -> str:
-    """Load the examples, with a pretend EEPROM, then type a line in hexadecimal."""
+    """Load the I2C words again, with a pretend EEPROM, then type a line."""
     i2c = re.sub(
         r"^[0-9a-f]{8} constant (\S+)",
         r"create \1 4000 allot \1 4000 0 fill",
-        (EXAMPLES / "i2c.fs").read_text(),
+        (FORTH_SOURCE / "i2c_pico.fs").read_text(),
         flags=re.M,
     )
     assert_that(len(REAL_COMMAND.findall(i2c)), equal_to(1))

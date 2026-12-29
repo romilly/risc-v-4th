@@ -1,7 +1,7 @@
 \ Try an I2C EEPROM, which is a chip that keeps bytes when the power is off. Its name is
 \ usually something like 24C02 or 24C256.
 \
-\ Load i2c.fs first. Then type I2C-START-UP, EEPROM-START and EEPROM-TEST.
+\ Load this, then type I2C-START-UP, EEPROM-START and EEPROM-TEST.
 hex
 50 constant eeprom                  \ its address, which I2C-SCAN shows
 

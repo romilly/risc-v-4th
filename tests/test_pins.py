@@ -24,7 +24,7 @@ def use_memory(text: str) -> str:
     """Replace the address of each group of registers with some space in memory."""
     return re.sub(
         r"^[0-9a-f]{8} constant (\S+)",
-        r"create \1 400 allot \1 400 0 fill",
+        r"create \1 4000 allot \1 4000 0 fill",
         text,
         flags=re.M,
     )
