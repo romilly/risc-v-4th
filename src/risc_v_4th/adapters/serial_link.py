@@ -15,7 +15,7 @@ SERIAL_CABLE = "/dev/ttyUSB0"
 
 
 def find_board(names: Path = PORT_NAMES) -> str:
-    """Return the port of a board's own USB socket, or a serial cable's if none is there.
+    """Return the port of a board's own USB socket, or else a serial cable's.
 
     If there are several boards, this chooses the first.
     """
