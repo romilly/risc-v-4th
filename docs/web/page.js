@@ -48,6 +48,7 @@ function refresh() {
   input.disabled = !isConnected;
   element('status').textContent = describe({
     isConnected, isWorking, isSlow, demo: demo?.name, reason: connection.reason,
+    version: connection.version,
   });
 }
 

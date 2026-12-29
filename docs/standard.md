@@ -61,6 +61,7 @@ There is no `PAD`. No memory is read-only.
 - `DUMP` always uses base 16. Each line has an address, 16 bytes, and the same bytes as characters. A dot stands for a byte that cannot be printed.
 - `SEE` reads a word from memory, not from its source text. It shows the list of words in a definition, or machine code as numbers in base 16. Addresses are in base 16, and other numbers in the current base. A word that is not in a vocabulary being searched is shown as its address.
 - `.S`, `DUMP` and `SEE` use the space for `<# ... #>`.
+- `.VERSION` shows the version of this Forth. It is not a standard word.
 
 ## Time
 
