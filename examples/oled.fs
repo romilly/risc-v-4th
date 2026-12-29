@@ -1,7 +1,8 @@
 \ Use Seeed's Grove OLED Display 1.12", version 2, which has 128 by 128 pixels.
 \
-\ Load this, then type OLED-START and OLED-TEST. Its chip is an SH1107G. The numbers of
-\ its commands are from the chip's datasheet, and the settings are from the panel's.
+\ Load this, then type OLED-START and OLED-TEST. It needs version 0.2.14 of Forth, or
+\ later. The display's chip is an SH1107G. The numbers of its commands are from the
+\ chip's datasheet, and the settings are from the panel's.
 hex
 3c constant oled                    \ its address, which I2C-SCAN shows
 
@@ -35,7 +36,13 @@ create pixels 81 allot
   pixels over 1+ 3 pick fill
   40 pixels c!  pixels swap 1+ oled i2c-write  drop ;
 
-: oled-clear ( -- ) 10 0 do 0 i oled-place  0 80 oled-repeat loop ;
+: clear-line ( line -- ) 0 swap oled-place  0 80 oled-repeat ;
+
+\ Where the next character will go. There are 21 columns and 16 lines.
+variable text-column
+variable text-line
+: oled-at ( column line -- ) text-line ! text-column ! ;
+: oled-clear ( -- ) 10 0 do i clear-line loop  0 0 oled-at ;
 
 create turn-on 00 c, af c,
 : oled-start ( -- )
@@ -43,6 +50,116 @@ create turn-on 00 c, af c,
   oled-settings oled-settings-length oled i2c-write
   oled-clear  turn-on 2 oled i2c-write ;
 
-\ This bar should be at the top, from the left edge to the middle.
-: oled-test ( -- ) 0 0 oled-place  ff 40 oled-repeat ;
 decimal
+
+\ --- The shapes of the characters
+
+\ A shape is 5 bytes, one for each column. The lowest bit is the pixel at the top.
+create shapes 96 5 * allot  shapes 96 5 * erase
+: shape ( char -- address ) 32 - 5 * shapes + ;
+
+\ The shapes are drawn below, 12 on each row, with a space after each one. LETTERS says
+\ which character is first. Each | reads one row of pixels, from the top down.
+variable first-letter
+variable row
+: letters ( char -- ) first-letter ! 0 row ! ;
+: add-pixel ( place -- )
+  6 /mod first-letter @ + shape +         \ the column, in the shape of its character
+  dup c@  1 row @ lshift  or swap c! ;
+: | ( "row" -- )
+  13 parse 0 ?do dup i + c@ [char] # = if i add-pixel then loop drop
+  1 row +! ;
+
+32 letters
+|         #    # #   # #    #   ##  #  ##     #      #   #
+|         #    # #   # #   #### ##  # #  #    #     #     #     #     #
+|         #    # #  ##### # #      #  # #     #    #       #  # # #   #
+|         #          # #   ###    #    #           #       #   ###  #####
+|         #         #####   # #  #    # # #        #       #  # # #   #
+|                    # #  ####  #  ## #  #          #     #     #     #
+|         #          # #    #   #  ##  ## #          #   #
+|
+44 letters
+|                       #  ###    #    ###   ###     #  #####   ##  #####
+|                       # #   #  ##   #   # #   #   ##  #      #        #
+|                      #  #  ##   #       #     #  # #  ####  #        #
+|       #####         #   # # #   #      #    ##  #  #      # ####    #
+|   ##               #    ##  #   #     #       # #####     # #   #  #
+|   ##         ##   #     #   #   #    #    #   #    #  #   # #   #  #
+|   #          ##   #      ###   ###  #####  ###     #   ###   ###   #
+|  #
+56 letters
+|  ###   ###                 #         #     ###   ###   ###  ####   ###
+| #   # #   #  ##    ##     #           #   #   # #   # #   # #   # #   #
+| #   # #   #  ##    ##    #    #####    #      # # ### #   # #   # #
+|  ###   ####             #               #    #  # # # ##### ####  #
+| #   #     #  ##    ##    #    #####    #    #   # ### #   # #   # #
+| #   #    #   ##    ##     #           #         #     #   # #   # #   #
+|  ###   ##           #      #         #      #    ###  #   # ####   ###
+|                    #
+68 letters
+| ###   ##### #####  ###  #   #  ###    ### #   # #     #   # #   #  ###
+| #  #  #     #     #   # #   #   #      #  #  #  #     ## ## #   # #   #
+| #   # #     #     #     #   #   #      #  # #   #     # # # ##  # #   #
+| #   # ####  ####  # ### #####   #      #  ##    #     # # # # # # #   #
+| #   # #     #     #   # #   #   #      #  # #   #     #   # #  ## #   #
+| #  #  #     #     #   # #   #   #   #  #  #  #  #     #   # #   # #   #
+| ###   ##### #      #### #   #  ###   ##   #   # ##### #   # #   #  ###
+|
+80 letters
+| ####   ###  ####   #### ##### #   # #   # #   # #   # #   # #####  ###
+| #   # #   # #   # #       #   #   # #   # #   # #   # #   #     #  #
+| #   # #   # #   # #       #   #   # #   # #   #  # #   # #     #   #
+| ####  #   # ####   ###    #   #   # #   # # # #   #     #     #    #
+| #     # # # # #       #   #   #   # #   # # # #  # #    #    #     #
+| #     #  #  #  #      #   #   #   #  # #  ## ## #   #   #   #      #
+| #      ## # #   # ####    #    ###    #   #   # #   #   #   #####  ###
+|
+92 letters
+| #      ###    #          #          #               #         ##
+| #        #   # #          #         #               #        #
+|  #       #  #   #              ###  ####   ###   ####  ###  ####   ####
+|   #      #                        # #   # #     #   # #   #  #    #   #
+|    #     #                     #### #   # #     #   # #####  #    #   #
+|     #    #                    #   # #   # #     #   # #      #     ####
+|     #  ###                     #### ####   ###   ####  ###   #        #
+|                   #####                                            ###
+104 letters
+| #       #      #  #      ##
+| #                 #       #
+| ####   ##     ##  #  #    #   ## #  ####   ###  ####   #### # ##   ####
+| #   #   #      #  # #     #   # # # #   # #   # #   # #   # ##  # #
+| #   #   #      #  ##      #   # # # #   # #   # #   # #   # #      ###
+| #   #   #      #  # #     #   # # # #   # #   # ####   #### #         #
+| #   #  ###  #  #  #  #   ###  # # # #   #  ###  #         # #     ####
+|              ##                                 #         #
+116 letters
+|  #                                           ##   #   ##          #####
+|  #                                          #     #     #         #####
+| ####  #   # #   # #   # #   # #   # #####   #     #     #    #  # #####
+|  #    #   # #   # # # #  # #  #   #    #   #      #      #  # # # #####
+|  #    #   # #   # # # #   #   #   #   #     #     #     #   #  #  #####
+|  #    #   #  # #  # # #  # #   ####  #      #     #     #         #####
+|   ##   ####   #    # #  #   #     # #####    ##   #   ##          #####
+|                                ###
+
+\ --- Text
+
+\ A character that has no shape is shown as a block, which is number 127.
+: has-shape? ( char -- flag ) dup 31 > swap 127 < and ;
+create letter-message 64 c, 6 allot       \ 64 is for pixels, then 5 and a gap
+: draw-letter ( char -- )
+  dup has-shape? 0= if drop 127 then
+  shape letter-message 1+ 5 move  0 letter-message 6 + c!
+  text-column @ 6 * text-line @ oled-place
+  letter-message 7 oled i2c-write ;
+
+\ After the last line, begin again at the top. Clear each line before writing on it.
+: oled-cr ( -- )
+  0  text-line @ 1+ 15 and  oled-at  text-line @ clear-line ;
+: oled-emit ( char -- )
+  text-column @ 21 = if oled-cr then  draw-letter  1 text-column +! ;
+: oled-type ( address length -- ) 0 ?do dup i + c@ oled-emit loop drop ;
+
+\ Show every character.
+: oled-test ( -- ) oled-clear 127 32 do i oled-emit loop ;

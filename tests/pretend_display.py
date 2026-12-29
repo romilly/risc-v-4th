@@ -30,6 +30,15 @@ class PretendDisplay:
         else:
             raise ValueError(f"{kind:02x} is not the start of a message")
 
+    def picture(self, column: int, line: int, width: int = 6) -> list[str]:
+        """Return the 8 rows of pixels of a character, from the top."""
+        left = column * 6
+        bytes_across = self.pages[line][left : left + width]
+        return [
+            "".join("#" if byte >> row & 1 else "." for byte in bytes_across)
+            for row in range(8)
+        ]
+
     def obey(self, commands: bytes) -> None:
         waiting = iter(commands)
         for command in waiting:
