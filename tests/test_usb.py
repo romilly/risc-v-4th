@@ -8,7 +8,7 @@ does when the PC has taken a packet. Only a board can show that a PC understands
 import shutil
 
 import pytest
-from hamcrest import assert_that, contains_string, empty, equal_to
+from hamcrest import assert_that, contains_string, empty, equal_to, not_
 
 from tests.test_pins import pretend_pico
 
@@ -144,8 +144,9 @@ def test_characters_go_to_the_pc_and_back(line: str, answer: str) -> None:
 
 def test_ctrl_c_from_the_pc_stops_a_program() -> None:
     # It must arrive in an interrupt, so let the timer make one.
-    line = f"{CONNECT} ' press-ctrl-c 1 every : forever begin again ; forever"
+    line = f"{CONNECT} ' press-ctrl-c 1 every : forever begin 0 until ; forever"
     screen = pretend_pico().run(f"{CHIP}{CHARACTERS}{line}\n")
+    assert_that(screen, not_(contains_string("?")))
     assert_that(screen.splitlines()[-1], equal_to("stopped"))
 
 
