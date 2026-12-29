@@ -23,6 +23,11 @@ def test_forth_starts_with_its_name_and_version() -> None:
     assert_that(QemuRunner().run(""), equal_to(f"risc-v-4th {version}\n"))
 
 
+def test_version_can_be_shown_at_any_time() -> None:
+    greeting = QemuRunner().run("").strip()
+    assert_that(screen_after(".version\n"), equal_to(f".version {greeting}ok\n"))
+
+
 def test_python_package_has_the_same_version() -> None:
     version = tomllib.loads(PROJECT.read_text())["project"]["version"]
     assert_that(__version__, equal_to(version))

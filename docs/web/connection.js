@@ -4,6 +4,7 @@ import { Conversation } from './conversation.js';
 import { SerialLink } from './serial_link.js';
 
 const PATIENCE = 3000;          // milliseconds that Forth may take to answer
+const OLDER = 'older than 0.2.15';   // the first version that can say what it is
 
 export class Connection {
   // serial is navigator.serial, which some browsers do not have. makeLink(port) makes a
@@ -14,6 +15,7 @@ export class Connection {
     this.patience = patience;
     this.state = 'disconnected';     // or 'connecting' or 'connected'
     this.reason = '';                // why it is not connected
+    this.version = '';               // of Forth, such as 0.2.15, or empty if it is not known
     this.conversation = null;        // for typing at Forth, while connected
     this.onStray = () => {};         // called with text that is not an answer to a line
     this.listeners = [];
@@ -57,7 +59,7 @@ export class Connection {
     link.onLost = () => this.forget('The board was unplugged.');
     this.link = link;
     try {
-      await this.findForth(conversation);
+      this.version = await this.findVersion(conversation, await this.findForth(conversation));
     } catch (problem) {
       conversation.end(problem.message);
       this.link = null;
@@ -78,10 +80,18 @@ export class Connection {
   // Forth answers an empty line if it is ready. If not, a program may be running, so stop it.
   async findForth(conversation) {
     const answer = conversation.typeLine('');
-    if (await this.isSoon(answer)) return;
+    if (await this.isSoon(answer)) return answer;
     await conversation.stop();
-    if (await this.isSoon(answer)) return;
+    if (await this.isSoon(answer)) return answer;
     throw new Error('Forth does not answer. Unplug the board and plug it in again, or load Forth again.');
+  }
+
+  // In the middle of a definition, Forth does not say ok. Then do not ask, because the
+  // question would become part of the definition.
+  async findVersion(conversation, answer) {
+    if (!/ok|stopped/.test(answer)) return '';
+    const version = await conversation.typeLine('.version');
+    return version.match(/risc-v-4th (\d+\.\d+\.\d+)/)?.[1] ?? OLDER;
   }
 
   isSoon(answer) {

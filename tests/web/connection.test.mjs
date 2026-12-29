@@ -104,3 +104,33 @@ test('notices that the board was unplugged', async () => {
     assert.match(connection.reason, /unplugged/);
   });
 });
+
+test('finds out the version of Forth', async () => {
+  await withConnection(async (connection) => {
+    await connection.connect();
+    assert.match(connection.version, /^\d+\.\d+\.\d+$/);
+  });
+});
+
+test('knows that a Forth without .version is older', async () => {
+  const old = {
+    open: async () => {},
+    close: async () => {},
+    send: async (text) => {
+      const line = text.trim();
+      const answer = line ? `${line} ${line} ?` : ' ok';
+      setTimeout(() => old.onData(new TextEncoder().encode(`${answer}\r\n\x11`)));
+    },
+  };
+  const connection = new Connection(pretendSerial(FTDI), { makeLink: () => old, patience: 300 });
+  await connection.connect();
+  assert.equal(connection.version, 'older than 0.2.15');
+});
+
+test('does not disturb a definition that is not finished', async () => {
+  await withConnection(async (connection) => {
+    const conversation = await connection.connect();
+    assert.equal(connection.version, '');
+    assert.equal(await conversation.typeLine('; seven .'), '7 ok\n');
+  }, { before: async (conversation) => { await conversation.typeLine(': seven 7'); } });
+});

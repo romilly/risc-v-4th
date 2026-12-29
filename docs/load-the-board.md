@@ -38,7 +38,7 @@ Flash keeps what is in it when the power is off. If Forth is there, it starts wh
 **This replaces the program that is in the board's flash now.** Follow the same steps as before, but download and copy **[forth-flash.uf2](downloads/forth-flash.uf2)** instead. After that, just plug the board in, without holding BOOTSEL.
 
 - The words that you define are not kept. They are only in the working memory.
-- To put a newer Forth in flash, do the same again.
+- To put a newer Forth in flash, do the same again. The [web page](web/) shows which version you have when it connects, or you can type `.version`.
 - You can still load `forth.uf2`. It runs until you unplug the board, and leaves the flash alone.
 - Holding BOOTSEL always gives you the disk, whatever is in the flash, because that part of the chip cannot be changed.
 

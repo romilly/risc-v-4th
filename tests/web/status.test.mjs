@@ -9,6 +9,7 @@ for (const [name, state, expected] of [
   ['the board was unplugged', { isConnected: false, reason: 'The board was unplugged.' }, /unplugged/],
   ['a demo was chosen before connecting', { isConnected: false, demo: 'a.fs' }, /Connect.*play a\.fs/],
   ['Forth is ready', {}, /^Connected/],
+  ['it knows the version', { version: '0.2.15' }, /^Connected.*version of Forth is 0\.2\.15/],
   ['a demo can be played', { demo: 'a.fs' }, /a\.fs is ready to play/],
   ['Forth is busy for a moment', { isWorking: true, demo: 'a.fs' }, /^Waiting for Forth/],
   ['Forth does not answer', { isWorking: true, isSlow: true, demo: 'a.fs' }, /Stop.*load Forth again/],
