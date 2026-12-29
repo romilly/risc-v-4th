@@ -38,7 +38,10 @@ def keys_for(text: str) -> list[int]:
     return [*text.encode(), ENTER]
 
 
-READ = "create b 9 c, 9 c, 9 c, 9 c, b 3 card-accept . b c@ . b 1+ c@ . b 3 + c@ . depth ."
+READ = (
+    "create b 9 c, 9 c, 9 c, 9 c, b 3 card-accept ."
+    " b c@ . b 1+ c@ . b 3 + c@ . depth ."
+)
 
 
 @pytest.mark.parametrize(
