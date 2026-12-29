@@ -115,6 +115,19 @@ Writing works, and the old bytes are back. ok
 
 If the chip holds something important, do not unplug it during the test.
 
+## Try a small keyboard
+
+The M5Stack [CardKB](https://docs.m5stack.com/en/unit/cardkb) is a keyboard the size of a bank card. Its address is `5F`. Download [cardkb.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/cardkb.fs), and use **Load a file** to load it. Then type:
+
+```forth
+i2c-start-up
+card-forth
+```
+
+Now type some Forth on the small keyboard, such as `2 3 + .`, and press its Enter key. Forth does what you typed. Press Enter on an empty line to finish.
+
+In your own programs, `card-key` waits for a key and gives its character. `card-accept` reads a whole line, as `accept` does.
+
 ## If it does not work
 
 | You see | Try |

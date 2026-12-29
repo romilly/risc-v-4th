@@ -3,6 +3,7 @@
 import { Connection } from './connection.js';
 import { playDemo, readDemo } from './demo.js';
 import { Recorder } from './recorder.js';
+import { addText } from './screen.js';
 import { describe } from './status.js';
 
 const TYPING_DELAY = 60;        // milliseconds for each character in a demo
@@ -25,10 +26,12 @@ let place = 0;                  // where the user is in the history
 // --- What the user sees
 
 function write(text, kind = 'answer') {
-  const span = document.createElement('span');
-  span.className = kind;
-  span.textContent = text;
-  screen.append(span);
+  addText(screen, text, (part) => {
+    const span = document.createElement('span');
+    span.className = kind;
+    span.textContent = part;
+    return span;
+  });
   terminal.scrollTop = terminal.scrollHeight;
 }
 

@@ -18,6 +18,7 @@
 
 import { usualBoards } from './boards.js';
 import { runCode } from './lesson.js';
+import { addText } from './screen.js';
 
 const STYLES = `
 risc-v-4th { display: block; margin: 1rem 0; font: 1rem/1.45 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
@@ -240,7 +241,7 @@ class ForthElement extends HTMLElement {
   }
 
   write(text, kind = 'answer') {
-    this.screen.append(make('span', `forth-${kind}`, text));
+    addText(this.screen, text, (part) => make('span', `forth-${kind}`, part));
     this.terminal.scrollTop = this.terminal.scrollHeight;
   }
 
