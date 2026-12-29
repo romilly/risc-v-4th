@@ -10,6 +10,13 @@ address-of variable_code
 label to_in_contents
   0 ,
 
+\ BLK ( -- address ) the cell with the number of the block that is being interpreted, or
+\ 0 for a line that was typed. See blocks.fs.
+header BLK
+address-of variable_code
+label blk_contents
+  0 ,
+
 \ PARSE-NAME ( -- address length ) take the next name from the line. Names are
 \ separated by spaces, or by control characters such as tabs. At the end of the
 \ line, the length is 0.
@@ -100,11 +107,14 @@ label state_contents
 
 \ EVALUATE ( address length -- ) interpret some text as if it were a line, then
 \ carry on with the line that was being interpreted before.
-: EVALUATE
-  source >r >r >in @ >r
-  set-source interpret
+: EVALUATE 0 evaluate-block ;
+
+\ EVALUATE-BLOCK ( address length block -- ) the same, for text from a block.
+: EVALUATE-BLOCK
+  blk @ >r source >r >r >in @ >r
+  blk ! set-source interpret
   r> r> r> set-source                   \ this sets >IN to 0
-  >in ! ;
+  >in ! r> blk ! ;
 
 \ set-source ( address length -- ) start to interpret this text.
 :internal set-source
@@ -120,7 +130,7 @@ label state_contents
 \ for 256 characters. First send XON, character 17. Terminals do not show it, but it
 \ tells a program on the PC that Forth is ready for a line.
 :internal read-line
-  17 emit
+  17 emit 0 blk !
   address-of line_buffer dup 256 accept set-source ;
 
 \ QUIT ( -- ) forget what was running, and interpret lines for ever. If a

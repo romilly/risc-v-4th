@@ -1,0 +1,48 @@
+
+\ Blocks. A block is 1024 characters of source text, which the board keeps when the
+\ power goes off. It is shown as 16 lines of 64 characters. Blocks have numbers from 1
+\ to LAST-BLOCK. The words that read and write them are in the board's storage file.
+
+\ One block at a time is in memory, where a program can change it. After a change,
+\ UPDATE says that it must be written before another block takes its place.
+create block-buffer 1024 allot
+variable buffer-holds               \ the number of the block, or 0
+variable must-write                 \ the same number if it was updated, or 0
+
+: update ( -- ) buffer-holds @ must-write ! ;
+: save-buffers ( -- )
+  must-write @ if block-buffer must-write @ write-block  0 must-write ! then ;
+: empty-buffers ( -- ) 0 buffer-holds !  0 must-write ! ;
+: flush ( -- ) save-buffers empty-buffers ;
+
+\ BUFFER is for a block that will be completely replaced, so it does not read it.
+: in-buffer? ( block -- flag )
+  dup 1- last-block u< 0= abort" no such block"
+  buffer-holds @ = ;
+: buffer ( block -- address )
+  dup in-buffer? 0= if flush dup buffer-holds ! then drop block-buffer ;
+: block ( block -- address )
+  dup in-buffer? 0= if
+    flush block-buffer over read-block  dup buffer-holds !
+  then drop block-buffer ;
+
+variable scr                        \ the last block that was listed
+: list ( block -- )
+  dup scr !  dup block swap         ( address block )
+  cr ." block " .
+  16 0 do cr i 2 .r space  dup i 64 * + 64 type loop drop cr ;
+
+\ Interpret a copy of the block, because it may use other blocks. If a block loaded
+\ this one, copy that one again afterwards, so that Forth can carry on with it.
+create loading 1024 allot
+: get-source ( block -- ) block loading 1024 move ;
+: load ( block -- )
+  blk @ >r
+  dup get-source  loading 1024 rot evaluate-block
+  r> dup if get-source else drop then ;
+: thru ( first last -- ) 1+ swap do i load loop ;
+
+\ In a block, a comment ends where its line of 64 characters does. If the \ is in the
+\ last place, >IN is already 1 after the end of the line, so take that away first.
+: \
+  blk @ if >in @ 62 + -64 and else source swap drop then >in ! ; immediate

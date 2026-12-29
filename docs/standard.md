@@ -1,8 +1,23 @@
 # How this Forth follows the standard
 
-This is a **Forth-2012 System, providing `.(`, `.R`, `0<>`, `0>`, `<>`, `?DO`, `AGAIN`, `CASE`, `ENDCASE`, `ENDOF`, `ERASE`, `FALSE`, `HEX`, `OF`, `PARSE`, `PARSE-NAME`, `PICK`, `REFILL`, `TRUE`, `U.R` and `\` from the Core Extensions word set, and `.S`, `DUMP`, `SEE` and `WORDS` from the Programming-Tools word set, and `MS` from the Facility Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
+This is a **Forth-2012 System, providing `.(`, `.R`, `0<>`, `0>`, `<>`, `?DO`, `AGAIN`, `CASE`, `ENDCASE`, `ENDOF`, `ERASE`, `FALSE`, `HEX`, `OF`, `PARSE`, `PARSE-NAME`, `PICK`, `REFILL`, `TRUE`, `U.R` and `\` from the Core Extensions word set, and `.S`, `DUMP`, `SEE` and `WORDS` from the Programming-Tools word set, and `MS` from the Facility Extensions word set, and the Block word set, with `LIST`, `SCR`, `THRU` and `\` from the Block Extensions word set**. It has all 133 Core words, and passes John Hayes's core tests on a Pico 2, on a Pico Plus 2 W and under QEMU.
 
 The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to each system, and [asks for them to be listed](https://forth-standard.org/standard/doc). This page lists ours.
+
+## Blocks
+
+| | |
+|---|---|
+| Where blocks are kept | on a Pico, in its flash, from 2 MB after the start up to 4 MB. Under QEMU, in memory, so they are lost when it stops |
+| Block numbers | 1 to `LAST-BLOCK`, which gives 511 on a Pico and 32 under QEMU |
+| A block that was never written | is full of spaces |
+| How many blocks are in memory | 1. If a program asks for another, the first is written if it was updated |
+| What `LIST` shows | 16 numbered lines of 64 characters |
+| The length of a line for `\` in a block | 64 characters |
+| A block number that does not exist | `no such block`, and Forth returns to the prompt |
+| The flash gives an error | `flash error`, and Forth returns to the prompt |
+| `UPDATE` when no block is in memory | does nothing |
+| The power fails while a block is written | that block may be lost, but not the others |
 
 ## Numbers and memory
 
