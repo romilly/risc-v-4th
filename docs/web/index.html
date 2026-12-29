@@ -15,6 +15,7 @@
     <button id="stop" title="Stop the program that is running (Ctrl-C)" disabled>Stop</button>
   </div>
   <div class="group">
+    <button id="edit" title="Edit the source text that is kept on the board" disabled>Edit blocks</button>
     <button id="load" title="Type a file of Forth at the board, quickly" disabled>Load a file</button>
     <button id="choose">Choose a demo</button>
     <button id="play" disabled>Play</button>
@@ -28,6 +29,23 @@
   </div>
   <a href="../demos.html">How to use this page</a>
 </header>
+<div id="desk">
+<section id="editor" aria-label="Block editor" hidden>
+  <div class="group">
+    <button id="previous">Previous</button>
+    <label>Block <input type="number" id="block" min="1" value="1"></label>
+    <button id="next">Next</button>
+    <button id="save-block" title="Keep this block on the board (Ctrl-S)">Save</button>
+    <button id="run-block" title="Save this block, then load it">Save and run</button>
+  </div>
+  <p id="advice" role="status"></p>
+  <div id="paper">
+    <pre id="line-numbers" aria-hidden="true"></pre>
+    <textarea id="text" rows="16" cols="64" wrap="off" spellcheck="false" autocapitalize="off" aria-label="The text of the block"></textarea>
+  </div>
+  <label for="index">Blocks that are not empty, with their first lines</label>
+  <select id="index" size="8"></select>
+</section>
 <main id="terminal">
   <div id="screen" role="log" aria-label="What Forth shows"></div>
   <form id="prompt" autocomplete="off">
@@ -35,6 +53,7 @@
     <input id="line" aria-label="A line of Forth" spellcheck="false" autocapitalize="off" disabled>
   </form>
 </main>
+</div>
 <p id="caption" aria-live="polite" hidden></p>
 <p id="status" role="status">Not connected.</p>
 <input type="file" id="load-file" accept=".fs,.fth,.4th,.txt" hidden>

@@ -48,8 +48,45 @@ button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 2px solid var(--typed); outline-offset: 2px; }
 input { accent-color: var(--typed); }
 
+#desk { flex: 1; min-height: 0; display: flex; }
+
+#editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  overflow: auto;
+  border-right: 1px solid var(--edge);
+}
+#editor input, #editor select, #text {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+#block { width: 5em; padding: 4px; font: inherit; }
+#paper, #index { font: 15px/1.45 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+#paper { display: flex; gap: 1ch; }
+#line-numbers { margin: 0; padding: 7px 0; font: inherit; text-align: right; opacity: 0.6; }
+#text {
+  /* 64 characters, and room for the edge and a scroll bar */
+  width: calc(64ch + 18px);
+  height: calc(16 * 1.45em + 28px);
+  padding: 6px 8px;
+  font: inherit;
+  resize: none;
+}
+#advice { margin: 0; min-height: 1.4em; }
+#index { flex: 1; min-height: 6em; padding: 4px; white-space: pre; }
+
+@media (max-width: 1100px) {
+  #desk { flex-direction: column; }
+  #editor { flex: 0 1 60%; border-right: 0; border-bottom: 1px solid var(--edge); }
+}
+
 #terminal {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   padding: 20px 24px;
@@ -83,4 +120,4 @@ input { accent-color: var(--typed); }
 #status { margin: 0; padding: 6px 24px; border-top: 1px solid var(--edge); }
 
 /* While a demo is playing, show only what belongs in a video. */
-.playing #controls, .playing #status { display: none; }
+.playing #controls, .playing #status, .playing #editor { display: none; }

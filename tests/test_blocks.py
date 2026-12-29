@@ -1,5 +1,6 @@
 """Checks the words for blocks of source text. QEMU keeps its blocks in memory."""
 
+import re
 import shutil
 
 import pytest
@@ -11,15 +12,17 @@ pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
-# PUT stores the rest of the typed line in one line of a block.
-PUT = """: >line ( line block -- address ) block swap 64 * + ;
-: put ( line block "text" -- ) >line dup 64 bl fill 10 parse rot swap move update ;
-"""
+# The tests below write "line block put text", so that each line says where it goes.
+PUT = ": to ( line block -- line ) scr ! ;\n"
+
+
+def typed(line: str) -> str:
+    return re.sub(r"^(\d+) (\d+) put ?", r"\1 \2 to put ", line)
 
 
 def answer(*lines: str) -> str:
-    """Type some lines after defining PUT, and return the answer to the last one."""
-    screen = screen_after(PUT + "\n".join(lines) + "\n")
+    """Type some lines, and return the answer to the last one."""
+    screen = screen_after(PUT + "\n".join(typed(line) for line in lines) + "\n")
     return screen.removesuffix("\n").split("\n" + lines[-1] + " ")[-1]
 
 
@@ -74,6 +77,13 @@ def test_lists_a_block_with_numbered_lines() -> None:
         ([f"0 1 put {'1 .':63}\\", "1 1 put  3 .", "1 load"], "1 3 ok"),
         ([f"0 1 put {'1 .':62}\\", "1 1 put 3 .", "1 load"], "1 3 ok"),
         (["0 load"], "no such block"),
+        # A block can load others, but not for ever.
+        (["0 1 put 1 load", "1 load"], "too many blocks are loading each other"),
+        (["0 1 put 2 load", "0 2 put 1 load", "1 load"],
+         "too many blocks are loading each other"),
+        # It forgets how deep it was after a mistake.
+        (["0 1 put 1 load", "0 2 put 7 .", *["1 load"] * 3, "2 load"], "7 ok"),
+        (["0 1 put 2 .", "1 load " * 20 + "depth ."], "2 " * 20 + "0 ok"),
     ],
 )
 def test_loads_blocks(lines: list[str], expected: str) -> None:
@@ -82,6 +92,33 @@ def test_loads_blocks(lines: list[str], expected: str) -> None:
 
 def test_typed_lines_work_after_a_mistake_in_a_block() -> None:
     lines = ["0 1 put frob", "1 load", "blk @ . \\ a comment"]
-    screen = screen_after(PUT + "\n".join(lines) + "\n")
+    screen = screen_after(PUT + "\n".join(typed(line) for line in lines) + "\n")
     assert_that(screen, contains_string("frob ?"))
     assert_that(screen, ends_with("0 ok\n"))
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        # It replaces the whole line, and leaves the others alone.
+        (["0 1 put long text", "1 1 put next", "0 1 put new",
+          "1 block 8 type 1 block 64 + 5 type"], "new     next ok"),
+        (["0 1 put gone", "0 1 put", "1 block 4 type"], "    ok"),
+        (["15 1 put   end", "1 block 960 + 5 type"], "  endok"),
+        (["0 1 put kept", "empty-buffers 1 block 4 type"], "    ok"),
+        (["0 1 put kept", "flush 1 block 4 type"], "keptok"),
+        (["1 scr ! 16 put text"], "lines have numbers from 0 to 15"),
+        (["1 scr ! -1 put text"], "lines have numbers from 0 to 15"),
+        ([f"1 scr ! 0 put {'x' * 65}"], "a line has only 64 characters"),
+        ([f"1 scr ! 0 put {'x' * 64}"], "ok"),
+        (["0 scr ! 0 put text"], "no such block"),
+    ],
+)
+def test_puts_text_in_a_line(lines: list[str], expected: str) -> None:
+    assert_that(answer(*lines), equal_to(expected))
+
+
+def test_index_shows_the_first_line_of_each_block_that_is_not_empty() -> None:
+    shown = answer("0 2 put \\ Two", "9 12 put no title", "1 last-block index")
+    lines = [line.rstrip() for line in shown.splitlines()]
+    assert_that(lines, equal_to(["", "   2 \\ Two", "  12", "ok"]))

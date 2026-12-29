@@ -14,6 +14,7 @@ The [Forth 2012 standard](https://forth-standard.org/) leaves some choices to ea
 | How many blocks are in memory | 1. If a program asks for another, the first is written if it was updated |
 | What `LIST` shows | 16 numbered lines of 64 characters |
 | The length of a line for `\` in a block | 64 characters |
+| Blocks that load each other for ever | after 16, `too many blocks are loading each other` |
 | A block number that does not exist | `no such block`, and Forth returns to the prompt |
 | The flash gives an error | `flash error`, and Forth returns to the prompt |
 | `UPDATE` when no block is in memory | does nothing |

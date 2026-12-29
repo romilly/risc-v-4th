@@ -12,6 +12,46 @@ You need Forth [running on the board](load-the-board.md), and Chrome or Edge, or
 
 If you paste several lines, they run one at a time. The last one waits for you to press Enter.
 
+## Keep your words on the board
+
+Forth forgets your words when the power goes off, but it can keep their source text in **blocks**. A block is a page of 16 lines, with 64 characters in each. This needs version 0.2.19 of Forth or later.
+
+1. Click **Edit blocks**. Block 1 opens beside the Forth window.
+2. Type some Forth. Use the first line to say what the block is for:
+
+   ```
+   \ Squares
+   : squared ( n -- n*n )  dup * ;
+   5 squared .
+   ```
+
+3. Click **Save and run**. The page saves the block on the board, then types `1 load`. Forth answers `25`.
+
+Unplug the board, plug it in again and connect. Your words have gone, but `1 load` brings them back.
+
+One block can load others. So a larger program can have a first block that only loads the rest:
+
+```
+\ My application
+2 load   \ squares
+3 load   \ the table
+```
+
+Keep each block short, with one idea in it. The list under the text shows the first line of each block that is not empty.
+
+A block is really one long line. If a word ends in the last column, it joins the first word of the next line. The page warns you if that happens.
+
+You can use blocks without the page too:
+
+| Type | It does this |
+|---|---|
+| `1 list` | shows block 1 |
+| `2 put 5 squared .` | replaces line 2 of the block that was listed |
+| `flush` | saves the changes |
+| `1 load` | runs block 1 |
+| `2 4 thru` | runs blocks 2, 3 and 4 |
+| `1 last-block index` | shows the first line of each block that is not empty |
+
 ## Load a file
 
 Write your words in a file, with any editor, and give it a name that ends in `.fs`. Click **Load a file** and choose it. To try one, download [blink.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink.fs).

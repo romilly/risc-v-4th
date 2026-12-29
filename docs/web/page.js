@@ -2,6 +2,7 @@
 
 import { Connection } from './connection.js';
 import { playDemo, readDemo } from './demo.js';
+import { makeEditor } from './editor.js';
 import { Recorder } from './recorder.js';
 import { addText } from './screen.js';
 import { describe } from './status.js';
@@ -46,14 +47,15 @@ function refresh() {
   element('play').disabled = !isConnected || isWorking || !demo;
   element('play').textContent = demo ? `Play ${demo.name}` : 'Play';
   input.disabled = !isConnected;
+  editor.refresh(isConnected && !isWorking);
   element('status').textContent = describe({
     isConnected, isWorking, isSlow, demo: demo?.name, reason: connection.reason,
     version: connection.version,
   });
 }
 
-// Do something that keeps Forth busy, and show any problem.
-async function work(job) {
+// Do something that keeps Forth busy, and show any problem. Then the user can type in focus.
+async function work(job, focus = input) {
   if (isWorking) return;
   isWorking = true;
   refresh();
@@ -66,7 +68,7 @@ async function work(job) {
     clearTimeout(timer);
     isWorking = isSlow = false;
     refresh();
-    input.focus();
+    focus.focus();
   }
 }
 
@@ -81,6 +83,7 @@ connection.onChange((state) => {
 async function connect() {
   try {
     await connection.connect({ ask: true });
+    editor.connected();
   } catch (problem) {
     // The user may just have closed the browser's list of ports.
     if (problem.name !== 'NotFoundError') writeProblem(problem);
@@ -258,6 +261,7 @@ element('clear').addEventListener('click', () => screen.replaceChildren());
 element('save').addEventListener('click', () => {
   download(new Blob([screen.textContent], { type: 'text/plain' }), 'forth.txt');
 });
+const editor = makeEditor({ connection, work, enter });
 element('size').addEventListener('input', ({ target }) => {
   document.documentElement.style.setProperty('--size', `${target.value}px`);
 });
