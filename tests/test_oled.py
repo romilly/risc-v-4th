@@ -89,3 +89,9 @@ def test_other_characters_show_as_a_block() -> None:
     block = ["#####."] * 7 + ["......"]
     assert_that(display.picture(0, 0), equal_to(block))
     assert_that(display.picture(1, 0), equal_to(block))
+
+
+def test_underscore_does_not_touch_the_line_below() -> None:
+    display = display_after("oled-start char _ oled-emit")
+    under = ["......"] * 6 + ["#####.", "......"]
+    assert_that(display.picture(0, 0), equal_to(under))
