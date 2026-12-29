@@ -10,7 +10,7 @@ import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
 
-const PAGES = ['two-minute-tutorial', 'five-minute-tutorial', 'blink', 'button', 'pins', 'timer',
+const PAGES = ['two-minute-tutorial', 'five-minute-tutorial', 'machine-code', 'blink', 'button', 'pins', 'timer',
   'look-around', 'assembly-language'];
 
 // Return the code of each example, and the text from there to the next one.
@@ -22,9 +22,11 @@ function examples(page) {
   });
 }
 
-// Addresses change whenever the kernel does, and spaces at the end of a line do not show.
+// Addresses change whenever the kernel does, and a game's times whenever it is played. Spaces
+// at the end of a line do not show.
 function tidy(text) {
-  return text.replace(/\b20[0-9A-F]{6}\b/g, 'ADDRESS').replace(/ +$/gm, '').trim();
+  return text.replace(/\b20[0-9A-F]{6}\b/g, 'ADDRESS')
+    .replace(/\b\d+ milliseconds/g, 'SOME milliseconds').replace(/ +$/gm, '').trim();
 }
 
 // Run some code, and return what Forth says after each line, except for "ok".
