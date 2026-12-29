@@ -200,7 +200,7 @@ variable new-address                \ 0, or the one that the PC has just given u
 \ --- Starting
 
 \ USB is number 14 of the interrupts from outside. be0 is MEIEA (section 3.8.6.1.1).
-code allow-usb ( -- ) t0 40000000 li, zero t0 be0 csrrw, end-code
+code allow-usb ( -- ) t0 40000000 li, zero t0 be0 csrrs, end-code
 : run-devices ( -- ) run-usb run-pin-words ;
 
 \ The last line tells the PC that a device is here. The numbers before it connect the

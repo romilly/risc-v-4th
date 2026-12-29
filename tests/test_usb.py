@@ -9,7 +9,7 @@ import re
 import shutil
 
 import pytest
-from hamcrest import assert_that, contains_string, equal_to
+from hamcrest import assert_that, contains_string, empty, equal_to
 
 from risc_v_4th.adapters.metacompiler import FORTH_SOURCE
 from tests.test_pins import pretend_pico
@@ -38,12 +38,14 @@ def last_line(line: str) -> str:
         flags=re.M,
     )
     screen = pretend_pico().run(f"{pretend}\n{CHIP}{line}\n")
+    mistakes = [shown for shown in screen.splitlines() if shown.endswith(" ?")]
+    assert_that(mistakes, empty())
     return screen.splitlines()[-1].removeprefix(f"{line} ")
 
 
 # Each question is 8 bytes. The last two say how many bytes the PC wants. In CONTROL,
-# 8400 means that a packet is ready to send, 2000 is a bit that changes with each packet,
-# and the rest is the length.
+# 8400 means that a packet is ready to send, 2000 is a bit that changes with each
+# packet, and the rest is the length.
 GET_DEVICE = "400000 1000680 ask"
 GET_CONFIGURATION = "ff0000 2000680 ask"
 
