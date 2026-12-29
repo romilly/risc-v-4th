@@ -141,9 +141,9 @@ The kernel is loaded as a UF2 file: hold down BOOTSEL, plug the board in, and co
 
 A Raspberry Pi Debug Probe was first used as the serial link on 28 December 2026.
 
-**Added on 29 December 2026, in version 0.2.13:** the board's own USB socket is a serial port too, so most people need only a USB cable. Forth listens to both, and shows everything on both. `usb_pico.fs` answers the PC and carries the characters, and `copy.fs` keeps a copy of the output for it. The serial link stays, because it works even if USB does not. It has been tried on a Pico 2, with Linux.
+**Added on 29 December 2026, in version 0.2.13:** the board's own USB socket is a serial port too, so most people need only a USB cable. Forth listens to both, and shows everything on both. `usb_pico.fs` answers the PC and carries the characters, and `copy.fs` keeps a copy of the output for it. The serial link stays, because it works even if USB does not. It works on a Pico 2 and a Pico Plus 2 W, with Linux.
 
-**It needs a USB ID of its own before it is published.** 1209:0001 is for private testing, and must not be used on anything that is given to others. [pid.codes](https://pid.codes/howto/) gives IDs to open-source projects. The ID is in `device-description`, in `usb_pico.fs`.
+**It needs a USB ID of its own before it is published.** 1209:0001 is for private testing, and must not be used on anything that is given to others. [pid.codes](https://pid.codes/howto/) gives IDs to open-source projects. The ID is in `device-description`, in `usb_pico.fs`. We asked for 1209:F047 on 29 December 2026, in [pull request 1521](https://github.com/pidcodes/pidcodes.github.com/pull/1521). Do not push this version to `main` before that is accepted.
 
 The 3-pin debug cable is not suitable: it carries the signals for the debugger.
 
@@ -258,7 +258,7 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 Discussed on 28 December 2026:
 
 1. **Move the serial link from GP4 and GP5 to GP0 and GP1 (done).** Try I2C through the Pico Plus 2 W's Qw/ST socket, which is now free.
-2. **Use the Pico's own USB socket as the serial port (works, not published),** so that students need no converter. It needs a USB ID first. Then try it on a Pico Plus 2 W, and with Windows and a Mac.
+2. **Use the Pico's own USB socket as the serial port (works, not published),** so that students need no converter. It needs a USB ID first. Then try it with Windows and a Mac.
 
 ## Ideas for later
 
