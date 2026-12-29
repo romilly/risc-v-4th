@@ -134,7 +134,14 @@ In your own programs, `card-key` waits for a key and gives its character. `card-
 |---|---|
 | only `ok` after the scan | nothing answered. Test the wiring, as below |
 | `no device answered` | use the address that the scan showed |
-| `I2C is stuck: check the wires` | check the power and GND, then type `i2c-start-up` again |
+| `I2C is stuck: check the wires` | something is holding a wire low. Check the power and GND, then connect one device at a time, as below |
+
+If you have several devices, find the one that causes the trouble:
+
+1. Unplug the USB cable each time, before you change anything.
+2. Connect one device by itself. Then type `i2c-start-up` and `i2c-scan`.
+3. If it fails, try another socket and another cable before you blame the device. One bad socket on a hub can stop everything that is connected to it.
+4. Add the others one at a time, with a scan after each.
 
 To test the wiring, type:
 
