@@ -25,7 +25,7 @@ def test_forth_starts_with_its_name_and_version() -> None:
 
 def test_version_can_be_shown_at_any_time() -> None:
     greeting = QemuRunner().run("").strip()
-    assert_that(screen_after(".version\n"), equal_to(f".version {greeting}ok\n"))
+    assert_that(screen_after(".version\n"), equal_to(f".version {greeting} ok\n"))
 
 
 def test_python_package_has_the_same_version() -> None:

@@ -26,10 +26,11 @@ i2c 7c + constant i2c-hold-time
 decimal
 : i2c-set-speed ( -- ) 650 i2c-high-time !  850 i2c-low-time !  45 i2c-hold-time ! ;
 hex
-\ Bit 4 restarts I2C0 (section 7.5.3). RESTART-PART is in usb_pico.fs.
+\ Bit 4 restarts I2C0 (section 7.5.3). RESTART-PART is in usb_pico.fs. Connect the pins
+\ before turning I2C on, and then wait a little. Otherwise the first message can be lost.
 : i2c-start-up ( -- )
-  10 restart-part  0 i2c-enable !  63 i2c-control !  i2c-set-speed  1 i2c-enable !
-  4 connect-to-i2c  5 connect-to-i2c ;
+  10 restart-part  0 i2c-enable !  63 i2c-control !  i2c-set-speed
+  4 connect-to-i2c  5 connect-to-i2c  1 i2c-enable !  1 ms ;
 
 \ Test the wiring of a pin. A device with power pulls its pins high, so the answer is
 \ true. 46 makes the chip pull the pin low, but more weakly. The pin starts low, because
