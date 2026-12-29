@@ -46,7 +46,7 @@ A demo is an ordinary file of Forth. Instructions go in comments that begin with
 \ @pause 2
 
 \ @say This word never ends, so Ctrl-C stops it
-: forever begin 0 until ;
+: forever begin again ;
 \ @stop-after 3
 forever
 

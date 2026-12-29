@@ -8,8 +8,8 @@ Most people do not need this command. [Forth in your browser](demos.md) does nea
 
 | Type | To |
 |---|---|
-| `forth /dev/ttyACM0` | use the board's own USB cable |
-| `forth` | use a [serial cable](load-the-board.md#use-a-serial-cable-instead) on `/dev/ttyUSB0` |
+| `forth` | use the board. It finds the board's own USB cable, or else uses a [serial cable](load-the-board.md#use-a-serial-cable-instead) on `/dev/ttyUSB0` |
+| `forth /dev/ttyACM0` | use another port, such as a Debug Probe's |
 | `forth --qemu` | try Forth without a board |
 
 Close `tio` and disconnect the web page first, because only one program can use the port. The board needs version 0.2.6 of Forth, or later.
@@ -55,7 +55,7 @@ The prompt comes back when Forth is ready for another line. Until then, any keys
 Ctrl-C stops the program, and brings the prompt back. Your words are kept, but the stacks are emptied:
 
 ```text
-> : forever begin 0 until ;
+> : forever begin again ;
 ok
 > forever
 

@@ -5,8 +5,22 @@ import os
 import select
 import termios
 import tty
+from pathlib import Path
 
 from risc_v_4th.ports.forth_link import ForthLink
+
+# Linux makes a link here for each USB serial port, with the device's name in it.
+PORT_NAMES = Path("/dev/serial/by-id")
+SERIAL_CABLE = "/dev/ttyUSB0"
+
+
+def find_board(names: Path = PORT_NAMES) -> str:
+    """Return the port of a board's own USB socket, or a serial cable's if none is there.
+
+    If there are several boards, this chooses the first.
+    """
+    boards = sorted(names.glob("*risc-v-4th*"))
+    return str(boards[0].resolve()) if boards else SERIAL_CABLE
 
 
 class SerialLink(ForthLink):

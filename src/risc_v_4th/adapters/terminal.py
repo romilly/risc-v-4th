@@ -8,13 +8,12 @@ from types import FrameType
 
 from risc_v_4th.adapters.disk_files import DiskFiles
 from risc_v_4th.adapters.qemu_link import QemuLink
-from risc_v_4th.adapters.serial_link import SerialLink
+from risc_v_4th.adapters.serial_link import SERIAL_CABLE, SerialLink, find_board
 from risc_v_4th.adapters.terminal_console import TerminalConsole
 from risc_v_4th.domain.conversation import Conversation
 from risc_v_4th.domain.repl import Repl
 from risc_v_4th.ports.forth_link import ForthLink
 
-USUAL_PORT = "/dev/ttyUSB0"
 # How many seconds Forth may take to say that it is ready.
 START_TIME = 3
 ENDINGS = (signal.SIGHUP, signal.SIGTERM, signal.SIGQUIT)
@@ -23,7 +22,10 @@ ENDINGS = (signal.SIGHUP, signal.SIGTERM, signal.SIGQUIT)
 def main() -> None:
     parser = argparse.ArgumentParser(description="Type at Forth, and see its answers.")
     parser.add_argument(
-        "port", nargs="?", default=USUAL_PORT, help=f"usually {USUAL_PORT}"
+        "port",
+        nargs="?",
+        default=find_board(),
+        help=f"the board's USB cable if there is one, or else {SERIAL_CABLE}",
     )
     parser.add_argument("--qemu", action="store_true", help="run without a board")
     choices = parser.parse_args()
@@ -52,7 +54,7 @@ def open_port(port: str) -> SerialLink:
     try:
         return SerialLink(port)
     except FileNotFoundError:
-        sys.exit(f"There is no {port}. Is the serial cable plugged in?")
+        sys.exit(f"There is no {port}. Is the board plugged in?")
     except PermissionError:
         sys.exit(f"You may not use {port}. You may need to join the dialout group.")
     except BlockingIOError:
@@ -71,7 +73,7 @@ def greet(link: ForthLink, port: str, is_new: bool) -> None:
     except TimeoutError:
         sys.exit(
             f"Forth did not answer on {port}. The board needs version 0.2.6 or later. "
-            "If it has that, check the wires."
+            "If it has that, unplug it and plug it in again."
         )
 
 

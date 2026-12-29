@@ -65,6 +65,8 @@ def test_if_can_be_spread_over_several_lines() -> None:
         (": gi5 begin 2 over < while dup 5 < while dup 1 + repeat 123"
          " else 345 then ; 4 gi5 . . . 1 gi5 . .",
          "123 5 4 345 1 ok"),
+        # AGAIN never ends by itself, but EXIT leaves the word.
+        (": gi7 begin dup . 1 + dup 4 = if drop exit then again ; 1 gi7", "1 2 3 ok"),
     ],
 )
 def test_begin_repeats_until_a_flag_changes(line: str, answer: str) -> None:

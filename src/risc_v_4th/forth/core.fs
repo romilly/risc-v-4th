@@ -23,11 +23,13 @@
 \ the stack, and UNTIL compiles a branch to it.
 \   BEGIN ... flag UNTIL              repeats until the flag is true
 \   BEGIN ... flag WHILE ... REPEAT   stops in the middle if the flag is false
+\   BEGIN ... AGAIN                   never stops by itself, but Ctrl-C or EXIT ends it
 \ WHILE is like an IF inside the loop, and REPEAT ends both.
 : begin here ; immediate
 : until postpone 0branch , ; immediate
 : while postpone if swap ; immediate
-: repeat postpone branch , postpone then ; immediate
+: again postpone branch , ; immediate
+: repeat postpone again postpone then ; immediate
 
 \ Loops that count.
 \   limit first DO ... LOOP           adds 1 each time
