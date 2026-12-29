@@ -76,6 +76,48 @@ Forth keeps using hexadecimal until you type `decimal`.
 | `i2c-answers?` ( device -- flag ) | says whether one device answers |
 | `i2c@` ( register device -- byte ) | reads a register |
 | `i2c!` ( byte register device -- ) | writes to a register |
+| `i2c-read` ( address length device -- ) | reads several bytes, and puts them in memory at `address` |
+| `i2c-write` ( address length device -- ) | writes several bytes from memory |
+
+## 5. Read or write several bytes
+
+Sensors often give a reading in two or three bytes, which must be read together. First make some space for them with `create` and `allot`. This reads three registers of a BME680, starting at D0:
+
+```forth
+create numbers 3 allot
+d0 numbers c!
+numbers 1 76 i2c-write
+numbers 3 76 i2c-read
+numbers c@ .
+```
+
+```text
+61 ok
+```
+
+`c!` puts D0 in the first byte, and `i2c-write` sends it, to say which register to start from. Then `i2c-read` fetches three bytes. `numbers c@` is the first, `numbers 1 + c@` is the second, and so on.
+
+Some devices have no registers. You write a command to them, and read the answer. These two words can do that too.
+
+## Try an EEPROM
+
+An EEPROM is a chip that keeps bytes when the power is off. Its name is usually something like 24C02 or 24C256, and its address is usually `50`. Download [eeprom.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/eeprom.fs), and load it after `i2c.fs`. Then type:
+
+```forth
+i2c-start-up
+eeprom-start
+eeprom-test
+```
+
+`eeprom-start` finds out which kind of chip you have. `eeprom-test` changes the first 8 bytes, and then puts the old ones back:
+
+```text
+It holds 0 0 0 0 0 0 255 255
+It changed to 255 255 255 255 255 255 0 0
+Writing works, and the old bytes are back. ok
+```
+
+If the chip holds something important, do not unplug it during the test.
 
 ## If it does not work
 

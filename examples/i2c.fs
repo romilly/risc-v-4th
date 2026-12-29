@@ -84,4 +84,22 @@ hex
   talk-to  i2c-command  read last + i2c-command  must-answer  i2c-data @ ff and ;
 : i2c! ( byte register device -- )
   talk-to  i2c-command  last + i2c-command  must-answer ;
+
+\ Read or write several bytes in one conversation. The length must be at least 1. For a
+\ device with registers, write the register's number first. Then read, and most devices
+\ give the bytes from that register and the ones after it.
+: if-last ( end here -- end here bits ) 2dup 1+ = last and ;
+
+\ In the events, 4 says that a byte has arrived, and 40 that there was no answer.
+: received ( -- byte )
+  44 i2c-events wait-for  i2c-events @ 40 and if must-answer then
+  i2c-data @ ff and ;
+: i2c-read ( address length device -- )
+  talk-to  over + swap
+  begin 2dup > while if-last read + i2c-command  received over c!  1+ repeat
+  2drop must-answer ;
+: i2c-write ( address length device -- )
+  talk-to  over + swap
+  begin 2dup > while if-last over c@ + i2c-command  1+ repeat
+  2drop must-answer ;
 decimal
