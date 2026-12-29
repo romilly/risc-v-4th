@@ -40,6 +40,9 @@ create pin-words 30 cells allot
   dup new-changes pin-cell @  over both-changes and
   if dup forget-changes  cells pin-words + @ execute else drop then ;
 
-\ This is what the interrupt runs.
-: run-pin-words ( -- ) 30 0 do i run-pin-word loop ;
+\ This is what the interrupt runs. Other devices use the same interrupt, and USB does so
+\ very often. Looking at every pin takes a while, so first see whether any has changed.
+: pin-has-changed ( -- flag ) 0  4 0 do i cells new-changes + @ or loop ;
+: run-pin-words ( -- )
+  pin-has-changed if 30 0 do i run-pin-word loop then ;
 ' run-pin-words device-handler !
