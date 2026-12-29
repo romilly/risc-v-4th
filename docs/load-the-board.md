@@ -2,13 +2,11 @@
 
 You need:
 
-- a Raspberry Pi Pico 2 with header pins. A Pimoroni [Pico Plus 2 W](#using-a-pico-plus-2-w) also works.
+- a Raspberry Pi Pico 2. A Pimoroni [Pico Plus 2 W](#using-a-pico-plus-2-w) also works.
 - a USB cable for it that carries data. Some cables only carry power.
-- a **3.3 V** FTDI serial cable, such as the TTL-232R-3V3, or a [Raspberry Pi Debug Probe](#using-a-debug-probe)
-- three jump wires, to join an FTDI cable to the pins
 - a desktop or laptop computer with Chrome or Edge, or a recent Firefox
 
-There is nothing to install. We have only tried this on Linux.
+There is nothing to install or solder. We have only tried this on Linux.
 
 ## 1. Download Forth
 
@@ -16,42 +14,22 @@ Download **[forth.uf2](downloads/forth.uf2)**. It runs until you unplug the boar
 
 There is also a file that [stays on the board](#keep-forth-on-the-board). If you would rather build the files, see [For developers](developers.md#make-the-files-for-the-board).
 
-## 2. Connect the cables
+## 2. Load it
 
-Unplug both USB cables first. Hold the board with its USB socket at the top. Pin 1 is at the top left, and the numbers go down that side.
-
-| Pico 2 | FTDI cable |
-|---|---|
-| pin 1 (GP0, the board sends) | yellow (RXD) |
-| pin 2 (GP1, the board receives) | orange (TXD) |
-| pin 3 (GND) | black (GND) |
-| | red, brown and green: **do not connect** |
-
-The FTDI cable's red wire carries 5 V, which could damage the board. Do not push the cable's own plug onto the pins, because its wires are in a different order.
-
-### Using a Debug Probe
-
-The Raspberry Pi Debug Probe can take the place of the FTDI cable. It comes with a cable that has a small plug at one end and three loose wires at the other. Push the small plug firmly into the socket marked **U**, until it will go no further. Leave the socket marked **D** empty.
-
-| Pico 2 | Debug Probe |
-|---|---|
-| pin 1 (GP0, the board sends) | yellow |
-| pin 2 (GP1, the board receives) | orange |
-| pin 3 (GND) | black |
-
-The probe does not power the board, so each needs its own USB cable. In the steps below, plug in the probe where they say the FTDI cable.
-
-## 3. Load Forth
-
-1. Plug in the FTDI cable.
-2. Hold down BOOTSEL on the board while you plug in its own USB cable. A disk called `RP2350` appears.
+1. Unplug the board.
+2. Hold down BOOTSEL on the board while you plug in its USB cable. A disk called `RP2350` appears.
 3. Copy `forth.uf2` to that disk. The disk vanishes, and Forth starts.
-4. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose the FTDI cable. It is usually called `FT232R` or `TTL232R`. A Debug Probe has `CMSIS-DAP` in its name.
-5. Type `1 2 + .` and press Enter. Forth answers `3 ok`.
 
-You can use a terminal program instead of the browser, such as `tio` on Linux: run `tio /dev/ttyUSB0`, or `tio /dev/ttyACM0` for a Debug Probe. Forth uses 115200 bits per second. If the terminal is open before you load Forth, you will see its name and version when it starts.
+## 3. Talk to Forth
 
-Your flash is not changed. Forth is only in the board's working memory, so load it again after you unplug the board.
+1. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose `risc-v-4th`.
+2. Type `1 2 + .` and press Enter. Forth answers `3 ok`.
+
+Forth is only in the board's working memory, so load it again after you unplug the board.
+
+You can use a terminal program instead of the browser. On Linux, run `tio /dev/ttyACM0`.
+
+Next, try the [Two Minute Tutorial](two-minute-tutorial.md) on your own Pico. When you have words that you want to keep, [load them from a file](demos.md#load-a-file).
 
 ## Keep Forth on the board
 
@@ -66,21 +44,50 @@ Flash keeps what is in it when the power is off. If Forth is there, it starts wh
 
 ## If nothing happens
 
-- The serial pins changed in version 0.2.12 of Forth. If your board has an older version, load it again.
 - If no disk appears, make sure that you are holding BOOTSEL as the USB cable goes in. Then try another cable, or plug it straight into the PC instead of a hub.
-- Check that no wire has come loose, and that yellow and orange are the right way round.
-- Only one program can use the serial port. If the browser cannot open it, close any other one, such as `tio`.
+- If the browser does not offer `risc-v-4th`, load Forth again. USB needs version 0.2.13 or later, and older versions only used a serial cable.
+- Only one program can use the board at a time. If the browser cannot open it, close any other one, such as `tio`.
 - If the PC says that you are not authorized to mount the disk, you may be using its desktop through VNC. Mount the disk in a terminal, with `sudo mount`, or use the PC's own screen.
-- If you have a Debug Probe, check that its small plug is pushed fully into the **U** socket. It is easy to stop too soon.
-- Test the FTDI cable or the Debug Probe on its own. Take its wires off the board, join orange to yellow, and type in a terminal program. The characters should appear.
 - On Linux, if nothing can open the port, you may need to join the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and in again.
 
 ## Using a Pico Plus 2 W
 
-Pimoroni's Pico Plus 2 W runs the same files, and you connect it just like a Pico 2. It comes without header pins, so you need to solder some to it first.
+Pimoroni's Pico Plus 2 W runs the same files, and you load it just like a Pico 2. It comes without header pins, but you only need those to connect things to its pins.
 
-Its Qw/ST socket is free for [sensors and other I2C devices](i2c.md).
+Its Qw/ST socket is for [sensors and other I2C devices](i2c.md), with no soldering.
 
-Next, try the [Two Minute Tutorial](two-minute-tutorial.md). When you have words that you want to keep, [load them from a file](demos.md#load-a-file).
+## Use a serial cable instead
+
+Most people do not need this. Forth also uses two of the board's pins as a serial port, at the same time as USB. That is useful if USB does not work, or if you want to see Forth's version and any messages as it starts.
+
+You need a board with header pins, three jump wires, and one of these:
+
+- a **3.3 V** FTDI serial cable, such as the TTL-232R-3V3
+- a Raspberry Pi Debug Probe
+
+Unplug both USB cables before you connect the wires. Hold the board with its USB socket at the top. Pin 1 is at the top left, and the numbers go down that side.
+
+| Pico 2 | FTDI cable | Debug Probe |
+|---|---|---|
+| pin 1 (GP0, the board sends) | yellow (RXD) | yellow |
+| pin 2 (GP1, the board receives) | orange (TXD) | orange |
+| pin 3 (GND) | black (GND) | black |
+
+**Do not connect the FTDI cable's other wires.** The red one carries 5 V, which could damage the board. Do not push the cable's own plug onto the pins, because its wires are in a different order.
+
+A Debug Probe comes with a cable that has a small plug at one end and three loose wires at the other. Push the small plug firmly into the socket marked **U**, until it will go no further. Leave the socket marked **D** empty.
+
+Neither of these powers the board, so plug in its own USB cable too. Then connect to the serial cable instead of `risc-v-4th`:
+
+| | FTDI cable | Debug Probe |
+|---|---|---|
+| Name in the browser | `FT232R` or `TTL232R` | has `CMSIS-DAP` in it |
+| Port on Linux, for `tio` | `/dev/ttyUSB0` | often `/dev/ttyACM0` or `/dev/ttyACM1` |
+
+Forth uses 115200 bits per second. If it does not answer:
+
+- Check that no wire has come loose, and that yellow and orange are the right way round.
+- Check that the Debug Probe's small plug is pushed fully into the **U** socket. It is easy to stop too soon.
+- Test the cable or the probe on its own. Take its wires off the board, join orange to yellow, and type in a terminal program. The characters should appear.
 
 [Documentation](index.md) · [Project on GitHub](https://github.com/romilly/risc-v-4th)

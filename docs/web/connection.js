@@ -81,7 +81,7 @@ export class Connection {
     if (await this.isSoon(answer)) return;
     await conversation.stop();
     if (await this.isSoon(answer)) return;
-    throw new Error('Forth does not answer. Check the wires, or load Forth again.');
+    throw new Error('Forth does not answer. Unplug the board and plug it in again, or load Forth again.');
   }
 
   isSoon(answer) {

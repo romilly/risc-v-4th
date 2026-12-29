@@ -41,7 +41,8 @@ There is no `PAD`. No memory is read-only.
 
 ## Typing and printing
 
-- The console is the serial port, for both input and output. There is no way to choose another.
+- The console is USB and the serial port together. Forth listens to both, and shows everything on both. There is no way to choose just one. Under QEMU, it is only the serial port.
+- If a program on the PC opens the USB port but does not read from it, Forth waits for it after about 255 characters. It carries on when that program closes the port.
 - Characters are 8 bits. `EMIT` passes on every value unchanged, and so does `KEY`, except for Ctrl-C (3).
 - `ACCEPT` ends at a carriage return or a new line, and shows nothing for it. Backspace and Delete rub out the last character. It has no other editing.
 - **Ctrl-C stops the program** that is running, and Forth says `stopped`. Forth then does the same as `ABORT`. It also forgets any characters that no program has read.

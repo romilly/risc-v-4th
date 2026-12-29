@@ -41,7 +41,7 @@ Each pin has one word, for falling or for rising. Use `pin-input` or `pin-output
 
 ## Pins to leave alone
 
-- **GP0 and GP1** are the serial port. If you change them, Forth cannot hear you, and you have to [load it](load-the-board.md) again.
+- **GP0 and GP1** are the serial port. If you use a serial cable and change them, Forth cannot hear you, and you have to [load it](load-the-board.md) again. If you only use USB, avoid them anyway, because Forth sends everything there too.
 - **GP23, GP24 and GP29** are used by the Pico 2 itself, for its power supply.
 - **Never connect more than 3.3 volts to a pin.** The 5 volts on the VBUS pin can damage the chip.
 - Do not join an output pin directly to another output, to 3.3 volts or to ground. An LED of your own needs a resistor, such as 330 ohms.

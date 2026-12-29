@@ -2,7 +2,7 @@
 
 A small Forth for RISC-V, for anyone who wants to see how a language works all the way down to the chip. It runs directly on the board, with no operating system, and is written to be read.
 
-![A terminal on a PC, joined by a serial cable to a Pico 2 that is running Forth](docs/images/overview.svg)
+![A terminal on a PC, joined by a USB cable to a Pico 2 that is running Forth](docs/images/overview.svg)
 
 It runs on a Raspberry Pi Pico 2 or a Pimoroni Pico Plus 2 W, and on a PC under the QEMU emulator. The first Pico and Pico W will not work, because they have no RISC-V processor.
 

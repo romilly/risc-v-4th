@@ -86,11 +86,11 @@ It answers `hello ?`, and empties the stack. Nothing is broken, and your own wor
 
 ## Use your own Pico
 
-A real Pico runs exactly the same Forth. You need a Pico 2, a serial cable, and a computer with Chrome, Edge or a recent Firefox. [Load Forth onto the board](load-the-board.md) shows how to [connect the cables](load-the-board.md#2-connect-the-cables) and put Forth on your Pico.
+A real Pico runs exactly the same Forth. You need a Pico 2, a USB cable, and a computer with Chrome, Edge or a recent Firefox. First, [load Forth onto the board](load-the-board.md).
 
-When it is connected, click **Use my own Pico** under any example. Your browser asks which port to use. Choose the serial cable, which is usually called `FT232R` or `TTL232R`. If you use a Debug Probe, look for `CMSIS-DAP` in the name. From then on, every example on this page runs on your Pico.
+When it is connected, click **Use my own Pico** under any example. Your browser asks which port to use. Choose `risc-v-4th`. From then on, every example on this page runs on your Pico.
 
-To disconnect your Pico, click **Use the simulated Pico**. Other programs can then use the serial port.
+To disconnect your Pico, click **Use the simulated Pico**. Other programs can then use it.
 
 ## What next?
 

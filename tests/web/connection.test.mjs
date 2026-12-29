@@ -83,7 +83,7 @@ test('says so if there is no Forth', async () => {
   let isOpen = false;
   const silent = { open: async () => { isOpen = true; }, send: async () => {}, close: async () => { isOpen = false; } };
   const connection = new Connection(pretendSerial(FTDI), { makeLink: () => silent, patience: 20 });
-  await assert.rejects(connection.connect(), /Forth does not answer.*wires/);
+  await assert.rejects(connection.connect(), /Forth does not answer.*Unplug/);
   assert.equal(connection.state, 'disconnected');
   assert(!isOpen);
 });

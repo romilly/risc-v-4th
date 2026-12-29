@@ -8,8 +8,8 @@ Most people do not need this command. [Forth in your browser](demos.md) does nea
 
 | Type | To |
 |---|---|
-| `forth` | use the board on `/dev/ttyUSB0` |
-| `forth /dev/ttyACM0` | use a board on another port, such as a Debug Probe's |
+| `forth /dev/ttyACM0` | use the board's own USB cable |
+| `forth` | use a [serial cable](load-the-board.md#use-a-serial-cable-instead) on `/dev/ttyUSB0` |
 | `forth --qemu` | try Forth without a board |
 
 Close `tio` and disconnect the web page first, because only one program can use the port. The board needs version 0.2.6 of Forth, or later.

@@ -78,7 +78,7 @@ print(QemuImageRunner(second_generation).run("1 2 + .\n"))
 
 `metacompile(PICO, QemuRunner())` builds the Pico's kernel in the same way. This also sends the text of the board's Forth files, which the new kernel will hold.
 
-A board can build its own kernel too. [Load Forth](load-the-board.md) again before each build, because the last one leaves its own version of `:` behind. Then close the terminal, so that Python can use the serial port:
+A board can build its own kernel too. [Load Forth](load-the-board.md) again before each build, because the last one leaves its own version of `:` behind. Then close the terminal, so that Python can use the serial port. This example is for a [serial cable](load-the-board.md#use-a-serial-cable-instead):
 
 ```python
 from pathlib import Path

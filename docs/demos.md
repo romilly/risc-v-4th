@@ -2,12 +2,12 @@
 
 **[Forth in your browser](https://romilly.github.io/risc-v-4th/web/)** is a page that connects to your board. You can type at Forth there, load a file, or play a **demo**: a file of Forth that types itself, with captions. It can record the demo as a video.
 
-You need Forth [running on the board](load-the-board.md) with its serial cable connected, and Chrome or Edge, or a recent Firefox, on a desktop or laptop computer. There is nothing to install.
+You need Forth [running on the board](load-the-board.md), and Chrome or Edge, or a recent Firefox, on a desktop or laptop computer. There is nothing to install.
 
 ## Connect
 
-1. Close any other program that uses the serial port, such as `tio` or `forth`.
-2. Open the page and click **Connect**. Choose the serial cable from the browser's list. An FTDI cable is usually called `FT232R` or `TTL232R`, and a Debug Probe has `CMSIS-DAP` in its name.
+1. Close any other program that is connected to the board, such as `tio` or `forth`.
+2. Open the page and click **Connect**. Choose `risc-v-4th` from the browser's list. If you use a [serial cable](load-the-board.md#use-a-serial-cable-instead), choose that instead.
 3. Type at the prompt. **Stop** or Ctrl-C stops a program.
 
 If you paste several lines, they run one at a time. The last one waits for you to press Enter.
