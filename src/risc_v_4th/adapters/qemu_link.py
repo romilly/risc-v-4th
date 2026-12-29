@@ -15,10 +15,11 @@ from risc_v_4th.ports.forth_link import ForthLink
 class QemuLink(ForthLink):
     """Starts a Forth of its own, which ends when the link is closed."""
 
-    def __init__(self) -> None:
+    def __init__(self, image: bytes | None = None) -> None:
+        """Run this kernel, or the current one."""
         self.folder = TemporaryDirectory()
         kernel = Path(self.folder.name) / "kernel.bin"
-        kernel.write_bytes(current_kernel(QEMU))
+        kernel.write_bytes(image or current_kernel(QEMU))
         # In a session of its own, QEMU does not see the user's Ctrl-C.
         self.qemu = subprocess.Popen(
             [*EMULATE, "-kernel", str(kernel)],

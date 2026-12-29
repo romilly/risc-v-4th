@@ -1,38 +1,47 @@
-\ Read an M5Stack CardKB, a small keyboard that uses I2C.
+\ Type at Forth on an M5Stack CardKB, a small keyboard that uses I2C.
 \
-\ Load this, then type I2C-START-UP and CARD-FORTH. Then type Forth on the small
-\ keyboard. An empty line ends it.
-decimal
-95 constant card-keyboard           \ its address, which I2C-SCAN shows as 5F
+\ Load this, then type CARD-ON. What you type on the small keyboard then goes to Forth,
+\ as if you had typed it on the PC, and the PC still works too. Its Esc key stops a
+\ program, as Ctrl-C does. CARD-OFF turns it off.
+\
+\ This uses EVERY, which can only run one word. So your program cannot use EVERY too.
+hex
+5f constant card-keyboard          \ its address, which I2C-SCAN shows
 create pressed 0 ,
 
-\ The keyboard sends one byte: the character of the key, or 0 if no key was pressed.
-: card-key? ( -- char | 0 ) pressed 1 card-keyboard i2c-read  pressed c@ ;
-: card-key ( -- char ) begin card-key? ?dup 0= while 10 ms repeat ;
+\ The timer can interrupt a program that is using I2C. So is I2C free? It must be on,
+\ with nothing to send or to read (4 of these bits), and with no events that the program
+\ has not seen: 200 is the end of a conversation, and 40 is no answer.
+: i2c-free? ( -- flag )
+  i2c-enable @ 1 =  i2c-status @ 2c and 4 =  and  i2c-events @ 240 and 0=  and ;
 
-\ Some keys have no character to show, such as Esc, which is 27, and Fn-1, which is 129.
-: has-character? ( char -- flag ) dup 31 >  swap 127 <  and ;
+\ The keyboard sends one byte: the character of the key, or 0 if no key was pressed. The
+\ program may have chosen its device already, so choose that one again afterwards.
+: card-key? ( -- char | 0 )
+  i2c-free? 0= if 0 exit then
+  i2c-device @ >r
+  pressed 1 card-keyboard i2c-read
+  r> i2c-talk-to  pressed c@ ;
+decimal
 
-\ The line that is being typed.
-variable line-start  variable line-room  variable line-length
-: keep-character ( char -- )
-  line-length @ line-room @ < if
-    dup emit  line-start @ line-length @ + c!  1 line-length +!
-  else drop then ;
-: rub-out ( -- ) line-length @ if -1 line-length +!  8 emit space 8 emit then ;
+\ Forth can use a character from 32 to 126, Backspace (8) and Enter (13). Some keys send
+\ other numbers, such as Fn-1, which sends 129.
+: useful? ( char -- flag )
+  dup 8 =  over 13 = or  over 31 > rot 127 < and  or ;
 
-\ CARD-ACCEPT is like ACCEPT, but reads the small keyboard. 8 is Backspace, and 13 is
-\ Enter.
-: card-accept ( address room -- length )
-  line-room !  line-start !  0 line-length !
-  begin card-key dup 13 = 0= while
-    dup 8 = if rub-out then
-    dup has-character? if keep-character else drop then
-  repeat drop  line-length @ ;
+\ Forth reads what is typed from a ring, which has room for 255 characters.
+: room? ( -- flag ) input-start input-end how-many 255 < ;
 
-\ Do what is typed on the small keyboard.
-create card-line 80 allot
-: card-forth ( -- )
-  begin cr ." > "  card-line 80 card-accept ?dup while
-    space  card-line swap evaluate
-  repeat ;
+\ Esc is 27. STOP-PROGRAM does not come back here, so start the timer again first.
+: escape ( -- )
+  input-start input-end make-empty  set-next-time allow-timer  stop-program ;
+
+: type-key ( -- )
+  card-key?
+  dup 27 = if escape then
+  dup useful? room? and if take-character else drop then ;
+
+\ The keyboard may remember a key from before, so ignore the first one.
+: card-on ( -- )
+  timer-off  i2c-start-up  card-key? drop  ['] type-key 20 every ;
+: card-off ( -- ) timer-off ;

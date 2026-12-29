@@ -2,65 +2,109 @@
 
 import re
 import shutil
+import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
-from hamcrest import assert_that, empty, equal_to
+from hamcrest import assert_that, contains_string, equal_to
 
+from risc_v_4th.adapters.qemu_link import QemuLink
+from risc_v_4th.domain.conversation import Conversation
 from tests.test_pins import pretend_pico
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
-EXAMPLE = Path(__file__).parent.parent / "examples" / "cardkb.fs"
-REAL_KEY = re.compile(r"^: card-key\? .*;$", flags=re.M)
-ENTER, RUB_OUT, ESCAPE, FUNCTION_KEY = 13, 8, 27, 129
+EXAMPLE = (Path(__file__).parent.parent / "examples" / "cardkb.fs").read_text()
+REAL_KEY = re.compile(r"^: card-key\? .*?;$", flags=re.M | re.S)
+ENTER, BACKSPACE, ESCAPE, FUNCTION_KEY = 13, 8, 27, 129
+WAIT = [0] * 100
+
+# The pretend chip finishes a restart at once.
+READY_TO_START = "hex 10 resets 8 + ! decimal"
 
 
-def answer(line: str, keys: list[int]) -> str:
-    """Load the example and type a line. The keyboard gives 0 between the keys."""
-    example = EXAMPLE.read_text()
-    assert_that(len(REAL_KEY.findall(example)), equal_to(1))
-    codes = "\n".join(f"0 c, {key} c," for key in keys)
-    pretend = (
-        f"create keys\n{codes}\nvariable next-key keys next-key !\n"
-        ": card-key? ( -- char | 0 ) next-key @ c@ 1 next-key +! ;"
-    )
-    example = REAL_KEY.sub(lambda _: pretend, example)
-    screen = pretend_pico().run(f"{example}\n{line}\n")
-    complaints = [text for text in screen.splitlines() if text.endswith(" ?")]
-    assert_that(complaints, empty())
-    return screen.split(f"\n{line} ")[-1].rstrip("\n")
+def keys_for(line: str) -> list[int]:
+    return [*line.encode(), ENTER]
 
 
-def keys_for(text: str) -> list[int]:
-    return [*text.encode(), ENTER]
+def screen_after(keys: list[int], last: str) -> str:
+    """Turn on the keyboard, and return what Forth shows, up to some last words."""
+    assert_that(len(REAL_KEY.findall(EXAMPLE)), equal_to(1))
+    codes = [f"{key} c," for key in [0, *keys]]
+    pretend = [
+        "decimal create keys",
+        *(" ".join(codes[i : i + 20]) for i in range(0, len(codes), 20)),
+        f"variable used 0 used !  {len(codes)} constant all-keys",
+        ": card-key? used @ all-keys < if keys used @ + c@ 1 used +! else 0 then ;",
+    ]
+    example = REAL_KEY.sub("\n".join(pretend), EXAMPLE)
+    with closing(QemuLink(pretend_pico().image)) as link:
+        conversation = Conversation(link, patience=5)
+        list(conversation.wait_until_ready())
+        for line in [*example.splitlines(), READY_TO_START]:
+            answer = "".join(conversation.type_line(line))
+            assert not answer.endswith(" ?\n"), answer
+        link.send(b"card-on\r")
+        screen = ""
+        end = time.monotonic() + 5
+        while last not in screen and time.monotonic() < end:
+            screen += link.receive(0.1).decode(errors="replace")
+    return screen.replace("\r", "").replace("\x11", "")
 
 
-READ = (
-    "create b 9 c, 9 c, 9 c, 9 c, b 3 card-accept ."
-    " b c@ . b 1+ c@ . b 3 + c@ . depth ."
-)
+def test_types_at_the_prompt() -> None:
+    keys = keys_for(": sq dup * ;") + keys_for("7 sq .")
+    assert_that(screen_after(keys, "49 ok"), contains_string("\n7 sq . 49 ok"))
+
+
+def test_carries_on_after_a_mistake() -> None:
+    keys = keys_for("frob") + WAIT + keys_for("2 3 + .")
+    screen = screen_after(keys, "5 ok")
+    assert_that(screen, contains_string("frob frob ?\n2 3 + . 5 ok"))
+
+
+def test_backspace_rubs_out_and_other_keys_do_nothing() -> None:
+    keys = [55, FUNCTION_KEY, 57, BACKSPACE, *keys_for(" .")]
+    assert_that(screen_after(keys, "7 ok"), contains_string("79\b \b . 7 ok"))
+
+
+def test_escape_stops_a_program_and_not_the_keyboard() -> None:
+    forever = keys_for(": forever begin 0 until ;") + keys_for("forever")
+    keys = forever + WAIT + [ESCAPE] + WAIT + keys_for("8 .")
+    screen = screen_after(keys, "8 ok")
+    assert_that(screen, contains_string("stopped\n8 . 8 ok"))
+
+
+def last_answer(line: str) -> str:
+    """Load the example, with an I2C-READ that always gives an A, and type a line."""
+    pretend = "hex : i2c-read i2c-talk-to drop 41 swap c! ;"
+    screen = pretend_pico().run(f"{pretend}\n{EXAMPLE}\nhex\n{line}\n")
+    return screen.splitlines()[-1].removeprefix(f"{line} ")
+
+
+def test_leaves_i2c_as_another_program_had_it() -> None:
+    line = "1 i2c-enable ! 4 i2c-status ! 50 i2c-device ! card-key? . i2c-device @ ."
+    assert_that(last_answer(line), equal_to("41 50 ok"))
 
 
 @pytest.mark.parametrize(
-    ("keys", "shown"),
+    ("enable", "status", "events"),
     [
-        (keys_for("Hi"), "Hi2 72 105 9 0 ok"),
-        # Keys without a character are ignored.
-        ([ESCAPE, 72, FUNCTION_KEY, 9, 105, ENTER], "Hi2 72 105 9 0 ok"),
-        # Backspace rubs out, but only what was typed here.
-        ([RUB_OUT, 72, 111, RUB_OUT, 105, ENTER], "Ho\b \bi2 72 105 9 0 ok"),
-        # There is only room for 3.
-        (keys_for("Hiyas"), "Hiy3 72 105 9 0 ok"),
+        (0, 0x04, 0),  # about to choose a device
+        (1, 0x24, 0),  # in the middle of a conversation
+        (1, 0x00, 0),  # with commands still to send
+        (1, 0x0C, 0),  # with a byte that nobody has read
+        (1, 0x04, 0x200),  # finished, but the program has not noticed
     ],
 )
-def test_reads_a_line_from_the_keyboard(keys: list[int], shown: str) -> None:
-    assert_that(answer(READ, keys), equal_to(shown))
-
-
-def test_does_what_is_typed_on_the_keyboard() -> None:
-    keys = keys_for(": sq dup * ;") + keys_for("7 sq .") + [ENTER]
-    shown = "\n> : sq dup * ; \n> 7 sq . 49 \n> ok"
-    assert_that(answer("card-forth", keys), equal_to(shown))
+def test_does_not_interrupt_a_conversation(
+    enable: int, status: int, events: int
+) -> None:
+    line = (
+        f"{enable} i2c-enable ! {status:x} i2c-status ! {events:x} i2c-events !"
+        " card-key? ."
+    )
+    assert_that(last_answer(line), equal_to("0 ok"))

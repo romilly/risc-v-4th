@@ -120,13 +120,12 @@ If the chip holds something important, do not unplug it during the test.
 The M5Stack [CardKB](https://docs.m5stack.com/en/unit/cardkb) is a keyboard the size of a bank card. Its address is `5F`. Download [cardkb.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/cardkb.fs), and use **Load a file** to load it. Then type:
 
 ```forth
-i2c-start-up
-card-forth
+card-on
 ```
 
-Now type some Forth on the small keyboard, such as `2 3 + .`, and press its Enter key. Forth does what you typed. Press Enter on an empty line to finish.
+Now you can type at Forth on the small keyboard, such as `2 3 + .` and then Enter. The PC still works too, and shows what you type. The Esc key stops a program, as Ctrl-C does. Type `card-off` to turn the keyboard off.
 
-In your own programs, `card-key` waits for a key and gives its character. `card-accept` reads a whole line, as `accept` does.
+It uses `every` to look for a key 50 times a second, so your own program cannot use `every` at the same time.
 
 ## If it does not work
 
