@@ -4,7 +4,7 @@
 \ as if you had typed it on the PC, and the PC still works too. Its Esc key stops a
 \ program, as Ctrl-C does. CARD-OFF turns it off.
 \
-\ This needs version 0.2.16 of Forth, or later. It uses EVERY, which can only
+\ This needs version 0.2.17 of Forth, or later. It uses EVERY, which can only
 \ run one word. So your program cannot use EVERY too.
 hex
 5f constant card-keyboard          \ its address, which I2C-SCAN shows

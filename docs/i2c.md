@@ -127,6 +127,26 @@ Now you can type at Forth on the small keyboard, such as `2 3 + .` and then Ente
 
 It uses `every` to look for a key 50 times a second, so your own program cannot use `every` at the same time.
 
+## Try a small display
+
+Seeed's [Grove OLED Display 1.12"](https://wiki.seeedstudio.com/Grove-OLED_Display_1.12inch/), version 2, has 128 by 128 pixels. That is enough for 16 lines of 21 small characters. Its address is `3C`. Connect it to 3.3 volts, and not to 5 volts, because it would put 5 volts on the I2C wires too. Load [oled.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/oled.fs), and type:
+
+```forth
+oled-start
+oled-test
+```
+
+It shows every character. To show some text of your own:
+
+```forth
+: hello oled-clear s" Hello from Forth" oled-type ;
+hello
+```
+
+`oled-on` shows everything that Forth shows, and `oled-off` ends that.
+
+With the keyboard as well, you have a small computer that runs Forth. Load `cardkb.fs`, then `oled.fs`, and then [computer.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/computer.fs). Then type `computer`.
+
 ## If it does not work
 
 | You see | Try |

@@ -1,6 +1,6 @@
 \ Use Seeed's Grove OLED Display 1.12", version 2, which has 128 by 128 pixels.
 \
-\ Load this, then type OLED-START and OLED-TEST. It needs version 0.2.16 of Forth, or
+\ Load this, then type OLED-START and OLED-TEST. It needs version 0.2.17 of Forth, or
 \ later. The display's chip is an SH1107G. The numbers of its commands are from the
 \ chip's datasheet, and the settings are from the panel's.
 hex

@@ -25,6 +25,7 @@ REAL_COMMAND = re.compile(r"^: i2c-command .*;$", flags=re.M)
 PRETEND_EEPROM = """
 variable address-size  variable received-bytes  variable place  variable busy
 variable stored  variable writable  -1 writable !
+variable refusal  1 refusal !  variable refused
 create contents 100 allot
 : fill-contents 100 0 do i 3 * contents i + c! loop ; fill-contents
 : here-now ( -- address ) place @ ff and contents + ;
@@ -36,7 +37,8 @@ create contents 100 allot
 : give-byte ( -- ) here-now c@ i2c-data ! 1 place +! ;
 : end-talk ( -- ) 0 received-bytes ! stored @ if 3 busy ! 0 stored ! then ;
 : i2c-command ( command -- )
-  busy @ if 200 and if -1 busy +! 240 i2c-events ! then exit then
+  busy @ if 200 and if -1 busy +! 1 refused +!
+    refusal @ i2c-reason ! 240 i2c-events ! then exit then
   dup 200 and if 204 else 4 then i2c-events !
   dup 100 and if give-byte else dup ff and take-byte then
   200 and if end-talk then ;
@@ -70,7 +72,30 @@ def test_reads_and_writes_several_bytes() -> None:
 
 @pytest.mark.parametrize("words", ["here 1 50 i2c-read", "here 1 50 i2c-write"])
 def test_says_if_no_device_answered(words: str) -> None:
-    assert_that(answer(words, before="1 busy !"), equal_to("no device answered"))
+    assert_that(answer(words, before="9 busy !"), equal_to("no device answered"))
+
+
+def test_sends_again_if_a_device_missed_its_address() -> None:
+    line = (
+        "2 busy ! here 0 c, 10 c, 2 50 i2c-write  1 busy ! here 3 50 i2c-read "
+        "here c@ . here 1+ c@ . depth ."
+    )
+    assert_that(answer(line), equal_to("30 33 0 ok"))
+
+
+def test_does_not_repeat_a_message_that_was_partly_received() -> None:
+    # 8 is the reason when the device refuses a byte after its address.
+    line = "here 1 50 i2c-write"
+    before = "9 busy ! 8 refusal !"
+    assert_that(answer(line, before=before), equal_to("no device answered"))
+    count = f"9 busy ! 8 refusal !\n{line}\n"
+    assert_that(answer("refused @ .", before=count), equal_to("1 ok"))
+
+
+def test_tries_again_with_registers_too() -> None:
+    # A device with registers is like a small EEPROM.
+    line = "1 busy ! 77 5 50 i2c! 0 busy ! 0 stored ! 1 busy ! 5 50 i2c@ . depth ."
+    assert_that(answer(line, address_size=1), equal_to("77 0 ok"))
 
 
 @pytest.mark.parametrize(

@@ -71,14 +71,13 @@ def test_i2c_words_explain_what_went_wrong(line: str, message: str) -> None:
     assert_that(last_line(line), equal_to(message))
 
 
-def test_starts_when_the_wires_are_ready() -> None:
-    """Without this, the first message to a real device was sometimes lost."""
+def test_connects_the_pins_before_turning_i2c_on() -> None:
     i2c = use_memory((FORTH_SOURCE / "i2c_pico.fs").read_text())
     real_word = re.compile(r"^: connect-to-i2c .*;$", flags=re.M)
     assert_that(len(real_word.findall(i2c)), equal_to(1))
     # Say whether I2C is on as each pin is connected.
     pretend = real_word.sub(": connect-to-i2c drop i2c-enable @ . ;", i2c)
     setup = "hex 10 resets 8 + ! 1 i2c-enable !"
-    line = "timer i2c-start-up timer swap - ticks-per-millisecond < . i2c-enable @ ."
+    line = "i2c-start-up i2c-enable @ ."
     screen = pretend_pico().run(f"{pretend}\n{setup}\n{line}\n").splitlines()[-1]
-    assert_that(screen.removeprefix(f"{line} "), equal_to("0 0 0 1 ok"))
+    assert_that(screen.removeprefix(f"{line} "), equal_to("0 0 1 ok"))
