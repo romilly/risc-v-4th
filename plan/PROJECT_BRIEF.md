@@ -261,6 +261,17 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 **Tried on 29 December 2026:** a Pico Plus 2 W with a CardKB keyboard and a Grove 1.12" OLED works as a small computer. The words are in `examples/cardkb.fs`, `oled.fs` and `computer.fs`. The kernel always keeps its last 255 characters of output in a ring, and the OLED's words read them from there. This is only a proof of concept, because the keyboard is cramped and the display is hard to read. Real work needs a larger keyboard and display. A USB keyboard cannot be plugged straight in, because the Pico's USB socket acts as a device. The words must also be loaded again each time the power goes off.
 
+### Blocks
+
+**Decided on 29 December 2026:** keep source text on the board in blocks, as Forth traditionally does, and not compiled words. A user can read and change them, and they still work with a new version of Forth. Files on the PC remain, for larger programs.
+
+1. **Blocks in flash (done),** in version 0.2.18. They have worked on a Pico Plus 2 W, and were still there after the power had been off. Each block has a flash sector of its own, so that a power failure can only lose the block that is being written. That gives 511 blocks. The simulated Pico keeps its blocks in the browser.
+2. **An editor in the browser,** which shows the 16 lines of a block, and a list of the blocks with the first line of each. It should warn about a word that ends in the last column, because it joins the first word of the next line.
+3. **A small editor in Forth,** for any terminal.
+4. **A block that is loaded when the power comes on.** A faulty one must not lock anyone out of the board.
+
+Forth should also say something helpful if a block loads itself.
+
 ## Suggested next steps
 
 Discussed on 28 December 2026:

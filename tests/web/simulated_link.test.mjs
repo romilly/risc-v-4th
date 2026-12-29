@@ -8,9 +8,15 @@ import { withForth } from './qemu_link.mjs';
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+// This is used in the same way as a browser's localStorage.
+function pretendStorage() {
+  const items = new Map();
+  return { getItem: (name) => items.get(name) ?? null, setItem: (name, text) => items.set(name, text) };
+}
+
 // Run a test with a Forth on the simulated board.
-async function withSimulated(test) {
-  const link = new SimulatedLink(loadKernel);
+async function withSimulated(test, storage = pretendStorage()) {
+  const link = new SimulatedLink(loadKernel, storage);
   const connection = new Connection(simulatedSerial, { makeLink: () => link });
   try {
     await test(await connection.connect(), link, connection);
@@ -47,6 +53,28 @@ test('has no I2C devices', async () => {
       ['ok', 'ok', 'no device answered'],
     );
   });
+});
+
+test('keeps blocks when the board is turned off', async () => {
+  const storage = pretendStorage();
+  const last = async (lines) => {
+    let answer;
+    await withSimulated(async (forth) => { answer = (await answers(forth, lines)).at(-1).trim(); }, storage);
+    return answer;
+  };
+  assert.equal(await last(['1 block 1023 + c@ .']), '32 ok');
+  const store = ': store s" 2 load 7 ." 1 block swap move update s" 5 ." last-block block swap move update flush ;';
+  assert.equal(await last([store, 'store', ': two s" 6 ." 2 block swap move update flush ;', 'two']), 'ok');
+  assert.equal(await last(['1 load last-block load']), '6 7 5 ok');
+  // It can be written again.
+  assert.equal(await last([': new s" 8 ." 2 block swap move update flush ;', 'new', 'empty-buffers 1 load']), '8 7 ok');
+});
+
+test('says if the browser cannot keep a block', async () => {
+  const full = { getItem: () => null, setItem: () => { throw new Error('full'); } };
+  await withSimulated(async (forth) => {
+    assert.equal((await answers(forth, ['1 block drop update flush'])).at(-1).trim(), 'flash error');
+  }, full);
 });
 
 test('gives the same answers as QEMU', async () => {

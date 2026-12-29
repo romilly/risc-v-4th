@@ -1,4 +1,4 @@
-// A simulated Pico 2. It has a processor, memory, a serial port, a timer and pins, but only
+// A simulated Pico 2. It has a processor, memory, flash, a serial port, a timer and pins, but only
 // the parts of the real chip that Forth uses. It runs the same kernel as a real one.
 //
 // constants_pico.fs and timer_pico.fs explain the addresses. Section numbers refer to the
@@ -6,6 +6,7 @@
 
 import { Pins } from './pins.js';
 import { OUTSIDE, Processor, TIMER, Trap } from './processor.js';
+import { Rom } from './rom.js';
 
 const MEMORY_START = 0x20000000;
 const MEMORY_SIZE = 0x82000;                   // 520 KB
@@ -56,8 +57,9 @@ const FETCH_FROM_NOWHERE = 1;
 const JUMP_TO_ITSELF = 0x6f;                   // the instruction that BYE ends with
 
 export class Computer {
-  // send(code) is called with each character that Forth sends.
-  constructor(kernel, send) {
+  // send(code) is called with each character that Forth sends. The storage is for the flash,
+  // and is used in the same way as the browser's localStorage.
+  constructor(kernel, send, storage) {
     const memory = new ArrayBuffer(MEMORY_SIZE);
     // These are different ways to see the same memory.
     this.bytes = new Uint8Array(memory);
@@ -67,6 +69,7 @@ export class Computer {
     this.cells = new Int32Array(memory);
     this.bytes.set(kernel);
 
+    this.rom = new Rom({ bytes: this.bytes, start: MEMORY_START }, storage);
     this.send = send;
     this.received = [];                        // characters that Forth has not read yet
     this.serialInterrupts = 0;
@@ -114,6 +117,7 @@ export class Computer {
 
   fetch(address) {
     const place = (address - MEMORY_START) | 0;
+    if (this.rom.contains(address)) return this.rom.call(address, this.processor.x);
     if (place >>> 0 >= MEMORY_SIZE) throw new Trap(FETCH_FROM_NOWHERE, address);
     return this.cells[place >> 2];
   }
@@ -141,6 +145,7 @@ export class Computer {
   // --- The other parts of the chip
 
   loadFromDevice(address) {
+    if (this.rom.contains(address)) return this.rom.load(address);
     const offset = address & ~GROUP;
     switch ((address & GROUP) >>> 0) {
       case SIO: return this.loadFromSio(offset);

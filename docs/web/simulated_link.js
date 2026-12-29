@@ -16,9 +16,21 @@ async function fetchKernel() {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+// Some browsers do not let a page keep anything. Then the flash is forgotten with the page.
+function browserStorage() {
+  try {
+    localStorage.getItem('');
+    return localStorage;
+  } catch {
+    const items = new Map();
+    return { getItem: (name) => items.get(name), setItem: (name, text) => items.set(name, text) };
+  }
+}
+
 export class SimulatedLink {
-  constructor(loadKernel = fetchKernel) {
+  constructor(loadKernel = fetchKernel, storage = browserStorage()) {
     this.loadKernel = loadKernel;
+    this.storage = storage;
     this.onData = () => {};     // called with the bytes that Forth sends
     this.onLost = () => {};     // called if Forth stops, after BYE
     this.onPins = () => {};     // called when a pin has changed
@@ -33,7 +45,7 @@ export class SimulatedLink {
     this.computer = new Computer(kernel, (code) => {
       this.sent.push(code);
       this.isReady = code === READY;
-    });
+    }, this.storage);
     // Forth says its name before anyone is listening, as on a real board that was just
     // plugged in.
     while (!this.isReady) this.computer.run(INSTRUCTIONS);
