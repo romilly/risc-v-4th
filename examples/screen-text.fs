@@ -147,7 +147,7 @@ variable screen-row
 : type-on-screen ( char -- )
   dup 10 = if drop next-row exit then
   dup 8 = if drop screen-column @ 1- 0 max screen-column ! exit then
-  dup 31 > if add-to-screen else drop then ;
+  dup 31 > if 127 min add-to-screen else drop then ;
 
 \ Forth keeps the last 255 characters that it has shown in a ring. Take the new ones.
 variable next-output-place

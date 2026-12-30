@@ -23,7 +23,8 @@ from tests.test_tft_text import display_from, drawn
 
 PROJECT = Path(__file__).parent.parent
 EXAMPLES = PROJECT / "examples"
-NAMES = ("tft.fs", "screen-text.fs", "tft-text.fs", "cardkb.fs", "tft-computer.fs")
+NAMES = ("tft.fs", "screen-text.fs", "tft-text.fs", "cardkb.fs", "tft-computer.fs",
+         "tft-editor.fs")
 needs_qemu = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )

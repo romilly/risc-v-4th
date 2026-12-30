@@ -162,6 +162,16 @@ def test_can_change_between_medium_and_small_letters() -> None:
     assert_that(display.small_character(1, 0), equal_to(drawn(G, WHITE, BLACK, 1)))
 
 
+def test_can_show_a_cursor_on_a_letter() -> None:
+    line = f"{SAY}tft-text-start say 0 screen-line dup c@ 128 or swap c! draw-all"
+    display = display_after(line)
+    # The gap beside the letter does not change.
+    cursor = A.replace("#", "x").replace(".", "#").replace("x", ".")
+    cursor = " ".join(row[:5] + "." for row in cursor.split())
+    assert_that(display.character(0, 0), equal_to(drawn(cursor, WHITE, BLACK)))
+    assert_that(display.character(1, 0), equal_to(drawn(G, WHITE, BLACK)))
+
+
 # In memory, nothing sets the pins that are high, so say that GP5 and GP9 are.
 PINS = "sio 16 + ! 5 spi-selected !"
 

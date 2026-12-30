@@ -7,11 +7,11 @@
 \   10 load tft-on
 \ If you have a CardKB keyboard too, use TFT-COMPUTER instead of TFT-ON.
 \
-\ The words come from tft.fs, screen-text.fs, tft-text.fs, cardkb.fs, tft-computer.fs.
+\ The words come from tft.fs, screen-text.fs, tft-text.fs, cardkb.fs, tft-computer.fs, tft-editor.fs.
 \ Those files explain them. Do not change this file: block_file.py makes it.
 decimal
 10 constant first-block
-20 constant block-count
+28 constant block-count
 
 \ Do not replace a block that is used for something else. These all begin with \ TFT, so
 \ compare the first 4 characters.
@@ -39,16 +39,16 @@ variable next-line                  \ where it goes in memory
 check-blocks
 
 new-block
-| \ tft 1 of 20: load this one
+| \ tft 1 of 28: load this one
 | \ Words for the 3.5 inch display. Load this block, then type
 | \ TFT-ON, or TFT-COMPUTER if there is a CardKB keyboard too.
 | \ The titles of the other blocks say which files they are from.
 | \ Those are in the examples of risc-v-4th, with explanations.
 | decimal
-| blk @ 1+  blk @ 19 +  thru
+| blk @ 1+  blk @ 27 +  thru
 
 new-block
-| \ tft 2 of 20: tft.fs
+| \ tft 2 of 28: tft.fs
 | 6 constant tft-reset
 | 7 constant tft-dc
 | 9 constant tft-pin
@@ -66,7 +66,7 @@ new-block
 |   base !  spi-end  14 spi-speed ;
 
 new-block
-| \ tft 3 of 20: tft.fs
+| \ tft 3 of 28: tft.fs
 | : tft-start ( -- )
 |   spi-start-up  tft-pin spi-device  tft-dc pin-output
 |     tft-reset pin-output
@@ -82,7 +82,7 @@ new-block
 |     tft-data ff and tft-data ;
 
 new-block
-| \ tft 4 of 20: tft.fs
+| \ tft 4 of 28: tft.fs
 | : tft-whole-screen ( -- )
 |   2a tft-command 0 tft-width 1- tft-range spi-end
 |   2b tft-command 0 tft-height 1- tft-range spi-end ;
@@ -98,14 +98,14 @@ new-block
 |     ;
 
 new-block
-| \ tft 5 of 20: tft.fs
+| \ tft 5 of 28: tft.fs
 | : tft-test ( -- )
 |   255 0 0 tft-fill 500 ms  0 255 0 tft-fill 500 ms  0 0 255
 |     tft-fill 500 ms
 |   255 255 255 tft-fill ;
 
 new-block
-| \ tft 6 of 20: screen-text.fs
+| \ tft 6 of 28: screen-text.fs
 | decimal
 | create shapes
 | hex
@@ -123,7 +123,7 @@ new-block
 | 4040407f , 0c027f40 , 047f7f02 , 3e7f1008 , 3e414141 ,
 
 new-block
-| \ tft 7 of 20: screen-text.fs
+| \ tft 7 of 28: screen-text.fs
 | 0909097f , 51413e06 , 097f5e21 , 46462919 , 31494949 ,
 | 017f0101 , 40403f01 , 201f3f40 , 7f1f2040 , 7f201820 ,
 | 14081463 , 78040363 , 51610304 , 00434549 , 0041417f ,
@@ -141,7 +141,7 @@ new-block
 | : has-shape? ( char -- flag ) dup 31 > swap 127 < and ;
 
 new-block
-| \ tft 8 of 20: screen-text.fs
+| \ tft 8 of 28: screen-text.fs
 | : shape-of ( char -- address ) dup has-shape? 0= if drop 127
 |   then shape ;
 | create screen-text 3200 allot
@@ -159,7 +159,7 @@ new-block
 | : last-line ( -- line ) screen-lines @ 1- ;
 
 new-block
-| \ tft 9 of 20: screen-text.fs
+| \ tft 9 of 28: screen-text.fs
 | : scroll ( -- )
 |   1 screen-line screen-text last-line screen-columns @ * move
 |   last-line screen-line screen-columns @ bl fill  all-changed ;
@@ -177,7 +177,7 @@ new-block
 |   dup rot 3 pick move  swap bl fill ;
 
 new-block
-| \ tft 10 of 20: screen-text.fs
+| \ tft 10 of 28: screen-text.fs
 | : add-to-screen ( char -- )
 |   screen-column @ screen-columns @ < 0= if
 |     dup bl = if drop  screen-columns @ 1+ screen-column !  exit
@@ -191,11 +191,11 @@ new-block
 |   dup 10 = if drop next-row exit then
 |   dup 8 = if drop screen-column @ 1- 0 max screen-column ! exit
 |     then
-|   dup 31 > if add-to-screen else drop then ;
+|   dup 31 > if 127 min add-to-screen else drop then ;
 | variable next-output-place
 
 new-block
-| \ tft 11 of 20: screen-text.fs
+| \ tft 11 of 28: screen-text.fs
 | : ignore-old-output ( -- ) output-end @ next-output-place ! ;
 | : take-output ( -- )
 |   begin next-output-place @ output-end @ <> while
@@ -213,7 +213,7 @@ new-block
 |   loop 0 ;
 
 new-block
-| \ tft 12 of 20: tft-text.fs
+| \ tft 12 of 28: tft-text.fs
 | decimal
 | 40 20 screen-size
 | 0 constant black  1 constant blue  2 constant green  4 constant
@@ -230,7 +230,7 @@ new-block
 | : colour-of ( flag -- colour ) if ink else paper then @ ;
 
 new-block
-| \ tft 13 of 20: tft-text.fs
+| \ tft 13 of 28: tft-text.fs
 | : put-pixels ( left-flag right-flag -- )
 |   colour-of swap colour-of 8 * + next-pixels @ c!  1
 |     next-pixels +! ;
@@ -245,27 +245,37 @@ new-block
 |   dup 0 put-two  dup 2 put-two  4 shape-pixel 0 put-pixels ;
 
 new-block
-| \ tft 14 of 20: tft-text.fs
+| \ tft 14 of 28: tft-text.fs
 | : put-medium-pair ( left-shape right-shape -- )
 |   swap put-small-letter
 |   0 over 0 shape-pixel put-pixels  dup 1 put-two  3 put-two  0
 |     0 put-pixels ;
+| create cursor-shape 5 allot
+| : with-cursor ( shape -- address )
+|   5 0 do dup i + c@ 255 xor  cursor-shape i + c! loop drop
+|     cursor-shape ;
+| : shape-on-tft ( char -- address )
+|   dup 127 > if 127 and shape-of with-cursor else shape-of then
+|     ;
+
+new-block
+| \ tft 15 of 28: tft-text.fs
 | : put-medium-letters ( address -- )
 |   0 0 put-pixels 0 0 put-pixels
 |   68 0 do
-|     dup i + dup c@ shape-of  swap 1+ c@ shape-of
+|     dup i + dup c@ shape-on-tft  swap 1+ c@ shape-on-tft
 |       put-medium-pair
 |   2 +loop drop ;
-
-new-block
-| \ tft 15 of 20: tft-text.fs
 | : put-letters ( address -- )
 |   medium? if put-medium-letters exit then
 |   screen-columns @ 0 do
-|     dup i + c@ shape-of  large? if put-large-letter else
+|     dup i + c@ shape-on-tft  large? if put-large-letter else
 |       put-small-letter then
 |   loop drop ;
 | : shape-rows ( -- n ) medium? if 9 else 8 then ;
+
+new-block
+| \ tft 16 of 28: tft-text.fs
 | : copies ( -- n )
 |   small? if 1 exit then
 |   medium? shape-row @ dup 0= swap 6 = or and if 1 else 2 then ;
@@ -273,9 +283,6 @@ new-block
 |   tft-pixels next-pixels !  put-letters
 |   copies 0 do tft-pixels 240 spi-write loop ;
 | hex
-
-new-block
-| \ tft 16 of 20: tft-text.fs
 | : tft-text-start ( -- )
 |   tft-start  3a tft-command 1 tft-data spi-end  screen-clear ;
 | : letter-height ( -- pixels ) small? if 8 else 10 then ;
@@ -283,6 +290,9 @@ new-block
 |   2a tft-command 0 tft-width 1- tft-range spi-end
 |   2b tft-command letter-height * dup letter-height + 1-
 |     tft-range spi-end ;
+
+new-block
+| \ tft 17 of 28: tft-text.fs
 | : draw-line ( line -- )
 |   dup choose-line  screen-line
 |   2c tft-command  shape-rows 0 do i shape-row ! dup
@@ -291,9 +301,6 @@ new-block
 |   ;
 | : spi-free? ( -- flag ) sio 10 + @ spi-selected @ pin-bit and
 |   0= 0= ;
-
-new-block
-| \ tft 17 of 20: tft-text.fs
 | decimal
 | : draw-if-spi-free ( -- )
 |   spi-free? if spi-selected @ draw-changed-line spi-selected !
@@ -301,6 +308,9 @@ new-block
 | : look-after-tft ( -- ) take-output draw-if-spi-free ;
 | : tft-on ( -- ) timer-off tft-text-start  ['] look-after-tft 10
 |   every ;
+
+new-block
+| \ tft 18 of 28: tft-text.fs
 | : tft-off ( -- ) timer-off ;
 | : change-size ( columns lines -- ) screen-size screen-clear ;
 | : small-letters ( -- ) 80 40 ['] change-size critical ;
@@ -308,7 +318,7 @@ new-block
 | : large-letters ( -- ) 40 20 ['] change-size critical ;
 
 new-block
-| \ tft 18 of 20: cardkb.fs
+| \ tft 19 of 28: cardkb.fs
 | hex
 | 5f constant card-keyboard
 | create pressed 0 ,
@@ -324,7 +334,7 @@ new-block
 | : room? ( -- flag ) input-start input-end how-many 255 < ;
 
 new-block
-| \ tft 19 of 20: cardkb.fs
+| \ tft 20 of 28: cardkb.fs
 | : escape ( -- )
 |   input-start input-end make-empty  set-next-time allow-timer
 |     stop-program ;
@@ -338,10 +348,116 @@ new-block
 | : card-off ( -- ) timer-off ;
 
 new-block
-| \ tft 20 of 20: tft-computer.fs
+| \ tft 21 of 28: tft-computer.fs
 | : look-after-tft-computer ( -- ) type-key look-after-tft ;
 | : tft-computer ( -- )
 |   timer-off  i2c-start-up  tft-text-start  card-key? drop
+|   ['] look-after-tft-computer 10 every ;
+
+new-block
+| \ tft 22 of 28: tft-editor.fs
+| decimal
+| create edit-text 1024 allot
+| variable edit-block
+| variable edit-line
+| variable edit-column
+| variable edit-changed
+| : edit-address ( column line -- address ) 64 * + edit-text + ;
+| : edit-place ( -- address ) edit-column @ edit-line @
+|   edit-address ;
+| : rest-of-line ( -- length ) 63 edit-column @ - ;
+| : put-row ( address length row -- )
+|   dup has-changed screen-line  dup screen-columns @ bl fill
+|     swap move ;
+| : message ( address length -- ) 19 put-row ;
+
+new-block
+| \ tft 23 of 28: tft-editor.fs
+| : show-help ( -- )
+|   s" Arrows move. Backspace rubs out. Esc leaves." message ;
+| : show-title ( -- )
+|   s" block" 0 put-row  edit-block @ 0 <# #s #>  6 0 screen-line
+|     + swap move ;
+| : show-line ( line -- ) dup 0 swap edit-address 64 rot 2 +
+|   put-row ;
+| : show-cursor ( -- )
+|   edit-line @ show-line
+|   edit-line @ 2 + screen-line edit-column @ +  dup c@ 128 or
+|     swap c! ;
+| : show-block ( -- ) show-title  16 0 do i show-line loop
+|   show-cursor  show-help ;
+
+new-block
+| \ tft 24 of 28: tft-editor.fs
+| : move-to ( column line -- )
+|   edit-line @ show-line
+|   0 max 15 min edit-line !  0 max 63 min edit-column !
+|     show-cursor ;
+| : move-by ( columns lines -- ) edit-line @ + swap edit-column @
+|   + swap move-to ;
+| : next-line ( -- ) 0 edit-line @ 1+ move-to ;
+| : room-in-line? ( -- flag )
+|   62 edit-line @ edit-address  dup c@ bl =  swap 1+ c@ bl = and
+|   edit-column @ 63 < and ;
+| : insert-character ( char -- )
+|   room-in-line? 0= if drop  s" This line is full." message
+|     exit then
+|   edit-place dup 1+ rest-of-line move  edit-place c!
+|   -1 edit-changed !  1 0 move-by ;
+
+new-block
+| \ tft 25 of 28: tft-editor.fs
+| : delete-character ( -- )
+|   edit-column @ 0= if exit then
+|   -1 0 move-by  edit-place dup 1+ swap rest-of-line move
+|   bl 63 edit-line @ edit-address c!
+|   -1 edit-changed !  show-cursor ;
+
+new-block
+| \ tft 26 of 28: tft-editor.fs
+| : edit-key ( char -- )
+|   show-help
+|   dup has-shape? if insert-character exit then
+|   case
+|     180 of -1 0 move-by endof
+|     181 of 0 -1 move-by endof
+|     182 of 0 1 move-by endof
+|     183 of 1 0 move-by endof
+|     13 of next-line endof
+|     8 of delete-character endof
+|   endcase ;
+| : draw-changes ( -- ) begin take-changed-line while draw-line
+|   repeat ;
+
+new-block
+| \ tft 27 of 28: tft-editor.fs
+| : wait-for-key ( -- char )
+|   begin draw-changes  card-key? dup 0= while drop 10 ms repeat
+|     ;
+| : keep-changes ( -- )
+|   edit-text edit-block @ buffer 1024 move  update flush ;
+| : leave? ( -- flag )
+|   edit-changed @ 0= if -1 exit then
+|   s" Keep the changes? Press y or n, or another key to carry
+|     on." message
+|   wait-for-key
+|   dup [char] y = if drop keep-changes -1 exit then
+|   [char] n = if -1 exit then
+|   show-help 0 ;
+
+new-block
+| \ tft 28 of 28: tft-editor.fs
+| : get-block ( block -- )
+|   dup block edit-text 1024 move  edit-block !
+|   0 edit-line !  0 edit-column !  0 edit-changed ! ;
+| : change-block ( -- )
+|   show-block  begin wait-for-key dup 27 = if drop leave? else
+|     edit-key 0 then until ;
+| : edit ( block -- )
+|   timer-word @ ['] look-after-tft-computer <> abort" type
+|     tft-computer first"
+|   get-block  timer-off  screen-columns @ screen-lines @
+|   medium-letters change-block  change-size
 |   ['] look-after-tft-computer 10 every ;
 
 finish

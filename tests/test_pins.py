@@ -45,6 +45,8 @@ def pretend_pico(*, has_blocks: bool = False) -> QemuImageRunner:
     if has_blocks:
         flash = (FORTH_SOURCE / "storage_pico.fs").read_text()
         memory = (FORTH_SOURCE / "storage_qemu.fs").read_text()
+        # The display's words would nearly fill the 32 blocks that QEMU has.
+        memory = memory.replace("32 constant last-block", "64 constant last-block")
         after = after.replace(flash, memory)
     pins = use_memory(pico_timer) + fast_timer + use_memory(after)
     return QemuImageRunner(metacompile(QEMU, QemuRunner(), before + pins))

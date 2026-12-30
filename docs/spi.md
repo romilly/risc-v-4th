@@ -99,6 +99,30 @@ With a CardKB, a small [keyboard that uses I2C](i2c.md#try-a-small-keyboard), yo
 
 You can still type on the PC as well. Esc on the small keyboard stops a program, and `tft-off` turns off the display and the keyboard.
 
+### Edit blocks without a PC
+
+With the display and the keyboard working, type the number of a block and `edit`:
+
+```
+2 edit
+```
+
+The whole block appears, in medium letters.
+
+| Key | What it does |
+|---|---|
+| Arrows | Move the cursor |
+| Letters and other characters | Go in front of the cursor, and push the rest of the line along |
+| Backspace | Rubs out the character before the cursor |
+| Enter | Goes to the start of the next line |
+| Esc | Leaves. If you changed anything, it asks whether to keep the changes |
+
+Then type `2 load` to try what you wrote. Do not edit blocks 10 to 37 if they hold the display's own words. `1 last-block index` shows which blocks are in use.
+
+A line has room for 63 characters. A block has 64 columns, but Forth would join a word in the last one to the first word of the next line.
+
+If you stop the editor from the PC, with Ctrl-C or **Stop**, your changes are lost and the display stops. Type `tft-computer` on the PC to start it again.
+
 ## The words
 
 | Word | What it does |

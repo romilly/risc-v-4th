@@ -267,6 +267,8 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 **Text on the display:** `examples/tft-text.fs` shows everything that Forth shows, in 20 lines of 40 characters. It sends 2 pixels in each byte, in 8 colours. The shapes of the letters and the text of the screen are in `examples/screen-text.fs`, which the small OLED now uses too. It was tried on the Pico Plus 2 W on 30 December 2026: the text is sharp, and scrolls very fast. New lines start between words. `small-letters` gives 40 lines of 80 characters, but that is hard to read, so the large ones are the default. `medium-letters` gives 20 lines of 68, so that a whole block fits. A capital is 5 pixels wide and 12 tall. They were added for a block editor on the display. They were easy to read on the Pico Plus 2 W, on 30 December 2026.
 
+**A block editor on the display:** `examples/tft-editor.fs` adds `edit`, for a computer with no PC. It asks the CardKB for keys and draws the screen itself, instead of the timer, so the arrows and Esc can have their own meanings. It edits a copy of the block, which it only writes if you say so. It has not been tried on a board yet. Ideas for later: put the cursor where the last mistake was, save and load with one key, go to the next block, and split or join lines.
+
 ### Blocks
 
 **Decided on 29 December 2026:** keep source text on the board in blocks, as Forth traditionally does, and not compiled words. A user can read and change them, and they still work with a new version of Forth. Files on the PC remain, for larger programs.

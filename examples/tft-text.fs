@@ -41,17 +41,25 @@ variable shape-row                  \ which row of the shapes is being sent
   swap put-small-letter
   0 over 0 shape-pixel put-pixels  dup 1 put-two  3 put-two  0 0 put-pixels ;
 
+\ Adding 128 to a character on the screen puts a cursor on it. Then its pixels change
+\ places with the ones round them.
+create cursor-shape 5 allot
+: with-cursor ( shape -- address )
+  5 0 do dup i + c@ 255 xor  cursor-shape i + c! loop drop  cursor-shape ;
+: shape-on-tft ( char -- address )
+  dup 127 > if 127 and shape-of with-cursor else shape-of then ;
+
 \ The letters leave 4 pixels of each row. Put those first, as a margin, because the edge
 \ of the display makes letters that touch it hard to read.
 : put-medium-letters ( address -- )
   0 0 put-pixels 0 0 put-pixels
   68 0 do
-    dup i + dup c@ shape-of  swap 1+ c@ shape-of  put-medium-pair
+    dup i + dup c@ shape-on-tft  swap 1+ c@ shape-on-tft  put-medium-pair
   2 +loop drop ;
 : put-letters ( address -- )
   medium? if put-medium-letters exit then
   screen-columns @ 0 do
-    dup i + c@ shape-of  large? if put-large-letter else put-small-letter then
+    dup i + c@ shape-on-tft  large? if put-large-letter else put-small-letter then
   loop drop ;
 
 \ How many times to send each row of the shapes. A medium letter would be 14 pixels tall
