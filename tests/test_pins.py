@@ -31,14 +31,21 @@ def use_memory(text: str) -> str:
 
 
 @cache
-def pretend_pico() -> QemuImageRunner:
-    """Return the Pico's Forth, with pretend pins, and QEMU's timer made to run fast."""
+def pretend_pico(*, has_blocks: bool = False) -> QemuImageRunner:
+    """Return the Pico's Forth, with pretend pins, and QEMU's timer made to run fast.
+
+    QEMU has none of the Pico's flash, so blocks need memory in place of that too.
+    """
     pico_timer = (FORTH_SOURCE / "timer_pico.fs").read_text()
     qemu_timer = (FORTH_SOURCE / "timer_qemu.fs").read_text()
     fast_timer = qemu_timer.replace("10000 constant", "100 constant")
     before, after = core_text(PICO).split(pico_timer)
     # Pretend registers are never ready, so do not start USB.
     after = after.replace("\nusb-start-up\n", "\n")
+    if has_blocks:
+        flash = (FORTH_SOURCE / "storage_pico.fs").read_text()
+        memory = (FORTH_SOURCE / "storage_qemu.fs").read_text()
+        after = after.replace(flash, memory)
     pins = use_memory(pico_timer) + fast_timer + use_memory(after)
     return QemuImageRunner(metacompile(QEMU, QemuRunner(), before + pins))
 

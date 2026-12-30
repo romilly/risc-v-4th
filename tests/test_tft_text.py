@@ -40,7 +40,12 @@ def answer_to(line: str) -> str:
 
 
 def display_after(line: str) -> PretendTft:
-    answer = answer_to(f"{line} depth .").split()
+    return display_from(answer_to(f"{line} depth ."))
+
+
+def display_from(screen: str) -> PretendTft:
+    """Obey the commands in an answer, which ends with the depth of the stack."""
+    answer = screen.split()
     assert_that(answer[-2:], equal_to(["0", "ok"]))
     display = PretendTft()
     for message in " ".join(answer[:-2]).split(".")[1:]:

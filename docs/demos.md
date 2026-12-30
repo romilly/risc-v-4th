@@ -27,7 +27,7 @@ Forth forgets your words when the power goes off, but it can keep their source t
 
 3. Click **Save and run**. The page saves the block on the board, then types `1 load`. Forth answers `25`.
 
-Unplug the board, plug it in again and connect. Your words have gone, but `1 load` brings them back.
+Unplug the board, plug it in again and connect. Your words have gone, but `1 load` brings them back. Your blocks also stay when you load a new version of Forth.
 
 One block can load others. So a larger program can have a first block that only loads the rest:
 

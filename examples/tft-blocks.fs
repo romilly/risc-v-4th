@@ -1,0 +1,287 @@
+\ Keep the words for the 3.5 inch display in blocks, so that a board can use the display
+\ whenever the power comes on. It needs version 0.2.21 of Forth, or later.
+\
+\ Load this once. To use other blocks, change the 10 first. Then type 10 LOAD TFT-ON. Or
+\ make these the first two lines of block 1:
+\   \ start-up: use the display
+\   10 load tft-on
+\
+\ The words come from tft.fs, screen-text.fs and tft-text.fs, which explain them. Do not
+\ change this file: block_file.py makes it.
+decimal
+10 constant first-block
+16 constant how-many
+
+\ Do not replace a block that is used for something else. These all begin with \ TFT, so
+\ compare the first 4 characters.
+create our-mark  char \ c,  bl c,  char t c,  char f c,
+variable may-write  0 may-write !
+: ours? ( block -- flag ) dup is-empty? swap block @ our-mark @ =  or ;
+: check-blocks ( -- )
+  first-block how-many + first-block do
+    i ours? 0= if ." Block " i . -1 abort" is in use. Nothing was changed." then
+  loop  -1 may-write ! ;
+
+variable next-block  first-block next-block !
+variable next-line                  \ where it goes in memory
+: new-block ( -- )
+  may-write @ if
+    next-block @ buffer dup 1024 bl fill next-line !  update  1 next-block +!
+  then ;
+: | ( "text" -- )
+  10 parse  may-write @ if next-line @ swap move  64 next-line +! else 2drop then ;
+: finish ( -- )
+  may-write @ if
+    flush  ." The words are in blocks " first-block .  ." to " next-block @ 1- .
+  then ;
+
+check-blocks
+
+new-block
+| \ tft 1 of 16: load this one
+| \ Words for the 3.5 inch display. Load this block, then type
+| \ TFT-ON. The files tft.fs, screen-text.fs and tft-text.fs, in
+| \ the examples of risc-v-4th, explain the words.
+| decimal
+| blk @ 1+  blk @ 15 +  thru
+
+new-block
+| \ tft 2 of 16: tft.fs
+| 6 constant tft-reset
+| 7 constant tft-dc
+| 9 constant tft-pin
+| 480 constant tft-width
+| 320 constant tft-height
+| : tft-command ( command -- )
+|   tft-pin spi-begin  tft-dc pin-low  spi-transfer drop  tft-dc
+|     pin-high ;
+| : tft-data ( byte -- ) spi-transfer drop ;
+| : tft-simple ( command -- ) tft-command spi-end ;
+| hex
+| : tft-id ( -- )
+|   6 spi-speed  d3 tft-command  base @ hex
+|   4 0 do 0 spi-transfer . loop
+|   base !  spi-end  14 spi-speed ;
+
+new-block
+| \ tft 3 of 16: tft.fs
+| : tft-start ( -- )
+|   spi-start-up  tft-pin spi-device  tft-dc pin-output
+|     tft-reset pin-output
+|   tft-reset pin-low 1 ms tft-reset pin-high 78 ms
+|   14 spi-speed
+|   01 tft-simple 78 ms
+|   11 tft-simple 78 ms
+|   3a tft-command 66 tft-data spi-end
+|   36 tft-command 28 tft-data spi-end
+|   29 tft-simple ;
+| : tft-range ( first last -- )
+|   swap dup 8 rshift tft-data ff and tft-data  dup 8 rshift
+|     tft-data ff and tft-data ;
+
+new-block
+| \ tft 4 of 16: tft.fs
+| : tft-whole-screen ( -- )
+|   2a tft-command 0 tft-width 1- tft-range spi-end
+|   2b tft-command 0 tft-height 1- tft-range spi-end ;
+| decimal
+| create tft-row tft-width 3 * allot
+| : tft-fill ( red green blue -- )
+|   tft-row tft-width 3 * + tft-row do
+|     2 pick i c!  over i 1+ c!  dup i 2 + c!
+|   3 +loop 2drop drop
+|   tft-whole-screen
+|   44 tft-command
+|   tft-height 0 do tft-row tft-width 3 * spi-write loop  spi-end
+|     ;
+
+new-block
+| \ tft 5 of 16: tft.fs
+| : tft-test ( -- )
+|   255 0 0 tft-fill 500 ms  0 255 0 tft-fill 500 ms  0 0 255
+|     tft-fill 500 ms
+|   255 255 255 tft-fill ;
+
+new-block
+| \ tft 6 of 16: screen-text.fs
+| decimal
+| create shapes
+| hex
+| 00000000 , 5f000000 , 07000000 , 14000700 , 147f147f ,
+| 2a7f2a24 , 08136312 , 49366364 , 00502255 , 00000700 ,
+| 41221c00 , 22410000 , 0814001c , 0814083e , 08083e08 ,
+| 30708000 , 08080800 , 60000808 , 60000060 , 03040810 ,
+| 4549513e , 7f42003e , 61420040 , 22464951 , 36494941 ,
+| 7f121418 , 45452710 , 4a3c3945 , 01304949 , 03050971 ,
+| 49494936 , 49490636 , 36001e29 , 00000036 , 000076b6 ,
+| 41221408 , 14141400 , 41001414 , 02081422 , 06095101 ,
+| 555d413e , 09097e1e , 497f7e09 , 3e364949 , 22414141 ,
+| 2241417f , 49497f1c , 097f4149 , 3e010909 , 7a494941 ,
+| 0808087f , 7f41007f , 40200041 , 7f013f41 , 41221408 ,
+| 4040407f , 0c027f40 , 047f7f02 , 3e7f1008 , 3e414141 ,
+
+new-block
+| \ tft 7 of 16: screen-text.fs
+| 0909097f , 51413e06 , 097f5e21 , 46462919 , 31494949 ,
+| 017f0101 , 40403f01 , 201f3f40 , 7f1f2040 , 7f201820 ,
+| 14081463 , 78040363 , 51610304 , 00434549 , 0041417f ,
+| 10080403 , 41410060 , 0204007f , 40040201 , 40404040 ,
+| 00020100 , 54542000 , 447f7854 , 38384444 , 00444444 ,
+| 44444438 , 5454387f , 7e041854 , 18000505 , 7ca4a4a4 ,
+| 0404047f , 7d440078 , 80400040 , 7f007d84 , 00442810 ,
+| 407f4100 , 78047c00 , 047c7804 , 38780404 , 38444444 ,
+| 242424fc , 24241818 , 087cfc24 , 48080404 , 24545454 ,
+| 44443f04 , 40403c00 , 201c7c40 , 3c1c2040 , 3c403840 ,
+| 28102844 , a0a01c44 , 64447ca0 , 00444c54 , 41413608 ,
+| 007f0000 , 36414100 , 04180008 , 7f0c1008 , 7f7f7f7f ,
+| decimal
+| : shape ( char -- address ) 32 - 5 * shapes + ;
+| : has-shape? ( char -- flag ) dup 31 > swap 127 < and ;
+
+new-block
+| \ tft 8 of 16: screen-text.fs
+| : shape-of ( char -- address ) dup has-shape? 0= if drop 127
+|   then shape ;
+| create screen-text 3200 allot
+| create changed-lines 40 allot
+| variable screen-columns
+| variable screen-lines
+| : screen-size ( columns lines -- ) screen-lines !
+|   screen-columns ! ;
+| variable screen-column
+| variable screen-row
+| : screen-line ( line -- address ) screen-columns @ *
+|   screen-text + ;
+| : has-changed ( line -- ) changed-lines + 1 swap c! ;
+| : all-changed ( -- ) changed-lines screen-lines @ 1 fill ;
+| : last-line ( -- line ) screen-lines @ 1- ;
+
+new-block
+| \ tft 9 of 16: screen-text.fs
+| : scroll ( -- )
+|   1 screen-line screen-text last-line screen-columns @ * move
+|   last-line screen-line screen-columns @ bl fill  all-changed ;
+| : next-row ( -- )
+|   0 screen-column !  screen-row @ last-line = if scroll else 1
+|     screen-row +! then ;
+| : word-part ( -- length )
+|   0 screen-row @ 1+ screen-line
+|   screen-columns @ 0 do 1- dup c@ bl = if leave then swap 1+
+|     swap loop drop ;
+| : move-word ( length -- )
+|   next-row  dup screen-columns @ = if drop exit then
+|   dup screen-column !  screen-row @ 1- has-changed
+|   screen-row @ screen-line  2dup swap -
+|   dup rot 3 pick move  swap bl fill ;
+
+new-block
+| \ tft 10 of 16: screen-text.fs
+| : add-to-screen ( char -- )
+|   screen-column @ screen-columns @ < 0= if
+|     dup bl = if drop  screen-columns @ 1+ screen-column !  exit
+|       then
+|     screen-column @ screen-columns @ = if word-part move-word
+|       else next-row then
+|   then
+|   screen-row @ screen-line screen-column @ + c!
+|   screen-row @ has-changed  1 screen-column +! ;
+| : type-on-screen ( char -- )
+|   dup 10 = if drop next-row exit then
+|   dup 8 = if drop screen-column @ 1- 0 max screen-column ! exit
+|     then
+|   dup 31 > if add-to-screen else drop then ;
+| variable next-output-place
+
+new-block
+| \ tft 11 of 16: screen-text.fs
+| : ignore-old-output ( -- ) output-end @ next-output-place ! ;
+| : take-output ( -- )
+|   begin next-output-place @ output-end @ <> while
+|     next-output-place @ output-buffer + c@ type-on-screen
+|     next-output-place @ 1+ 255 and next-output-place !
+|   repeat ;
+| : screen-clear ( -- )
+|   screen-text screen-columns @ screen-lines @ * bl fill
+|     all-changed
+|   0 screen-column ! 0 screen-row !  ignore-old-output ;
+| : take-changed-line ( -- line -1 | 0 )
+|   screen-lines @ 0 do
+|     changed-lines i + c@ if  0 changed-lines i + c!  i -1
+|       unloop exit  then
+|   loop 0 ;
+
+new-block
+| \ tft 12 of 16: tft-text.fs
+| decimal
+| 40 20 screen-size
+| 0 constant black  1 constant blue  2 constant green  4 constant
+|   red  7 constant white
+| variable ink  white ink !
+| variable paper  black paper !
+| : tft-colours ( ink paper -- ) paper ! ink ! all-changed ;
+| : large? ( -- flag ) screen-columns @ 40 = ;
+| create tft-pixels 240 allot
+| variable next-pixels
+| variable shape-row
+| : colour-of ( flag -- colour ) if ink else paper then @ ;
+| : put-pixels ( left-flag right-flag -- )
+|   colour-of swap colour-of 8 * + next-pixels @ c!  1
+|     next-pixels +! ;
+
+new-block
+| \ tft 13 of 16: tft-text.fs
+| : shape-pixel ( shape column -- flag ) + c@ shape-row @ rshift
+|   1 and ;
+| : put-large-letter ( shape -- )
+|   5 0 do dup i shape-pixel dup put-pixels loop drop  0 0
+|     put-pixels ;
+| : put-small-letter ( shape -- )
+|   dup 0 shape-pixel over 1 shape-pixel put-pixels
+|   dup 2 shape-pixel over 3 shape-pixel put-pixels
+|   4 shape-pixel 0 put-pixels ;
+| : put-letter ( char -- )
+|   shape-of large? if put-large-letter else put-small-letter
+|     then ;
+
+new-block
+| \ tft 14 of 16: tft-text.fs
+| : send-shape-row ( address -- )
+|   tft-pixels next-pixels !
+|   screen-columns @ 0 do dup i + c@ put-letter loop drop
+|   tft-pixels 240 spi-write  large? if tft-pixels 240 spi-write
+|     then ;
+| hex
+| : tft-text-start ( -- )
+|   tft-start  3a tft-command 1 tft-data spi-end  screen-clear ;
+| : letter-height ( -- pixels ) large? if 10 else 8 then ;
+| : choose-line ( line -- )
+|   2a tft-command 0 tft-width 1- tft-range spi-end
+|   2b tft-command letter-height * dup letter-height + 1-
+|     tft-range spi-end ;
+
+new-block
+| \ tft 15 of 16: tft-text.fs
+| : draw-line ( line -- )
+|   dup choose-line  screen-line
+|   2c tft-command  8 0 do i shape-row ! dup send-shape-row loop
+|     drop  spi-end ;
+| : draw-changed-line ( -- ) take-changed-line if draw-line then
+|   ;
+| : spi-free? ( -- flag ) sio 10 + @ spi-selected @ pin-bit and
+|   0= 0= ;
+| decimal
+| : draw-if-spi-free ( -- )
+|   spi-free? if spi-selected @ draw-changed-line spi-selected !
+|     then ;
+| : look-after-tft ( -- ) take-output draw-if-spi-free ;
+| : tft-on ( -- ) timer-off tft-text-start  ['] look-after-tft 10
+|   every ;
+
+new-block
+| \ tft 16 of 16: tft-text.fs
+| : tft-off ( -- ) timer-off ;
+| : change-size ( columns lines -- ) screen-size screen-clear ;
+| : small-letters ( -- ) 80 40 ['] change-size critical ;
+| : large-letters ( -- ) 40 20 ['] change-size critical ;
+
+finish

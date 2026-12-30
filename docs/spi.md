@@ -67,6 +67,19 @@ The display shows everything that Forth shows, in 20 lines of 40 characters, unt
 
 `tft-on` uses `every`, so your own program cannot use `every` at the same time. Drawing also holds up characters that arrive. That does not matter over USB, but over a serial cable some may be lost if you paste text or load a file, so type `tft-off` first.
 
+### Start with the display on
+
+You can keep the display's words on the board, in [blocks](demos.md#keep-your-words-on-the-board). Then you do not need to load the files each time. This needs version 0.2.21 of Forth or later.
+
+1. Turn the power off and on, connect, and load [tft-blocks.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/tft-blocks.fs). It puts the words in blocks from 10 onwards, and says which it used. If you have put something else in one of them, it changes nothing.
+2. Type `10 load tft-on`. The display comes on.
+3. To make that happen whenever the power comes on, make these the first two lines of block 1:
+
+   ```
+   \ start-up: use the display
+   10 load tft-on
+   ```
+
 ## The words
 
 | Word | What it does |

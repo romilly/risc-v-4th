@@ -42,6 +42,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - `tests/test_pins.py` runs the Pico's words for pins under QEMU, with ordinary memory in place of the registers. Only the board can show that a pin really changes.
 - `tests/web/pages.test.mjs` runs every example in the runnable pages of `docs`, on the simulated Pico, and checks that the text after it gives Forth's answer. Add new pages to its list.
 - `tests/test_pico_kernel.py` checks the Pico's kernel without a board, and writes `forth.uf2` and `forth-flash.uf2` in `tests/output`. When the kernel changes, copy them to `docs/downloads`, where people download them, and copy `kernel.bin` to `docs/web`, for the simulated Pico.
+- `examples/tft-blocks.fs` is made from `tft.fs`, `screen-text.fs` and `tft-text.fs` by `block_file.py`. When they change, `tests/test_display_blocks.py` writes a new one in `tests/output`. Copy it to `examples`.
 - Only a person can load the board, with BOOTSEL. Ask before using its serial port, because a terminal program may have it open.
 
 ## Layout
