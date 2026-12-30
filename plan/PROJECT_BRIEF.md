@@ -288,6 +288,42 @@ Discussed on 28 December 2026:
 1. **Move the serial link from GP4 and GP5 to GP0 and GP1 (done).** Try I2C through the Pico Plus 2 W's Qw/ST socket, which is now free.
 2. **Use the Pico's own USB socket as the serial port (done),** so that students need no converter. It needs a USB ID of its own. Try it with Windows and a Mac.
 
+Discussed on 30 December 2026. Nothing here has been started, and the order is only a suggestion:
+
+1. **A different USB name for each board.** Every board now calls itself `risc-v-4th`, so a browser's list cannot tell two of them apart. Add part of the chip's own unique number to the name.
+2. **Words for timing,** the first of the tools below, because they are small and useful for everything else.
+3. **The Pimoroni Explorer.** See below.
+4. **The animator,** which would help students most.
+5. **The debugger, then the profiler.**
+6. **Multitasking,** by itself, because it changes the prompt, which everything depends on.
+
+### Tools for seeing what Forth does
+
+- **Timing:** a word that runs another word and shows how long it took. `timer` already counts 150 million times a second on the board, so little is needed. Take away the time that measuring takes, and allow for interrupts. Times under QEMU and on the simulated Pico say little about a real board.
+- **An animator on the web page:** run a definition slowly, one word at a time, and show Forth's registers (`IP`, `W`, `TOS`, `PSP` and `RSP`), both stacks, the thread with the current word marked, and any part of memory that the user chooses. The simulated Pico is written in JavaScript, so the page can already read all of its registers and memory, and run one instruction at a time. It can pause whenever the processor reaches `NEXT`. So the kernel may not need to change. It could also go more slowly, through the machine code of a single word. It would not show a real board.
+- **A debugger:** stop at a chosen word, show the stacks, and go on one word at a time. It should work on a real board, in any terminal. Decide how: a word in Forth that follows a thread itself, or a change to `NEXT`, which would slow everything down. `SEE` already finds the names of the words in a thread.
+- **A profiler:** show where a program spends its time. On the simulated Pico, the page could count every word exactly. On a board, a timer interrupt could note the current word many times a second. But `EVERY` uses the same timer, so they could not both run.
+
+### The Pimoroni Explorer
+
+It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for servos, a breadboard and two Qw/ST sockets. Our Forth should start there over USB, but this has not been tried.
+
+- **I2C** uses the same controller as ours, but on GP20 and GP21. Let the user choose the pins.
+- **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
+- **Blocks** would be written where its MicroPython keeps files.
+- **Later:** words for PWM, for the servos and the speaker, and words that read a voltage.
+- **A project: tic-tac-toe,** with Pimoroni's I2C game controller. First for two people, and then against the Pico. The rules can be tested at the prompt, without a display.
+
+### Multitasking
+
+Tasks that take turns, as Brad Rodriguez [describes](https://www.bradrodriguez.com/papers/mtasking.html). Each has its own stacks and number base, and `PAUSE` lets the next one run. A trial of 33 lines worked under QEMU, with no change to the kernel. Still to decide:
+
+- `KEY` and `ACCEPT` wait in machine code, so the other tasks would stop while Forth waits at the prompt.
+- Words that wait, such as `MS`, should let other tasks run.
+- Which task should a mistake or Ctrl-C stop?
+- Tasks that share a display or I2C must wait for each other.
+- A word that `EVERY` runs must not use `PAUSE`.
+
 ## Ideas for later
 
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
