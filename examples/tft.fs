@@ -20,8 +20,9 @@
 : tft-simple ( command -- ) tft-command spi-end ;
 
 hex
-\ Show which chip this is, in hexadecimal. The last two numbers should be 94 88. The
-\ chip can be read at 6 MHz, and written at 20, which is 14 here.
+\ Show which chip this is, in hexadecimal. The last two numbers should be 94 88. If
+\ they are all FF, the display did not answer, but it may still show pictures. The chip
+\ can be read at 6 MHz, and written at 20, which is 14 here.
 : tft-id ( -- )
   6 spi-speed  d3 tft-command  base @ hex
   4 0 do 0 spi-transfer . loop
