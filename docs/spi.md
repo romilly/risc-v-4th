@@ -63,7 +63,15 @@ tft-on
 words
 ```
 
-The display shows everything that Forth shows, in 20 lines of 40 characters, until you type `tft-off`. If a word does not fit at the end of a line, it goes on the next one. For 40 lines of 80 smaller characters, type `small-letters`, and to go back, `large-letters`. To choose colours, type `red white tft-colours`, for example. The first is for the letters.
+The display shows everything that Forth shows, in 20 lines of 40 characters, until you type `tft-off`. If a word does not fit at the end of a line, it goes on the next one. Three words change the size, and clear the screen:
+
+| Word | Lines | Characters in a line |
+|---|---|---|
+| `large-letters` | 20 | 40 |
+| `medium-letters` | 20 | 68, so a line of a [block](demos.md#keep-your-words-on-the-board) fits |
+| `small-letters` | 40 | 80 |
+
+To choose colours, type `red white tft-colours`, for example. The first is for the letters.
 
 `tft-on` uses `every`, so your own program cannot use `every` at the same time. Drawing also holds up characters that arrive. That does not matter over USB, but over a serial cable some may be lost if you paste text or load a file, so type `tft-off` first.
 

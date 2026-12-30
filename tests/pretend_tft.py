@@ -39,6 +39,10 @@ class PretendTft:
         """Return the 16 rows of 12 pixels of a character, from the top."""
         return self.part(column * 12, line * 16, 12, 16)
 
+    def medium_character(self, column: int, line: int) -> list[list[int | None]]:
+        """Return the 16 rows of 7 pixels of a medium character, from the top."""
+        return self.part(column * 7, line * 16, 7, 16)
+
     def small_character(self, column: int, line: int) -> list[list[int | None]]:
         """Return the 8 rows of 6 pixels of a small character, from the top."""
         return self.part(column * 6, line * 8, 6, 8)

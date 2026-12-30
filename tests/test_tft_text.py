@@ -63,6 +63,19 @@ def drawn(shape: str, ink: int, paper: int, size: int = 2) -> list[list[int]]:
     return [row for row in rows for _ in range(size)]
 
 
+def drawn_medium(shape: str, ink: int, paper: int) -> list[list[int]]:
+    """Make most rows of a shape into 2, but not the top and bottom of a capital letter.
+
+    So a capital is 5 pixels wide and 12 tall. There are 2 more empty rows at the end.
+    """
+    rows = [
+        [ink if pixel == "#" else paper for pixel in f"{row}."] for row in shape.split()
+    ]
+    copies = (1, 2, 2, 2, 2, 2, 1, 2)
+    tall = [row for row, count in zip(rows, copies, strict=True) for _ in range(count)]
+    return tall + [[paper] * 7] * 2
+
+
 A = ".###.. #...#. #...#. #####. #...#. #...#. #...#. ......"
 G = "...... ...... .####. #...#. #...#. .####. ....#. .###.."
 NOTHING = " ".join(["......"] * 8)
@@ -124,6 +137,29 @@ def test_can_go_back_to_large_letters() -> None:
     display = display_after(line)
     assert_that(display.character(1, 0), equal_to(drawn(G, WHITE, BLACK)))
     assert_that(len(display.rows_drawn), equal_to(20))
+
+
+def test_medium_letters_are_narrow_and_tall() -> None:
+    line = f"{SAY}tft-text-start medium-letters red blue tft-colours say draw-all"
+    display = display_after(line)
+    assert_that(display.medium_character(0, 0), equal_to(drawn_medium(A, RED, BLUE)))
+    assert_that(display.medium_character(1, 0), equal_to(drawn_medium(G, RED, BLUE)))
+    assert_that(len(display.rows_drawn), equal_to(20))
+    # 68 letters leave 4 pixels at the end of each row.
+    assert_that(display.part(476, 0, 4, 320), equal_to([[BLUE] * 4] * 320))
+
+
+def test_a_line_of_a_block_fits_across_medium_letters() -> None:
+    line = f"{SAY}: gap 65 0 do bl type-on-screen loop ; "
+    display = display_after(f"{line}tft-text-start medium-letters gap say draw-all")
+    letter = display.medium_character(66, 0)
+    assert_that(letter, equal_to(drawn_medium(G, WHITE, BLACK)))
+
+
+def test_can_change_between_medium_and_small_letters() -> None:
+    line = f"{SAY}tft-text-start medium-letters small-letters say draw-all"
+    display = display_after(line)
+    assert_that(display.small_character(1, 0), equal_to(drawn(G, WHITE, BLACK, 1)))
 
 
 # In memory, nothing sets the pins that are high, so say that GP5 and GP9 are.
