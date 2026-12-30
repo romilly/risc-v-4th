@@ -38,6 +38,7 @@ def screen_after(keys: list[int], last: str) -> str:
         "decimal create keys",
         *(" ".join(codes[i : i + 20]) for i in range(0, len(codes), 20)),
         f"variable used 0 used !  {len(codes)} constant all-keys",
+        ": i2c-read drop 2drop ;",
         ": card-key? used @ all-keys < if keys used @ + c@ 1 used +! else 0 then ;",
     ]
     example = REAL_KEY.sub("\n".join(pretend), EXAMPLE)
@@ -79,8 +80,8 @@ def test_escape_stops_a_program_and_not_the_keyboard() -> None:
 
 
 def last_answer(line: str) -> str:
-    """Load the example, with an I2C-READ that always gives an A, and type a line."""
-    pretend = "hex : i2c-read i2c-talk-to drop 41 swap c! ;"
+    """Load the example, with a keyboard that always gives an A, and type a line."""
+    pretend = "hex : i2c-try-read i2c-talk-to drop 41 swap c! -1 ;"
     screen = pretend_pico().run(f"{pretend}\n{EXAMPLE}\nhex\n{line}\n")
     return screen.splitlines()[-1].removeprefix(f"{line} ")
 
@@ -88,6 +89,13 @@ def last_answer(line: str) -> str:
 def test_leaves_i2c_as_another_program_had_it() -> None:
     line = "1 i2c-enable ! 4 i2c-status ! 50 i2c-device ! card-key? . i2c-device @ ."
     assert_that(last_answer(line), equal_to("41 50 ok"))
+
+
+def test_no_key_is_pressed_if_the_keyboard_is_unplugged() -> None:
+    # The timer asks for keys, so a mistake here would stop the timer.
+    pretend = "hex : i2c-try-read drop 2drop 0 ; 1 i2c-enable ! 4 i2c-status !"
+    screen = pretend_pico().run(f"{pretend}\n{EXAMPLE}\ncard-key? . depth .\n")
+    assert_that(screen.splitlines()[-1], equal_to("card-key? . depth . 0 0 ok"))
 
 
 @pytest.mark.parametrize(

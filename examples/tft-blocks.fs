@@ -5,12 +5,13 @@
 \ make these the first two lines of block 1:
 \   \ start-up: use the display
 \   10 load tft-on
+\ If you have a CardKB keyboard too, use TFT-COMPUTER instead of TFT-ON.
 \
-\ The words come from tft.fs, screen-text.fs and tft-text.fs, which explain them. Do not
-\ change this file: block_file.py makes it.
+\ The words come from tft.fs, screen-text.fs, tft-text.fs, cardkb.fs, tft-computer.fs.
+\ Those files explain them. Do not change this file: block_file.py makes it.
 decimal
 10 constant first-block
-16 constant how-many
+19 constant block-count
 
 \ Do not replace a block that is used for something else. These all begin with \ TFT, so
 \ compare the first 4 characters.
@@ -18,7 +19,7 @@ create our-mark  char \ c,  bl c,  char t c,  char f c,
 variable may-write  0 may-write !
 : ours? ( block -- flag ) dup is-empty? swap block @ our-mark @ =  or ;
 : check-blocks ( -- )
-  first-block how-many + first-block do
+  first-block block-count + first-block do
     i ours? 0= if ." Block " i . -1 abort" is in use. Nothing was changed." then
   loop  -1 may-write ! ;
 
@@ -38,15 +39,16 @@ variable next-line                  \ where it goes in memory
 check-blocks
 
 new-block
-| \ tft 1 of 16: load this one
+| \ tft 1 of 19: load this one
 | \ Words for the 3.5 inch display. Load this block, then type
-| \ TFT-ON. The files tft.fs, screen-text.fs and tft-text.fs, in
-| \ the examples of risc-v-4th, explain the words.
+| \ TFT-ON, or TFT-COMPUTER if there is a CardKB keyboard too.
+| \ The titles of the other blocks say which files they are from.
+| \ Those are in the examples of risc-v-4th, with explanations.
 | decimal
-| blk @ 1+  blk @ 15 +  thru
+| blk @ 1+  blk @ 18 +  thru
 
 new-block
-| \ tft 2 of 16: tft.fs
+| \ tft 2 of 19: tft.fs
 | 6 constant tft-reset
 | 7 constant tft-dc
 | 9 constant tft-pin
@@ -64,7 +66,7 @@ new-block
 |   base !  spi-end  14 spi-speed ;
 
 new-block
-| \ tft 3 of 16: tft.fs
+| \ tft 3 of 19: tft.fs
 | : tft-start ( -- )
 |   spi-start-up  tft-pin spi-device  tft-dc pin-output
 |     tft-reset pin-output
@@ -80,7 +82,7 @@ new-block
 |     tft-data ff and tft-data ;
 
 new-block
-| \ tft 4 of 16: tft.fs
+| \ tft 4 of 19: tft.fs
 | : tft-whole-screen ( -- )
 |   2a tft-command 0 tft-width 1- tft-range spi-end
 |   2b tft-command 0 tft-height 1- tft-range spi-end ;
@@ -96,14 +98,14 @@ new-block
 |     ;
 
 new-block
-| \ tft 5 of 16: tft.fs
+| \ tft 5 of 19: tft.fs
 | : tft-test ( -- )
 |   255 0 0 tft-fill 500 ms  0 255 0 tft-fill 500 ms  0 0 255
 |     tft-fill 500 ms
 |   255 255 255 tft-fill ;
 
 new-block
-| \ tft 6 of 16: screen-text.fs
+| \ tft 6 of 19: screen-text.fs
 | decimal
 | create shapes
 | hex
@@ -121,7 +123,7 @@ new-block
 | 4040407f , 0c027f40 , 047f7f02 , 3e7f1008 , 3e414141 ,
 
 new-block
-| \ tft 7 of 16: screen-text.fs
+| \ tft 7 of 19: screen-text.fs
 | 0909097f , 51413e06 , 097f5e21 , 46462919 , 31494949 ,
 | 017f0101 , 40403f01 , 201f3f40 , 7f1f2040 , 7f201820 ,
 | 14081463 , 78040363 , 51610304 , 00434549 , 0041417f ,
@@ -139,7 +141,7 @@ new-block
 | : has-shape? ( char -- flag ) dup 31 > swap 127 < and ;
 
 new-block
-| \ tft 8 of 16: screen-text.fs
+| \ tft 8 of 19: screen-text.fs
 | : shape-of ( char -- address ) dup has-shape? 0= if drop 127
 |   then shape ;
 | create screen-text 3200 allot
@@ -157,7 +159,7 @@ new-block
 | : last-line ( -- line ) screen-lines @ 1- ;
 
 new-block
-| \ tft 9 of 16: screen-text.fs
+| \ tft 9 of 19: screen-text.fs
 | : scroll ( -- )
 |   1 screen-line screen-text last-line screen-columns @ * move
 |   last-line screen-line screen-columns @ bl fill  all-changed ;
@@ -175,7 +177,7 @@ new-block
 |   dup rot 3 pick move  swap bl fill ;
 
 new-block
-| \ tft 10 of 16: screen-text.fs
+| \ tft 10 of 19: screen-text.fs
 | : add-to-screen ( char -- )
 |   screen-column @ screen-columns @ < 0= if
 |     dup bl = if drop  screen-columns @ 1+ screen-column !  exit
@@ -193,7 +195,7 @@ new-block
 | variable next-output-place
 
 new-block
-| \ tft 11 of 16: screen-text.fs
+| \ tft 11 of 19: screen-text.fs
 | : ignore-old-output ( -- ) output-end @ next-output-place ! ;
 | : take-output ( -- )
 |   begin next-output-place @ output-end @ <> while
@@ -211,7 +213,7 @@ new-block
 |   loop 0 ;
 
 new-block
-| \ tft 12 of 16: tft-text.fs
+| \ tft 12 of 19: tft-text.fs
 | decimal
 | 40 20 screen-size
 | 0 constant black  1 constant blue  2 constant green  4 constant
@@ -229,7 +231,7 @@ new-block
 |     next-pixels +! ;
 
 new-block
-| \ tft 13 of 16: tft-text.fs
+| \ tft 13 of 19: tft-text.fs
 | : shape-pixel ( shape column -- flag ) + c@ shape-row @ rshift
 |   1 and ;
 | : put-large-letter ( shape -- )
@@ -244,7 +246,7 @@ new-block
 |     then ;
 
 new-block
-| \ tft 14 of 16: tft-text.fs
+| \ tft 14 of 19: tft-text.fs
 | : send-shape-row ( address -- )
 |   tft-pixels next-pixels !
 |   screen-columns @ 0 do dup i + c@ put-letter loop drop
@@ -260,7 +262,7 @@ new-block
 |     tft-range spi-end ;
 
 new-block
-| \ tft 15 of 16: tft-text.fs
+| \ tft 15 of 19: tft-text.fs
 | : draw-line ( line -- )
 |   dup choose-line  screen-line
 |   2c tft-command  8 0 do i shape-row ! dup send-shape-row loop
@@ -278,10 +280,47 @@ new-block
 |   every ;
 
 new-block
-| \ tft 16 of 16: tft-text.fs
+| \ tft 16 of 19: tft-text.fs
 | : tft-off ( -- ) timer-off ;
 | : change-size ( columns lines -- ) screen-size screen-clear ;
 | : small-letters ( -- ) 80 40 ['] change-size critical ;
 | : large-letters ( -- ) 40 20 ['] change-size critical ;
+
+new-block
+| \ tft 17 of 19: cardkb.fs
+| hex
+| 5f constant card-keyboard
+| create pressed 0 ,
+| : card-key? ( -- char | 0 )
+|   i2c-free? 0= if 0 exit then
+|   i2c-device @ >r
+|   pressed 1 card-keyboard i2c-try-read if pressed c@ else 0
+|     then
+|   r> i2c-talk-to ;
+| decimal
+| : useful? ( char -- flag )
+|   dup 8 =  over 13 = or  over 31 > rot 127 < and  or ;
+| : room? ( -- flag ) input-start input-end how-many 255 < ;
+
+new-block
+| \ tft 18 of 19: cardkb.fs
+| : escape ( -- )
+|   input-start input-end make-empty  set-next-time allow-timer
+|     stop-program ;
+| : type-key ( -- )
+|   card-key?
+|   dup 27 = if escape then
+|   dup useful? room? and if take-character else drop then ;
+| : card-on ( -- )
+|   timer-off  i2c-start-up  pressed 1 card-keyboard i2c-read
+|     ['] type-key 20 every ;
+| : card-off ( -- ) timer-off ;
+
+new-block
+| \ tft 19 of 19: tft-computer.fs
+| : look-after-tft-computer ( -- ) type-key look-after-tft ;
+| : tft-computer ( -- )
+|   timer-off  i2c-start-up  tft-text-start  card-key? drop
+|   ['] look-after-tft-computer 10 every ;
 
 finish

@@ -111,7 +111,9 @@ def test_computer_has_a_keyboard_and_a_screen() -> None:
         (EXAMPLES / name).read_text() for name in ("cardkb.fs", "computer.fs")
     )
     # A keyboard that always gives an A, and an OLED that takes no notice.
-    pretend = "hex : i2c-read 2drop 41 swap c! ; : i2c-write 2drop drop ; decimal"
+    pretend = (
+        "hex : i2c-try-read 2drop 41 swap c! -1 ; : i2c-write 2drop drop ; decimal"
+    )
     setup = "1 i2c-enable ! 4 i2c-status ! screen-clear"
     line = "input-end @ look-after-computer input-end @ swap - . screen-text c@ emit"
     text = "\n".join([pretend, keyboard, EXAMPLE, computer, setup, line, ""])

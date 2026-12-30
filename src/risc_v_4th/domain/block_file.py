@@ -22,12 +22,13 @@ LOADER = """\
 \\ make these the first two lines of block 1:
 \\   \\ start-up: use the display
 \\   10 load tft-on
+\\ If you have a CardKB keyboard too, use TFT-COMPUTER instead of TFT-ON.
 \\
-\\ The words come from tft.fs, screen-text.fs and tft-text.fs, which explain them. Do not
-\\ change this file: block_file.py makes it.
+\\ The words come from {names}.
+\\ Those files explain them. Do not change this file: block_file.py makes it.
 decimal
 10 constant first-block
-{count} constant how-many
+{count} constant block-count
 
 \\ Do not replace a block that is used for something else. These all begin with \\ TFT, so
 \\ compare the first 4 characters.
@@ -35,7 +36,7 @@ create our-mark  char \\ c,  bl c,  char t c,  char f c,
 variable may-write  0 may-write !
 : ours? ( block -- flag ) dup is-empty? swap block @ our-mark @ =  or ;
 : check-blocks ( -- )
-  first-block how-many + first-block do
+  first-block block-count + first-block do
     i ours? 0= if ." Block " i . -1 abort" is in use. Nothing was changed." then
   loop  -1 may-write ! ;
 
@@ -67,7 +68,7 @@ def display_file(sources: Mapping[str, str]) -> str:
         for block in fill_blocks(split_statements(without_drawings(source)))
     ]
     count = len(blocks)
-    pieces = [LOADER.format(count=count)]
+    pieces = [LOADER.format(count=count, names=", ".join(sources))]
     for number, (name, block) in enumerate(blocks, start=1):
         title = f"\\ tft {number} of {count}: {name}"
         lines = [title, *(line.replace("LAST", str(count - 1)) for line in block)]
@@ -78,8 +79,9 @@ def display_file(sources: Mapping[str, str]) -> str:
 def index_block() -> list[str]:
     return [
         "\\ Words for the 3.5 inch display. Load this block, then type",
-        "\\ TFT-ON. The files tft.fs, screen-text.fs and tft-text.fs, in",
-        "\\ the examples of risc-v-4th, explain the words.",
+        "\\ TFT-ON, or TFT-COMPUTER if there is a CardKB keyboard too.",
+        "\\ The titles of the other blocks say which files they are from.",
+        "\\ Those are in the examples of risc-v-4th, with explanations.",
         "decimal",
         "blk @ 1+  blk @ LAST +  thru",
     ]

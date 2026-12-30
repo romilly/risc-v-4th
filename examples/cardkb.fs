@@ -13,11 +13,13 @@ create pressed 0 ,
 \ The timer can interrupt a program that is using I2C, so first ask whether it is free.
 \ The keyboard sends one byte: the character of the key, or 0 if no key was pressed. The
 \ program may have chosen its device already, so choose that one again afterwards.
+\ If the keyboard does not answer, no key was pressed. So it can be unplugged, or start
+\ more slowly than the Pico.
 : card-key? ( -- char | 0 )
   i2c-free? 0= if 0 exit then
   i2c-device @ >r
-  pressed 1 card-keyboard i2c-read
-  r> i2c-talk-to  pressed c@ ;
+  pressed 1 card-keyboard i2c-try-read if pressed c@ else 0 then
+  r> i2c-talk-to ;
 decimal
 
 \ Forth can use a character from 32 to 126, Backspace (8) and Enter (13). Some keys send
@@ -37,7 +39,8 @@ decimal
   dup 27 = if escape then
   dup useful? room? and if take-character else drop then ;
 
-\ The keyboard may remember a key from before, so ignore the first one.
+\ The keyboard may remember a key from before, so ignore the first one. This also says
+\ so if there is no keyboard.
 : card-on ( -- )
-  timer-off  i2c-start-up  card-key? drop  ['] type-key 20 every ;
+  timer-off  i2c-start-up  pressed 1 card-keyboard i2c-read  ['] type-key 20 every ;
 : card-off ( -- ) timer-off ;

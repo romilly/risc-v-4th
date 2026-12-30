@@ -1,5 +1,6 @@
 """Checks the file that keeps the words for the 3.5 inch display in blocks."""
 
+import re
 import shutil
 from functools import cache
 from pathlib import Path
@@ -10,6 +11,7 @@ from hamcrest import (
     contains_string,
     ends_with,
     equal_to,
+    has_item,
     less_than,
     not_,
 )
@@ -21,7 +23,7 @@ from tests.test_tft_text import display_from, drawn
 
 PROJECT = Path(__file__).parent.parent
 EXAMPLES = PROJECT / "examples"
-NAMES = ("tft.fs", "screen-text.fs", "tft-text.fs")
+NAMES = ("tft.fs", "screen-text.fs", "tft-text.fs", "cardkb.fs", "tft-computer.fs")
 needs_qemu = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
@@ -71,6 +73,30 @@ def test_every_letter_has_the_same_shape_as_in_the_files() -> None:
     files = "\n".join((EXAMPLES / name).read_text() for name in NAMES)
     drawings = pretend_pico().run(f"{files}\n{show}\nshow\n").split("\nshow ")[-1]
     assert_that(answer_to("10 load", show, "show"), equal_to(drawings))
+
+
+@needs_qemu
+def test_the_computer_has_a_keyboard_and_a_screen() -> None:
+    # A keyboard that always gives an A, and nothing to draw on.
+    keyboard = "hex : i2c-try-read 2drop 41 swap c! -1 ; decimal"
+    ready = "1 i2c-enable ! 4 i2c-status ! screen-clear"
+    count = "input-end @ look-after-tft-computer input-end @ swap - ."
+    line = f"{count} screen-text c@ emit"
+    # One key arrived, and the screen begins with the ok that came after clearing it.
+    screen = answer_to("10 load", ready, line, before=f"{SHOW_BYTES}\n{keyboard}")
+    assert_that(screen, equal_to("1 ook\n"))
+
+
+@needs_qemu
+def test_the_file_does_not_use_the_name_of_another_word() -> None:
+    # The words in the blocks may need that word, and would get the wrong one.
+    definition = r"^(?:: |variable |create |\d+ constant )(\S+)"
+    names = re.findall(definition, made_file(), flags=re.M)
+    assert_that(names, has_item("check-blocks"))
+    lines = [f"' {name}" for name in names]
+    screen = pretend_pico(has_blocks=True).run("\n".join([*lines, ""]))
+    unknown = [f"{line} {line[2:]} ?" for line in lines]
+    assert_that(screen.splitlines()[1:], equal_to(unknown))
 
 
 @needs_qemu

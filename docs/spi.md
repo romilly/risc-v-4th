@@ -80,6 +80,17 @@ You can keep the display's words on the board, in [blocks](demos.md#keep-your-wo
    10 load tft-on
    ```
 
+### Add a keyboard
+
+With a CardKB, a small [keyboard that uses I2C](i2c.md#try-a-small-keyboard), you have a computer that runs Forth without a PC. Its words are in the same blocks. Connect the keyboard, and use `tft-computer` instead of `tft-on`:
+
+```
+\ start-up: a small computer
+10 load tft-computer .version
+```
+
+You can still type on the PC as well. Esc on the small keyboard stops a program, and `tft-off` turns off the display and the keyboard.
+
 ## The words
 
 | Word | What it does |
