@@ -263,7 +263,7 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 ### SPI
 
-**Added on 29 December 2026, in version 0.2.20:** words for SPI, in `spi_pico.fs`, on SPI1 with GP8, GP10 and GP11. That leaves GP16 to GP19 free for the SD card of an Adafruit PiCowBell Adalogger. `spi-write` is in machine code, because a picture has hundreds of thousands of bytes. The examples are for an MCP23S17 port expander and for a 3.5 inch display with an ILI9488. **Tried on 30 December 2026:** on the Pico Plus 2 W, the SPI controller hears what it sends. No device has been tried yet.
+**Added on 29 December 2026, in version 0.2.20:** words for SPI, in `spi_pico.fs`, on SPI1 with GP8, GP10 and GP11. That leaves GP16 to GP19 free for the SD card of an Adafruit PiCowBell Adalogger. `spi-write` is in machine code, because a picture has hundreds of thousands of bytes. The examples are for an MCP23S17 port expander and for a 3.5 inch display with an ILI9488. **Tried on 30 December 2026:** on the Pico Plus 2 W, the SPI controller hears what it sends, and the MCP23S17 example works. The 3.5 inch display has not been tried yet.
 
 **Text on the display:** `examples/tft-text.fs` shows everything that Forth shows, in 20 lines of 40 characters. It sends 2 pixels in each byte, in 8 colours. The shapes of the letters and the text of the screen are in `examples/screen-text.fs`, which the small OLED now uses too. It has only been tried with a pretend display.
 
