@@ -101,18 +101,18 @@ variable row
 
 \ Drawing is slow, so Forth does not wait for it. This is the text that the screen
 \ should have, and which of its lines have changed since they were drawn. There is room
-\ for 800 characters, and for 31 lines.
-create screen-text 800 allot
+\ for 40 lines of 80 characters.
+create screen-text 3200 allot
+create changed-lines 40 allot       \ a byte for each line, which is 0 if it is the same
 variable screen-columns
 variable screen-lines
 : screen-size ( columns lines -- ) screen-lines ! screen-columns ! ;
 
-variable changed-lines              \ a bit for each line, with the top one lowest
 variable screen-column
 variable screen-row
 : screen-line ( line -- address ) screen-columns @ * screen-text + ;
-: has-changed ( line -- ) 1 swap lshift changed-lines @ or changed-lines ! ;
-: all-changed ( -- ) 1 screen-lines @ lshift 1- changed-lines ! ;
+: has-changed ( line -- ) changed-lines + 1 swap c! ;
+: all-changed ( -- ) changed-lines screen-lines @ 1 fill ;
 
 : last-line ( -- line ) screen-lines @ 1- ;
 : scroll ( -- )
@@ -146,9 +146,7 @@ variable next-output-place
 
 \ Give the highest line that has changed and -1, or 0 if there are none. The line no
 \ longer counts as changed.
-: lowest-line ( bits -- line )
-  0 begin over 1 and 0= while 1+ swap 1 rshift swap repeat swap drop ;
 : take-changed-line ( -- line -1 | 0 )
-  changed-lines @ dup if
-    lowest-line  1 over lshift invert changed-lines @ and changed-lines !  -1
-  then ;
+  screen-lines @ 0 do
+    changed-lines i + c@ if  0 changed-lines i + c!  i -1 unloop exit  then
+  loop 0 ;

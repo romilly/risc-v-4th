@@ -28,7 +28,7 @@ SHOW_BYTES = """hex
   over + swap ?do i c@ spi-transfer drop loop ;
 decimal
 """
-DRAW_ALL = ": draw-all 20 0 do draw-changed-line loop ;\n"
+DRAW_ALL = ": draw-all 40 0 do draw-changed-line loop ;\n"
 
 
 def answer_to(line: str) -> str:
@@ -49,13 +49,13 @@ def display_after(line: str) -> PretendTft:
     return display
 
 
-def drawn(shape: str, ink: int, paper: int) -> list[list[int]]:
-    """Make each pixel of a shape into 2 by 2."""
+def drawn(shape: str, ink: int, paper: int, size: int = 2) -> list[list[int]]:
+    """Make each pixel of a shape into 2 by 2, unless the letters are small."""
     rows = [
-        [ink if pixel == "#" else paper for pixel in row for _ in range(2)]
+        [ink if pixel == "#" else paper for pixel in row for _ in range(size)]
         for row in shape.split()
     ]
-    return [row for row in rows for _ in range(2)]
+    return [row for row in rows for _ in range(size)]
 
 
 A = ".###.. #...#. #...#. #####. #...#. #...#. #...#. ......"
@@ -91,6 +91,32 @@ def test_goes_down_the_screen_and_then_scrolls() -> None:
     display = display_after(line)
     assert_that(display.character(0, 18), equal_to(drawn(A, WHITE, BLACK)))
     assert_that(display.character(1, 19), equal_to(drawn(G, WHITE, BLACK)))
+
+
+def test_small_letters_are_half_the_size() -> None:
+    line = f"{SAY}tft-text-start small-letters red blue tft-colours say draw-all"
+    display = display_after(line)
+    assert_that(display.small_character(0, 0), equal_to(drawn(A, RED, BLUE, 1)))
+    assert_that(display.small_character(1, 0), equal_to(drawn(G, RED, BLUE, 1)))
+    assert_that(display.small_character(79, 39), equal_to(drawn(NOTHING, RED, BLUE, 1)))
+
+
+def test_small_letters_fill_40_lines_of_80() -> None:
+    lines = ": lines 0 do [char] A type-on-screen 10 type-on-screen loop ; "
+    gap = ": gap 79 0 do bl type-on-screen loop ; "
+    line = f"{SAY}{lines}{gap}tft-text-start small-letters 39 lines gap say draw-all"
+    display = display_after(line)
+    # The A is the last on its line, so the g goes on a new one, and the rest scroll.
+    assert_that(display.small_character(0, 37), equal_to(drawn(A, WHITE, BLACK, 1)))
+    assert_that(display.small_character(79, 38), equal_to(drawn(A, WHITE, BLACK, 1)))
+    assert_that(display.small_character(0, 39), equal_to(drawn(G, WHITE, BLACK, 1)))
+
+
+def test_can_go_back_to_large_letters() -> None:
+    line = f"{SAY}tft-text-start small-letters say large-letters say draw-all"
+    display = display_after(line)
+    assert_that(display.character(1, 0), equal_to(drawn(G, WHITE, BLACK)))
+    assert_that(len(display.rows_drawn), equal_to(20))
 
 
 # In memory, nothing sets the pins that are high, so say that GP5 and GP9 are.
