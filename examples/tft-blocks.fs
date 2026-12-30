@@ -251,11 +251,11 @@ new-block
 |   0 over 0 shape-pixel put-pixels  dup 1 put-two  3 put-two  0
 |     0 put-pixels ;
 | : put-medium-letters ( address -- )
+|   0 0 put-pixels 0 0 put-pixels
 |   68 0 do
 |     dup i + dup c@ shape-of  swap 1+ c@ shape-of
 |       put-medium-pair
-|   2 +loop drop
-|   0 0 put-pixels 0 0 put-pixels ;
+|   2 +loop drop ;
 
 new-block
 | \ tft 15 of 20: tft-text.fs

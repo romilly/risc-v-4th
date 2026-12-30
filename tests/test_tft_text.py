@@ -145,8 +145,8 @@ def test_medium_letters_are_narrow_and_tall() -> None:
     assert_that(display.medium_character(0, 0), equal_to(drawn_medium(A, RED, BLUE)))
     assert_that(display.medium_character(1, 0), equal_to(drawn_medium(G, RED, BLUE)))
     assert_that(len(display.rows_drawn), equal_to(20))
-    # 68 letters leave 4 pixels at the end of each row.
-    assert_that(display.part(476, 0, 4, 320), equal_to([[BLUE] * 4] * 320))
+    # 68 letters leave 4 pixels, which keep them away from the left edge.
+    assert_that(display.part(0, 0, 4, 320), equal_to([[BLUE] * 4] * 320))
 
 
 def test_a_line_of_a_block_fits_across_medium_letters() -> None:

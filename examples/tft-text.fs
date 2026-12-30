@@ -41,11 +41,13 @@ variable shape-row                  \ which row of the shapes is being sent
   swap put-small-letter
   0 over 0 shape-pixel put-pixels  dup 1 put-two  3 put-two  0 0 put-pixels ;
 
+\ The letters leave 4 pixels of each row. Put those first, as a margin, because the edge
+\ of the display makes letters that touch it hard to read.
 : put-medium-letters ( address -- )
+  0 0 put-pixels 0 0 put-pixels
   68 0 do
     dup i + dup c@ shape-of  swap 1+ c@ shape-of  put-medium-pair
-  2 +loop drop
-  0 0 put-pixels 0 0 put-pixels ;           \ the row has 4 more pixels
+  2 +loop drop ;
 : put-letters ( address -- )
   medium? if put-medium-letters exit then
   screen-columns @ 0 do
