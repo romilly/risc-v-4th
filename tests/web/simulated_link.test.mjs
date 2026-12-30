@@ -79,6 +79,34 @@ test('keeps blocks when the board is turned off', async () => {
   assert.equal(await last([': new s" 8 ." 2 block swap move update flush ;', 'new', 'empty-buffers 1 load']), '8 7 ok');
 });
 
+// Store a line after the mark in block 1, turn the power off and on, and type a line.
+async function afterStartingWith(source, line, { inFlash = 1 } = {}) {
+  const storage = pretendStorage();
+  const store = `: store s" \\ start-up" 1 block swap move s" ${source}" 1 block 64 + swap move update flush ;`;
+  await withSimulated((forth) => answers(forth, [store, 'store']), storage);
+  const kernel = await loadKernel();
+  kernel[60] = inFlash;                    // the cell after the marker in start_pico.fs
+  const makeLink = () => new SimulatedLink(async () => kernel, storage);
+  const connection = new Connection(simulatedSerial, { makeLink, patience: 500 });
+  try {
+    return (await answers(await connection.connect(), [line])).at(-1).trim();
+  } finally {
+    await connection.disconnect();
+  }
+}
+
+test('loads block 1 when the power comes on', async () => {
+  assert.equal(await afterStartingWith(': six 6 . ;', 'six'), '6 ok');
+});
+
+test('does not load block 1 if Forth is only in memory', async () => {
+  assert.equal(await afterStartingWith(': six 6 . ;', 'six', { inFlash: 0 }), 'six ?');
+});
+
+test('can stop a program in block 1 that never ends', async () => {
+  assert.equal(await afterStartingWith(': forever begin again ; forever', '1 .'), '1 ok');
+});
+
 test('says if the browser cannot keep a block', async () => {
   const full = { getItem: () => null, setItem: () => { throw new Error('full'); } };
   await withSimulated(async (forth) => {

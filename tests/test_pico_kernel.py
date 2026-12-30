@@ -51,6 +51,14 @@ def test_chip_can_copy_the_kernel_from_flash() -> None:
     assert_that(length % 4, equal_to(0))
 
 
+@pytest.mark.parametrize(("place", "mark"), [(SRAM, 0), (FLASH, 1)])
+def test_forth_can_tell_whether_it_is_kept_in_flash(place: int, mark: int) -> None:
+    # The cell after the marker says so. Everything else is the same.
+    image, usual = make_image(place), make_image()
+    assert_that(struct.unpack("<I", image[60:64]), equal_to((mark,)))
+    assert_that((image[:60], image[64:]), equal_to((usual[:60], usual[64:])))
+
+
 def contents(uf2: bytes) -> tuple[int, bytes]:
     """Return the first address in a UF2 file, and everything that it holds."""
     blocks = [uf2[start : start + 512] for start in range(0, len(uf2), 512)]
@@ -65,7 +73,7 @@ UF2_FILES = [("forth.uf2", SRAM), ("forth-flash.uf2", FLASH)]
 def test_uf2_files_hold_the_kernel(name: str, place: int) -> None:
     """This leaves files that can be copied to the board."""
     OUTPUT.mkdir(exist_ok=True)
-    image = make_image()
+    image = make_image(place)
     write_uf2(OUTPUT / name, place)
     address, held = contents((OUTPUT / name).read_bytes())
     assert_that(address, equal_to(place))
@@ -76,6 +84,6 @@ def test_uf2_files_hold_the_kernel(name: str, place: int) -> None:
 def test_downloads_are_up_to_date(name: str, place: int) -> None:
     download = DOWNLOADS / name
     is_current = download.exists() and download.read_bytes() == to_uf2(
-        make_image(), place
+        make_image(place), place
     )
     assert is_current, f"Copy tests/output/{name} to docs/downloads"

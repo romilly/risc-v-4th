@@ -12,15 +12,22 @@ SRAM = 0x20000000
 FLASH = 0x10000000
 
 
-def make_image() -> bytes:
-    """Return what the kernel puts in memory."""
-    return current_kernel(PICO)
+# The cell after the marker in start_pico.fs is 1 if the kernel is kept in flash.
+MARK = 60
+
+
+def make_image(address: int = SRAM) -> bytes:
+    """Return what the kernel puts in memory, if its file is for this address."""
+    image = current_kernel(PICO)
+    mark = int(address == FLASH).to_bytes(4, "little")
+    return image[:MARK] + mark + image[MARK + 4 :]
 
 
 def write_uf2(path: Path, address: int = SRAM) -> None:
     """Hold down BOOTSEL while plugging the board in, then copy this file to it.
 
     From SRAM, Forth runs until the power goes off. From FLASH, it also starts whenever
-    the board has power, because the chip copies it into its memory.
+    the board has power, because the chip copies it into its memory. Only that one loads
+    block 1 when it starts.
     """
-    path.write_bytes(to_uf2(make_image(), address))
+    path.write_bytes(to_uf2(make_image(address), address))

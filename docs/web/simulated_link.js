@@ -47,8 +47,9 @@ export class SimulatedLink {
       this.isReady = code === READY;
     }, this.storage);
     // Forth says its name before anyone is listening, as on a real board that was just
-    // plugged in.
-    while (!this.isReady) this.computer.run(INSTRUCTIONS);
+    // plugged in. Then it may start a program that never ends, so only wait for its first
+    // prompt.
+    while (!this.sent.includes(READY)) this.computer.run(INSTRUCTIONS);
     this.sent = [];
   }
 

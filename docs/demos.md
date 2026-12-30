@@ -41,6 +41,22 @@ Keep each block short, with one idea in it. The list under the text shows the fi
 
 A block is really one long line. If a word ends in the last column, it joins the first word of the next line. The page warns you if that happens.
 
+### Load a block when the power comes on
+
+If the first line of block 1 begins with `\ start-up`, Forth loads that block whenever the board starts. This needs version 0.2.21 of Forth, or later, loaded from `forth-flash.uf2`. For example:
+
+```
+\ start-up: flash an LED on GP15
+: flash 15 pin-output begin 15 pin-toggle 500 ms again ;
+flash
+```
+
+That program never ends, so the page stops it when you connect, after about 3 seconds. In a terminal, press Ctrl-C. To stop it from starting next time, change the first line. Test a block with `1 load` before you mark it.
+
+If a start-up block ever stops you from using the board, load [forth.uf2](downloads/forth.uf2) instead. It never loads a block by itself, and it does not change your blocks. Change block 1, then turn the power off and on.
+
+### Use blocks without the page
+
 You can use blocks without the page too:
 
 | Type | It does this |

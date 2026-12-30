@@ -9,6 +9,11 @@
 \ was never written, or not all of it was.
 511 constant last-block
 hex
+
+\ Whether this Forth was loaded from flash, and so starts whenever the power comes on.
+\ The cell is just after the marker in start_pico.fs.
+: kept-in-flash? ( -- flag ) 2000003c @ ;
+
 : block-place ( block -- address ) 1- 1000 * 10200000 + ;
 create zeros-page 100 allot  zeros-page 100 erase
 variable block-mark

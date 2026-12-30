@@ -274,7 +274,7 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 1. **Blocks in flash (done),** in version 0.2.18. They have worked on a Pico Plus 2 W, and were still there after the power had been off. Each block has a flash sector of its own, so that a power failure can only lose the block that is being written. That gives 511 blocks. The simulated Pico keeps its blocks in the browser.
 2. **An editor in the browser (done),** in version 0.2.19, and tried on the Pico Plus 2 W on 30 December 2026, where it opens in about 0.2 seconds. It shows the 16 lines of a block, and a list of the blocks with the first line of each. It uses the words `put` and `index`, which also work in any terminal. It warns about a word that ends in the last column, because it joins the first word of the next line.
 3. **A small editor in Forth,** for any terminal. `list` and `put` may be enough.
-4. **A block that is loaded when the power comes on.** A faulty one must not lock anyone out of the board.
+4. **A block that is loaded when the power comes on,** in version 0.2.21, but not yet tried on a board. Forth loads block 1 if its first line begins with `\ start-up`, as if someone had typed `1 load`. So a mistake leads to the prompt, and Ctrl-C works. `forth.uf2` never loads it, so a faulty block cannot lock anyone out.
 
 Blocks can load each other up to 16 deep. Then Forth says that there are too many, because a block that loads itself would never finish.
 

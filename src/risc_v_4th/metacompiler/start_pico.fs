@@ -26,6 +26,7 @@ label start_board
   000008ff ,                \ there is nothing more to say, after 8 cells
   0 ,                       \ and there are no more markers
   ab123579 ,                \ the marker ends here
+  0 ,                       \ this is 1 in the file for flash (see pico_kernel.py)
   decimal
 
 \ end_reset: most of the chip is held in reset until it is needed. Release the
