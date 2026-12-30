@@ -37,6 +37,37 @@ def test_long_lines_continue_on_the_next() -> None:
     assert_that(text_after(line)[:3], equal_to(["A" * 21, "AB", ""]))
 
 
+@pytest.mark.parametrize(
+    ("text", "rows"),
+    [
+        # The screen has 21 columns. A word that does not fit goes on the next line.
+        ("Forth is small and simple", ["Forth is small and", "simple", ""]),
+        ("Forth is small and it is", ["Forth is small and it", "is", ""]),
+        # Spaces that do not fit are left out, so they never take a line of their own.
+        ("Forth is small and it" + " " * 40, ["Forth is small and it", "", ""]),
+    ],
+)
+def test_starts_new_lines_between_words(text: str, rows: list[str]) -> None:
+    say = f': say s" {text}" 0 do dup i + c@ type-on-screen loop drop ;'
+    assert_that(text_after(f"screen-clear {say} say")[:3], equal_to(rows))
+
+
+def test_moves_a_word_when_the_screen_scrolls() -> None:
+    words = "Forth is small and simple"
+    say = f': say s" {words}" 0 do dup i + c@ type-on-screen loop drop ;'
+    line = f"{SCREEN} 41 f lines drop {say} say"
+    assert_that(text_after(line)[-3:], equal_to(["A", "Forth is small and", "simple"]))
+
+
+def test_draws_again_the_line_that_a_word_leaves() -> None:
+    draw_all = ": draw-all 10 0 do draw-changed-line loop ;"
+    say = ': say s" Forth is small and AAA" 0 do dup i + c@ type-on-screen loop ;'
+    words = "screen-clear say drop draw-all char A type-on-screen draw-all"
+    display = display_after(f"{draw_all} {say} {words}")
+    assert_that(display.picture(19, 0), equal_to(NOTHING))
+    assert_that(display.picture(0, 1), equal_to(A))
+
+
 def test_a_full_line_and_a_new_line_leave_no_gap() -> None:
     line = SCREEN + (
         ": x 15 0 do 41 type-on-screen loop ;"

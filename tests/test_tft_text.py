@@ -61,6 +61,7 @@ def drawn(shape: str, ink: int, paper: int, size: int = 2) -> list[list[int]]:
 A = ".###.. #...#. #...#. #####. #...#. #...#. #...#. ......"
 G = "...... ...... .####. #...#. #...#. .####. ....#. .###.."
 NOTHING = " ".join(["......"] * 8)
+NO_SMALL_LETTER = [[BLACK] * 6] * 8
 SAY = ': say s" Ag" 0 do dup i + c@ type-on-screen loop drop ; '
 
 
@@ -106,10 +107,11 @@ def test_small_letters_fill_40_lines_of_80() -> None:
     gap = ": gap 79 0 do bl type-on-screen loop ; "
     line = f"{SAY}{lines}{gap}tft-text-start small-letters 39 lines gap say draw-all"
     display = display_after(line)
-    # The A is the last on its line, so the g goes on a new one, and the rest scroll.
+    # Only the A fits on its line, so the word goes on a new one, and the rest scroll.
     assert_that(display.small_character(0, 37), equal_to(drawn(A, WHITE, BLACK, 1)))
-    assert_that(display.small_character(79, 38), equal_to(drawn(A, WHITE, BLACK, 1)))
-    assert_that(display.small_character(0, 39), equal_to(drawn(G, WHITE, BLACK, 1)))
+    assert_that(display.small_character(79, 38), equal_to(NO_SMALL_LETTER))
+    assert_that(display.small_character(0, 39), equal_to(drawn(A, WHITE, BLACK, 1)))
+    assert_that(display.small_character(1, 39), equal_to(drawn(G, WHITE, BLACK, 1)))
 
 
 def test_can_go_back_to_large_letters() -> None:

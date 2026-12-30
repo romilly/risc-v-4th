@@ -120,8 +120,26 @@ variable screen-row
   last-line screen-line screen-columns @ bl fill  all-changed ;
 : next-row ( -- )
   0 screen-column !  screen-row @ last-line = if scroll else 1 screen-row +! then ;
+
+\ When a row is full, start a new one, and take with it the part of a word that is at
+\ the end. A word that fills the row by itself is cut instead.
+: word-part ( -- length )
+  0 screen-row @ 1+ screen-line           \ just after the end of the row
+  screen-columns @ 0 do 1- dup c@ bl = if leave then swap 1+ swap loop drop ;
+: move-word ( length -- )
+  next-row  dup screen-columns @ = if drop exit then
+  dup screen-column !  screen-row @ 1- has-changed
+  screen-row @ screen-line  2dup swap -   \ to its new place, from its old one
+  dup rot 3 pick move  swap bl fill ;
+
+\ Spaces that do not fit are left out. So a short line from LIST, which has spaces up to
+\ column 64, still takes one row. The column goes one too far, to show that the last
+\ word in the row has ended.
 : add-to-screen ( char -- )
-  screen-column @ screen-columns @ = if next-row then
+  screen-column @ screen-columns @ < 0= if
+    dup bl = if drop  screen-columns @ 1+ screen-column !  exit then
+    screen-column @ screen-columns @ = if word-part move-word else next-row then
+  then
   screen-row @ screen-line screen-column @ + c!
   screen-row @ has-changed  1 screen-column +! ;
 
