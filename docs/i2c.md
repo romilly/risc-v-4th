@@ -129,7 +129,7 @@ It uses `every` to look for a key 50 times a second, so your own program cannot 
 
 ## Try a small display
 
-Seeed's [Grove OLED Display 1.12"](https://wiki.seeedstudio.com/Grove-OLED_Display_1.12inch/), version 2, has 128 by 128 pixels. That is enough for 16 lines of 21 small characters. Its address is `3C`. Connect it to 3.3 volts, and not to 5 volts, because it would put 5 volts on the I2C wires too. Load [oled.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/oled.fs), and type:
+Seeed's [Grove OLED Display 1.12"](https://wiki.seeedstudio.com/Grove-OLED_Display_1.12inch/), version 2, has 128 by 128 pixels. That is enough for 16 lines of 21 small characters. Its address is `3C`. Connect it to 3.3 volts, and not to 5 volts, because it would put 5 volts on the I2C wires too. Load [screen-text.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/screen-text.fs), which has the shapes of the letters, and then [oled.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/oled.fs). Then type:
 
 ```forth
 oled-start
@@ -145,7 +145,7 @@ hello
 
 `oled-on` shows everything that Forth shows, and `oled-off` ends that.
 
-With the keyboard as well, you have a small computer that runs Forth. Load `cardkb.fs`, then `oled.fs`, and then [computer.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/computer.fs). Then type `computer`.
+With the keyboard as well, you have a small computer that runs Forth. Load `cardkb.fs`, `screen-text.fs`, `oled.fs`, and then [computer.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/computer.fs). Then type `computer`.
 
 ## If it does not work
 

@@ -14,7 +14,10 @@ pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
 
-EXAMPLE = (Path(__file__).parent.parent / "examples" / "oled.fs").read_text()
+EXAMPLES = Path(__file__).parent.parent / "examples"
+EXAMPLE = "\n".join(
+    (EXAMPLES / name).read_text() for name in ("screen-text.fs", "oled.fs")
+)
 BLANK = bytes(128)
 
 # Show each message instead of sending it: the device, and then the bytes.

@@ -56,6 +56,17 @@ tft-test
 
 The screen turns red, green, blue and then white.
 
+To show text, load [screen-text.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/screen-text.fs) and then [tft-text.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/tft-text.fs) as well. Then type:
+
+```forth
+tft-on
+words
+```
+
+The display shows everything that Forth shows, in 20 lines of 40 characters, until you type `tft-off`. To choose colours, type `red white tft-colours`, for example. The first is for the letters.
+
+`tft-on` uses `every`, so your own program cannot use `every` at the same time. Drawing also holds up characters that arrive. That does not matter over USB, but over a serial cable some may be lost if you paste text or load a file, so type `tft-off` first.
+
 ## The words
 
 | Word | What it does |

@@ -263,16 +263,16 @@ The standard comes first, to give the assembler and metacompiler a tested base. 
 
 ### SPI
 
-**Added on 29 December 2026, in version 0.2.20:** words for SPI, in `spi_pico.fs`, on SPI1 with GP8, GP10 and GP11. That leaves GP16 to GP19 free for the SD card of an Adafruit PiCowBell Adalogger. `spi-write` is in machine code, because a picture has hundreds of thousands of bytes. The examples are for an MCP23S17 port expander and for a 3.5 inch display with an ILI9488. None of this has been tried on a board yet.
+**Added on 29 December 2026, in version 0.2.20:** words for SPI, in `spi_pico.fs`, on SPI1 with GP8, GP10 and GP11. That leaves GP16 to GP19 free for the SD card of an Adafruit PiCowBell Adalogger. `spi-write` is in machine code, because a picture has hundreds of thousands of bytes. The examples are for an MCP23S17 port expander and for a 3.5 inch display with an ILI9488. **Tried on 30 December 2026:** on the Pico Plus 2 W, the SPI controller hears what it sends. No device has been tried yet.
 
-**Next:** letters on the display, and then everything that Forth shows, as `oled.fs` does. The ILI9488 can also take 2 pixels in each byte, in 8 colours. That would make text about six times faster than full colour.
+**Text on the display:** `examples/tft-text.fs` shows everything that Forth shows, in 20 lines of 40 characters. It sends 2 pixels in each byte, in 8 colours. The shapes of the letters and the text of the screen are in `examples/screen-text.fs`, which the small OLED now uses too. It has only been tried with a pretend display.
 
 ### Blocks
 
 **Decided on 29 December 2026:** keep source text on the board in blocks, as Forth traditionally does, and not compiled words. A user can read and change them, and they still work with a new version of Forth. Files on the PC remain, for larger programs.
 
 1. **Blocks in flash (done),** in version 0.2.18. They have worked on a Pico Plus 2 W, and were still there after the power had been off. Each block has a flash sector of its own, so that a power failure can only lose the block that is being written. That gives 511 blocks. The simulated Pico keeps its blocks in the browser.
-2. **An editor in the browser (done),** in version 0.2.19. It shows the 16 lines of a block, and a list of the blocks with the first line of each. It uses the words `put` and `index`, which also work in any terminal. It warns about a word that ends in the last column, because it joins the first word of the next line.
+2. **An editor in the browser (done),** in version 0.2.19, and tried on the Pico Plus 2 W on 30 December 2026, where it opens in about 0.2 seconds. It shows the 16 lines of a block, and a list of the blocks with the first line of each. It uses the words `put` and `index`, which also work in any terminal. It warns about a word that ends in the last column, because it joins the first word of the next line.
 3. **A small editor in Forth,** for any terminal. `list` and `put` may be enough.
 4. **A block that is loaded when the power comes on.** A faulty one must not lock anyone out of the board.
 

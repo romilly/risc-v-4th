@@ -12,9 +12,10 @@
 480 constant tft-width
 320 constant tft-height
 
-\ Each conversation is a command, then perhaps some data, and then SPI-END.
+\ Each conversation is a command, then perhaps some data, and then SPI-END. Select the
+\ display first, so that nothing else uses it once the pin DC has changed.
 : tft-command ( command -- )
-  tft-dc pin-low  tft-pin spi-begin  spi-transfer drop  tft-dc pin-high ;
+  tft-pin spi-begin  tft-dc pin-low  spi-transfer drop  tft-dc pin-high ;
 : tft-data ( byte -- ) spi-transfer drop ;
 : tft-simple ( command -- ) tft-command spi-end ;
 

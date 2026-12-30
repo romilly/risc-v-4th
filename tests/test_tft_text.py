@@ -1,0 +1,109 @@
+"""Checks text on the 3.5 inch display, with a pretend display."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+from hamcrest import assert_that, contains_string, equal_to, not_
+
+from tests.pretend_tft import PretendTft
+from tests.test_pins import pretend_pico
+
+pytestmark = pytest.mark.skipif(
+    shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
+)
+
+EXAMPLES = Path(__file__).parent.parent / "examples"
+FILES = ("screen-text.fs", "tft.fs", "tft-text.fs")
+WHITE, BLACK, RED, BLUE = 7, 0, 4, 1
+
+# Show each byte instead of sending it. A command begins with a full stop.
+SHOW_BYTES = """hex
+: spi-start-up ;
+: ms ( n -- ) drop ;
+: spi-end ;
+: spi-transfer ( byte -- byte ) sio 20 + @ 80 = if ." ." 0 sio 20 + ! then
+  base @ swap hex u. base ! 0 ;
+: spi-write ( address length -- )
+  over + swap ?do i c@ spi-transfer drop loop ;
+decimal
+"""
+DRAW_ALL = ": draw-all 20 0 do draw-changed-line loop ;\n"
+
+
+def answer_to(line: str) -> str:
+    text = "\n".join((EXAMPLES / name).read_text() for name in FILES)
+    screen = pretend_pico().run(f"{SHOW_BYTES}{text}\n{DRAW_ALL}{line}\n")
+    before, answer = screen.split(f"\n{line} ")
+    assert_that(before, not_(contains_string(" ?\n")))
+    return answer
+
+
+def display_after(line: str) -> PretendTft:
+    answer = answer_to(f"{line} depth .").split()
+    assert_that(answer[-2:], equal_to(["0", "ok"]))
+    display = PretendTft()
+    for message in " ".join(answer[:-2]).split(".")[1:]:
+        command, *data = (int(number, 16) for number in message.split())
+        display.receive(command, data)
+    return display
+
+
+def drawn(shape: str, ink: int, paper: int) -> list[list[int]]:
+    """Make each pixel of a shape into 2 by 2."""
+    rows = [
+        [ink if pixel == "#" else paper for pixel in row for _ in range(2)]
+        for row in shape.split()
+    ]
+    return [row for row in rows for _ in range(2)]
+
+
+A = ".###.. #...#. #...#. #####. #...#. #...#. #...#. ......"
+G = "...... ...... .####. #...#. #...#. .####. ....#. .###.."
+NOTHING = " ".join(["......"] * 8)
+SAY = ': say s" Ag" 0 do dup i + c@ type-on-screen loop drop ; '
+
+
+def test_shows_white_letters_on_black() -> None:
+    display = display_after(f"{SAY}tft-text-start say draw-all")
+    assert_that(display.character(0, 0), equal_to(drawn(A, WHITE, BLACK)))
+    assert_that(display.character(1, 0), equal_to(drawn(G, WHITE, BLACK)))
+    assert_that(display.character(39, 19), equal_to(drawn(NOTHING, WHITE, BLACK)))
+
+
+def test_draws_only_lines_that_changed() -> None:
+    line = f"{SAY}tft-text-start draw-all 10 type-on-screen say draw-all"
+    display = display_after(line)
+    assert_that(display.character(1, 1), equal_to(drawn(G, WHITE, BLACK)))
+    assert_that(display.rows_drawn, equal_to([*range(0, 320, 16), 16]))
+
+
+def test_can_change_the_colours() -> None:
+    line = f"{SAY}tft-text-start draw-all red blue tft-colours say draw-all"
+    display = display_after(line)
+    assert_that(display.character(0, 0), equal_to(drawn(A, RED, BLUE)))
+    assert_that(display.character(39, 19), equal_to(drawn(NOTHING, RED, BLUE)))
+
+
+def test_goes_down_the_screen_and_then_scrolls() -> None:
+    lines = ": lines 0 do [char] A type-on-screen 10 type-on-screen loop ; "
+    line = f"{SAY}{lines}tft-text-start 20 lines say draw-all"
+    display = display_after(line)
+    assert_that(display.character(0, 18), equal_to(drawn(A, WHITE, BLACK)))
+    assert_that(display.character(1, 19), equal_to(drawn(G, WHITE, BLACK)))
+
+
+# In memory, nothing sets the pins that are high, so say that GP5 and GP9 are.
+PINS = "sio 16 + ! 5 spi-selected !"
+
+
+def test_waits_while_a_program_uses_spi() -> None:
+    line = f"tft-text-start draw-all 65 type-on-screen 512 {PINS} draw-if-spi-free"
+    assert_that(len(display_after(line).rows_drawn), equal_to(20))
+
+
+def test_leaves_the_selected_device_as_it_was() -> None:
+    line = f"tft-text-start draw-all 544 {PINS} draw-if-spi-free spi-selected @ ."
+    assert_that(answer_to(line).split()[-2:], equal_to(["5", "ok"]))
+    drawing = f"tft-text-start draw-all 65 type-on-screen 544 {PINS} draw-if-spi-free"
+    assert_that(len(display_after(drawing).rows_drawn), equal_to(21))

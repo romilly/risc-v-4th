@@ -35,7 +35,7 @@ variable answers  variable sent
 create replies 0 c, 0 c, 94 c, 88 c,
 : spi-start-up ;
 : ms ( n -- ) drop ;
-: spi-begin ( pin -- ) drop ;
+: spi-begin ( pin -- ) drop sio 20 + @ 80 = if ." too early " then ;
 : spi-end ;
 : spi-transfer ( byte -- byte ) sio 20 + @ 80 = if ." ." 0 sio 20 + ! then
   base @ swap hex u. base !  answers @ 3 and replies + c@ 1 answers +! ;
