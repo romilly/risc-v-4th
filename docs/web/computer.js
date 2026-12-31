@@ -87,11 +87,13 @@ export class Computer {
     this.processor = new Processor(this, MEMORY_START);
   }
 
-  run(instructions) {
-    if (!this.isOn) return;
-    this.processor.run(instructions);
+  // Return whether Forth reached the place to stop, if there is one.
+  run(instructions, place) {
+    if (!this.isOn) return false;
+    const isThere = this.processor.run(instructions, place);
     const next = this.cells[(this.processor.pc - MEMORY_START) >> 2];
     if (next === JUMP_TO_ITSELF) this.isOn = false;
+    return isThere;
   }
 
   // Whether something can happen without more typing.

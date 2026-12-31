@@ -65,21 +65,27 @@ export class Processor {
 
   get allowsInterrupts() { return Boolean(this.control[MSTATUS] & INTERRUPTS_ON); }
 
-  run(instructions) {
+  // Carry out some instructions. If there is a place to stop, return true on reaching it.
+  run(instructions, place = null) {
     const end = this.count + instructions;
     while (this.count < end) {
-      this.takeInterrupt();
-      const pause = this.count + BETWEEN_INTERRUPTS;
+      // After stopping, leave that place before looking for an interrupt. Otherwise, coming
+      // back from the interrupt would look like reaching the place again.
+      const isLeaving = this.pc === place;
+      if (!isLeaving) this.takeInterrupt();
+      const pause = this.count + (isLeaving ? 1 : BETWEEN_INTERRUPTS);
       try {
         while (this.count < pause) {
           this.count += 1;
           this.step();
+          if (this.pc === place) return true;
         }
       } catch (problem) {
         if (!(problem instanceof Trap)) throw problem;
         this.trap(problem.cause, problem.value);
       }
     }
+    return false;
   }
 
   takeInterrupt() {

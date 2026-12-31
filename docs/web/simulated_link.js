@@ -38,6 +38,7 @@ export class SimulatedLink {
     this.sent = [];
     this.isReady = false;       // Forth is waiting for a line
     this.timer = null;          // for the next turn
+    this.isHeld = false;        // someone else is running Forth, a little at a time
   }
 
   async open() {
@@ -70,7 +71,20 @@ export class SimulatedLink {
   // Whether Forth has nothing to do until something interrupts it.
   get isWaiting() { return this.isReady && this.computer.processor.allowsInterrupts; }
 
+  // Stop taking turns, so that a Watcher can run Forth instead.
+  hold() {
+    this.isHeld = true;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  release() {
+    this.isHeld = false;
+    this.nextTurn(0);
+  }
+
   nextTurn(delay) {
+    if (this.isHeld) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.takeTurn(), delay);
   }
@@ -85,6 +99,12 @@ export class SimulatedLink {
     else if (!this.isWaiting) this.nextTurn(0);
     else if (computer.expectsSomething) this.nextTurn(REST);
     else this.timer = null;     // nothing can happen until someone types
+    this.deliver();
+  }
+
+  // Pass on what Forth has sent, and say if anything else has changed.
+  deliver() {
+    const { computer } = this;
     const data = new Uint8Array(this.sent);
     this.sent = [];
     if (data.length) this.onData(data);
