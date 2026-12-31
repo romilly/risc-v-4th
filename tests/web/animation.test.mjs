@@ -75,7 +75,7 @@ test('says when EXECUTE will go back to a definition', async () => {
 test('does not take the end of a loop for a place to go back to', async () => {
   await withAnimation(': count 2 0 do i . loop ;\ncount', async (animation) => {
     const inLoop = (await views(animation)).find((view) => marked(view) === 'i');
-    assert.deepEqual(inLoop.returnStack, ['back to the prompt', 'where the loop ends', '2', '0']);
+    assert.deepEqual(inLoop.returnStack, ['back to the prompt', 'where the loop ends', 'limit 2', 'count 0']);
     assert.deepEqual(inLoop.waiting, []);
   });
 });
@@ -83,9 +83,98 @@ test('does not take the end of a loop for a place to go back to', async () => {
 test('marks a number, or some text, that belongs to the word before it', async () => {
   await withAnimation(': greet ." Hello" 5 . ;\ngreet', async (animation) => {
     const all = await views(animation);
-    assert.deepEqual([...new Set(all.map(marked))], [null, 's" hello"', 'type', 'lit 5', '.', 'exit']);
+    // The text is one step, although Forth has several words for it.
+    assert.deepEqual(all.map(marked), [null, 's" hello"', 'type', 'lit 5', '.', 'exit', null]);
+    assert.deepEqual([all[1].next.toLowerCase(), all[1].jump, all[2].stack.length], ['s" hello"', null, 2]);
     assert.equal(all.at(-1).answer, 'Hello5 ok\n');
   });
+});
+
+const arrowsOf = async (source) => {
+  let arrows;
+  await withAnimation(source, async (animation) => {
+    const { definitions: [{ steps, arrows: found }] } = await animation.step();
+    // No step shows an address, because an arrow says where it goes.
+    for (const { text } of steps) assert.doesNotMatch(text, /[0-9A-F]{8}/);
+    arrows = found.map(({ from, to, lane }) => `${steps[from].text} ${from} to ${to} in ${lane}`.toLowerCase());
+  });
+  return arrows;
+};
+
+test('has an arrow for each branch', async () => {
+  assert.deepEqual(await arrowsOf(': sign 0< if -1 else 1 then ;\n5 sign .'), ['0branch 1 to 4 in 1', 'branch 3 to 5 in 0']);
+  assert.deepEqual(await arrowsOf(': down begin 1- dup 0= until ;\n2 down'), ['0branch 3 to 0 in 0']);
+  assert.deepEqual(await arrowsOf(': plain dup * ;\n2 plain'), []);
+});
+
+test('has an arrow for each loop, and to its end if the program can leave it', async () => {
+  assert.deepEqual(await arrowsOf(': count 3 0 do i . loop ;\ncount'), ['(+loop) 6 to 3 in 0']);
+  assert.deepEqual(await arrowsOf(': count 3 0 do leave loop ;\ncount'), ['leave 3 to 6 in 1', '(+loop) 5 to 3 in 0']);
+});
+
+test('keeps arrows that overlap apart', async () => {
+  await withAnimation(': grid 2 0 do 2 0 do i j + 2 > if leave then loop loop ;\ngrid', async (animation) => {
+    const { definitions: [{ arrows }] } = await animation.step();
+    const ends = ({ from, to }) => [Math.min(from, to), Math.max(from, to)];
+    for (const one of arrows) {
+      for (const other of arrows) {
+        const [[low, high], [otherLow, otherHigh]] = [ends(one), ends(other)];
+        if (one !== other && one.lane === other.lane) assert(high < otherLow || otherHigh < low);
+      }
+    }
+    // The outer loop goes round the outside.
+    assert.equal(Math.max(...arrows.map(({ lane }) => lane)), arrows.at(-1).lane);
+  });
+});
+
+for (const source of [
+  ': sign 0< if -1 else 1 then ;\n5 sign -5 sign . .',
+  ': down begin dup . 1- dup 0= until drop ;\n3 down',
+  ': below begin dup 3 < while 1+ repeat ;\n1 below .',
+  ': count 3 0 do i . loop ;\ncount',
+  ': back 0 6 do i . -2 +loop ;\nback',
+  ': odd 5 0 do i . 3 +loop ;\nodd',
+  ': some 5 0 ?do i 2 = if leave then i . 2 +loop ;\nsome',
+  ': none 0 0 ?do i . loop ;\nnone',
+  ': grid 2 0 do 2 0 do i j + . loop loop ;\ngrid',
+  ': edge -2147483647 2147483646 do i . loop ;\nedge',
+  ': pick-one case 1 of 10 endof 2 of 20 endof 30 swap endcase ;\n2 pick-one 5 pick-one . .',
+]) {
+  test(`says which way each branch will go in ${source.split('\n')[0]}`, async () => {
+    await withAnimation(source, async (animation) => {
+      const all = await views(animation);
+      const jumps = all.filter(({ jump }) => jump);
+      assert(jumps.length > 0);
+      for (const view of jumps) {
+        const { place: { step }, jump } = view;
+        const after = all[all.indexOf(view) + 1].place.step;
+        assert.equal(after, jump.willJump ? jump.to : step + 1, `${marked(view)} ${view.stack}`);
+      }
+      // Every other step goes on to the one after it, or leaves the definition.
+      for (const [index, view] of all.entries()) {
+        const after = all[index + 1]?.place;
+        if (view.place && !view.jump && after) assert.equal(after.step, view.place.step + 1, marked(view));
+      }
+    });
+  });
+}
+
+test('explains each branch in words', async () => {
+  const notes = async (source) => {
+    let all;
+    await withAnimation(source, async (animation) => { all = await views(animation); });
+    return all.filter(({ note }) => note).map((view) => `${marked(view)}: ${view.note}`);
+  };
+  assert.deepEqual(await notes(': sign 0< if -1 else 1 then ;\n5 sign -5 sign'), [
+    '0branch: The top of the stack is 0, so it will jump.',
+    '0branch: The top of the stack is not 0, so it will not jump.',
+    'branch: It always jumps.',
+  ]);
+  assert.deepEqual(await notes(': count 2 0 do i drop loop ;\ncount'), [
+    '(+loop): The count will be 1, so it will go round again.',
+    '(+loop): The count will be 2, so the loop ends.',
+  ]);
+  assert.deepEqual(await notes(': once 9 0 do leave loop ;\nonce'), ['leave: It jumps to the end of the loop.']);
 });
 
 test('loads other words first, and lays them out too if they are in the source', async () => {

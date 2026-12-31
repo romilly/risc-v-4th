@@ -37,8 +37,14 @@ forth-animator .animator-title { margin: 0 0 0.3rem; font-size: 0.85rem; font-we
 forth-animator .animator-typed { margin-bottom: 0.9rem; white-space: pre-wrap; }
 forth-animator .animator-definitions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
 forth-animator .animator-box { padding: 0.4rem; background: #fff; border: 1px solid #b9c1c7; border-radius: 6px; }
-forth-animator .animator-definition { min-width: 8rem; }
-forth-animator .animator-definition .animator-item { padding: 0.1rem 0.5rem 0.1rem 1.6rem; border-radius: 4px; }
+forth-animator .animator-definition { display: grid; grid-template-columns: minmax(8rem, auto); grid-auto-columns: 1rem; grid-auto-rows: 1.7em; }
+forth-animator .animator-definition .animator-item { grid-column: 1; padding: 0.1rem 0.5rem 0.1rem 1.6rem; white-space: pre; border-radius: 4px; }
+forth-animator .animator-arrow { position: relative; margin: 1.05em 0 1.05em 0.2rem; color: #8a959d; border: 2px solid currentColor; border-left: 0; border-radius: 0 6px 6px 0; }
+forth-animator .animator-arrow.animator-up { margin-top: 0.65em; margin-bottom: 0.65em; }
+forth-animator .animator-arrow::before { content: ""; position: absolute; left: -0.2rem; bottom: -6px; border: 5px solid transparent; border-right-color: currentColor; border-left-width: 0; }
+forth-animator .animator-arrow.animator-up::before { top: -6px; bottom: auto; }
+forth-animator .animator-arrow.animator-jump { z-index: 1; color: #b3541e; border-width: 3px; }
+forth-animator .animator-item.animator-target { box-shadow: inset 0 0 0 2px #b3541e; }
 forth-animator .animator-now { color: #1a2229; background: #ffd88f; border-radius: 4px; }
 forth-animator .animator-item.animator-now::before { content: "\\25B6"; float: left; margin-left: -1.2rem; font-size: 0.8em; line-height: 1.8; }
 forth-animator .animator-inside { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -59,7 +65,7 @@ forth-animator .animator-shows { margin-top: 0.9rem; }
 const DELAYS = [6000, 4000, 2500, 1500, 1000, 500];
 const USUAL_SPEED = 2;
 
-const NOTHING = { line: '', typed: null, definitions: [], place: null, waiting: [], stack: [], returnStack: [], answer: '' };
+const NOTHING = { line: '', typed: null, definitions: [], place: null, jump: null, waiting: [], stack: [], returnStack: [], answer: '' };
 
 // Put the styles first, so that the page's own can change them.
 function addStyles() {
@@ -80,6 +86,18 @@ function makeItem(text) {
   const item = make('div', 'animator-item', text);
   item.setAttribute('role', 'listitem');
   return item;
+}
+
+// An arrow goes down or up beside the list, from the row of one step to the row of another.
+// Its lane says how far to the right.
+function drawArrow({ from, to, lane }, isJumping) {
+  const arrow = make('div', 'animator-arrow');
+  arrow.classList.toggle('animator-up', to < from);
+  arrow.classList.toggle('animator-jump', Boolean(isJumping));
+  arrow.style.gridRow = `${Math.min(from, to) + 1} / ${Math.max(from, to) + 2}`;
+  arrow.style.gridColumn = `2 / ${lane + 3}`;
+  arrow.setAttribute('aria-hidden', 'true');       // the words above say the same
+  return arrow;
 }
 
 // Some part of the picture, with a title above it.
@@ -185,7 +203,7 @@ class AnimatorElement extends HTMLElement {
       const view = await this.animation.step();
       if (visit !== this.visit) return false;
       this.show(view);
-      this.say(view.isFinished ? 'Finished.' : `Next: ${view.next}`);
+      this.say(view.isFinished ? 'Finished.' : `Next: ${view.next}${view.note && `. ${view.note}`}`);
       return !view.isFinished;
     } catch (problem) {
       if (visit === this.visit) this.say(problem.message, true);
@@ -204,25 +222,31 @@ class AnimatorElement extends HTMLElement {
   }
 
   // Draw a view from animation.js.
-  show({ line, typed, definitions, place, waiting, stack, returnStack, answer, isFinished = false }) {
+  show({ line, typed, definitions, place, jump, waiting, stack, returnStack, answer, isFinished = false }) {
     this.isFinished = isFinished;
     const { start, end } = typed ?? { start: 0, end: 0 };
     // While a definition runs, the word that was typed is only underlined. So is a word in a
     // definition that has run another one.
     const mark = make('span', place ? 'animator-inside' : 'animator-now', line.slice(start, end));
     this.typed.replaceChildren(line.slice(0, start), mark, line.slice(end));
-    this.definitions.replaceChildren(...definitions.map(({ name, steps }, number) => {
+    this.definitions.replaceChildren(...definitions.map(({ name, steps, arrows }, number) => {
       const list = makeList('animator-definition');
       list.append(...steps.map(({ text }, step) => {
         const isNext = place?.definition === number && place.step === step;
         const isWaiting = waiting.some((each) => each.definition === number && each.step === step);
         const item = makeItem(text);
+        item.style.gridRow = step + 1;
         if (isWaiting) item.classList.add('animator-inside');
         if (isNext) {
           item.classList.add('animator-now');
           item.setAttribute('aria-current', 'step');
         }
+        // Show where Forth is about to jump to.
+        if (jump?.willJump && place.definition === number && jump.to === step) item.classList.add('animator-target');
         return item;
+      }), ...arrows.map((arrow) => {
+        const isNext = place?.definition === number && place.step === arrow.from;
+        return drawArrow(arrow, isNext && jump?.willJump);
       }));
       return titled(`How ${name} is made`, '', list);
     }));

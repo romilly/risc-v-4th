@@ -54,7 +54,7 @@ Each element needs the definitions in the blocks before it, so you do not have t
 
 ## Let your readers watch some Forth run
 
-`<forth-animator>` runs some Forth one word at a time, and shows the stacks. [Watch Forth run](watch-forth.md) has two of them. It always uses a simulated Pico, and each one has its own.
+`<forth-animator>` runs some Forth one word at a time, and shows the stacks. [Watch Forth run](watch-forth.md) has some of them. It always uses a simulated Pico, and each one has its own.
 
 ```html
 <script type="module" src="web/forth-animator.js"></script>

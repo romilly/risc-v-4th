@@ -42,9 +42,35 @@ It matters more when one definition uses another. Watch the return stack here:
 
 Inside `square` there are two notes: back to `cube`, and below that, back to the prompt. In the list for `cube`, `square` is underlined, because `cube` waits there. The answer is `27 ok`.
 
+## Watch a decision
+
+`bigger` leaves the larger of two numbers:
+
+```forth
+: bigger 2dup < if swap then drop ;
+3 8 bigger .
+```
+
+You typed `if` and `then`, but they are not in the list. Forth turned `if` into `0BRANCH`, which takes a number from the stack. If it is 0, Forth jumps to where the arrow goes. If not, Forth goes on to the next word.
+
+Here `<` leaves -1, which means that 3 is less than 8. So Forth does not jump, and `SWAP` runs. The answer is `8 ok`. Now change the last line to `8 3 bigger .` and watch it again. This time `<` leaves 0, and Forth jumps over `SWAP`.
+
+`then` only marks the place that the arrow goes to.
+
+## Watch a loop
+
+```forth
+: count 3 0 do i . loop ;
+count
+```
+
+This shows `0 1 2 ok`. Look at the return stack while it runs. `(DO)`, which came from `do`, puts the limit and the count there. `I` copies the count to the data stack.
+
+`loop` became two steps: `LIT 1` puts 1 on the data stack, and `(+LOOP)` adds that to the count. Then it jumps back, unless the count has reached the limit.
+
 ## Watch your own words
 
-Change the code in either box, and click **Step** or **Play**. The last line is the one that you watch. Put your definitions on the lines before it.
+Change the code in any of the boxes, and click **Step** or **Play**. The last line is the one that you watch. Put your definitions on the lines before it.
 
 Forth's own words, such as `.`, always take one step. Many of them are definitions too, and you can [see how they are made](look-around.md).
 
