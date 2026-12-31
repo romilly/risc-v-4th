@@ -1,0 +1,64 @@
+\ Use the display on the Pimoroni Explorer. It has 320 by 240 pixels and an ST7789 chip,
+\ and takes a byte at a time from 8 pins. Nothing needs to be connected.
+\
+\ Load this, then type LCD-START and LCD-TEST.
+26 constant lcd-light
+27 constant lcd-pin                 \ low to select the display
+28 constant lcd-dc                  \ low for a command, and high for what follows it
+30 constant lcd-write               \ the display takes a byte when this goes high
+31 constant lcd-read                \ always high, because we never read the display
+320 constant lcd-width
+240 constant lcd-height
+
+\ The data pins are GP32 to GP39. PIN-HIGH and PIN-LOW stop at 31, because later pins
+\ have their own registers (RP2350 datasheet, section 3.1.11). GP32 is the lowest bit
+\ there, so a byte can go to all 8 pins at once.
+hex
+sio 1c + constant data-high
+sio 24 + constant data-low
+sio 3c + constant data-output
+
+: lcd-output ( pin -- ) dup pin-high pin-output ;
+: lcd-start-pins ( -- )
+  lcd-pin lcd-output  lcd-dc lcd-output  lcd-write lcd-output  lcd-read lcd-output
+  lcd-light pin-low  lcd-light pin-output
+  ff data-output !
+  28 20 do i connect-to-sio  52 i set-pad loop ;   \ GP32 to GP39, as PIN-OUTPUT does
+
+\ Each conversation is a command, then perhaps some data, and then LCD-END.
+: lcd-data ( byte -- )
+  lcd-write pin-low  ff data-low !  data-high !  lcd-write pin-high ;
+: lcd-command ( command -- )
+  lcd-pin pin-low  lcd-dc pin-low  lcd-data  lcd-dc pin-high ;
+: lcd-end ( -- ) lcd-pin pin-high ;
+: lcd-simple ( command -- ) lcd-command lcd-end ;
+
+\ Choose the whole screen, then send its pixels from left to right and top to bottom.
+: lcd-cell ( n -- ) dup 8 rshift lcd-data  ff and lcd-data ;
+: lcd-whole-screen ( -- )
+  2a lcd-command 0 lcd-cell lcd-width 1- lcd-cell lcd-end
+  2b lcd-command 0 lcd-cell lcd-height 1- lcd-cell lcd-end ;
+
+\ Each pixel has 5 bits of red, 6 of green and 5 of blue, in two bytes. The numbers here
+\ are from 0 to 255, so the lowest bits of each are lost.
+: lcd-colour ( red green blue -- colour )
+  3 rshift  swap fc and 3 lshift or  swap f8 and 8 lshift or ;
+: lcd-fill ( red green blue -- )
+  lcd-colour  lcd-whole-screen  2c lcd-command
+  lcd-width lcd-height * 0 do dup lcd-cell loop drop  lcd-end ;
+
+\ The 78s are 120 milliseconds. The display's chip needs that long to wake up.
+: lcd-start ( -- )
+  lcd-start-pins
+  01 lcd-simple 78 ms                 \ start again
+  11 lcd-simple 78 ms                 \ stop sleeping
+  3a lcd-command 5 lcd-data lcd-end   \ 2 bytes for each pixel
+  36 lcd-command 70 lcd-data lcd-end  \ wide, not tall
+  21 lcd-simple                       \ without this, black would be white
+  29 lcd-simple                       \ show the picture
+  0 0 0 lcd-fill  lcd-light pin-high ;
+decimal
+
+: lcd-test ( -- )
+  255 0 0 lcd-fill 500 ms  0 255 0 lcd-fill 500 ms  0 0 255 lcd-fill 500 ms
+  255 255 255 lcd-fill ;

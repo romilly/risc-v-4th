@@ -306,10 +306,10 @@ Discussed on 30 December 2026. The order is only a suggestion:
 
 ### The Pimoroni Explorer
 
-It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for servos, a breadboard and two Qw/ST sockets. Our Forth starts there from memory, and its USB name shows up on a PC. That was tried on 31 December 2026, with version 0.2.22.
+It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for servos, a breadboard and two Qw/ST sockets. Our Forth starts there from memory, and its USB name shows up on a PC. That was tried on 31 December 2026, with version 0.2.22. The prompt and the six buttons work too.
 
 - **I2C** uses the same controller as ours, but on GP20 and GP21. Let the user choose the pins.
-- **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
+- **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31, so `examples/explorer-display.fs` uses the registers for the later ones. It can start the display and fill it with a colour, but has not been tried on the board yet. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
 - **Blocks** would be written where its MicroPython keeps files.
 - **Later:** words for PWM, for the servos and the speaker, and words that read a voltage.
 - **A project: tic-tac-toe,** with Pimoroni's I2C game controller. First for two people, and then against the Pico. The rules can be tested at the prompt, without a display.
