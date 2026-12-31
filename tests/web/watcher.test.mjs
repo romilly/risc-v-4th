@@ -35,15 +35,21 @@ async function steps(watcher, line) {
 
 for (const [title, definitions, line, expected, answer] of [
   ['a definition', [': square dup * ;'], '7 square .',
-    ['square 7', 'dup 7', '* 7 7', 'exit 49', '. 49'], '49 ok\n'],
+    ['7', 'square 7', 'dup 7', '* 7 7', 'exit 49', '. 49'], '49 ok\n'],
   ['a definition that uses another', [': square dup * ;', ': squares square swap square + ;'], '3 4 squares .',
-    ['squares 3 4', 'square 3 4', 'dup 3 4', '* 3 4 4', 'exit 3 16', 'swap 3 16', 'square 16 3', 'dup 16 3',
+    ['3', '4 3', 'squares 3 4', 'square 3 4', 'dup 3 4', '* 3 4 4', 'exit 3 16', 'swap 3 16', 'square 16 3', 'dup 16 3',
       '* 16 3 3', 'exit 16 9', '+ 16 9', 'exit 25', '. 25'], '25 ok\n'],
   ['a loop', [': count 2 0 do i . loop ;'], 'count',
     ['count', 'lit', 'lit 2', '(do) 2 0', 'i', '. 0', 'lit', '(+loop) 1', 'i', '. 1', 'lit', '(+loop) 1', 'exit'], '0 1 ok\n'],
-  ['words with nothing to define them', [], '1 2 + .', ['+ 1 2', '. 3'], '3 ok\n'],
+  ['words with nothing to define them', [], '1 2 + .', ['1', '2 1', '+ 1 2', '. 3'], '3 ok\n'],
+  ['numbers in another base', [], 'hex ff -1 decimal drop .',
+    ['hex', 'ff', '-1 255', 'decimal 255 -1', 'drop 255 -1', '. 255'], '255 ok\n'],
+  // A number in a definition is not put on the stack until the definition runs.
+  ['a line that makes a definition', [], ': five 5 ; five .', [':', ';', 'five', 'lit', 'exit 5', '. 5'], '5 ok\n'],
+  // Forth tries a name that it does not know as a number.
+  ['a line with an unknown name', [], '1 frob 2', ['1', 'frob 1'], 'frob ?\n'],
   ['a mistake', [': broken drop drop ;'], '1 broken 5 .',
-    ['broken 1', 'drop 1', 'drop', 'exit'], 'stack underflow\n'],
+    ['1', 'broken 1', 'drop 1', 'drop', 'exit'], 'stack underflow\n'],
 ]) {
   test(`shows each word of ${title}`, async () => {
     await withWatcher(definitions, async (watcher, forth) => {
@@ -67,6 +73,17 @@ test('shows the return stack, and where each word is', async () => {
     assert.equal(all[0].address, null);
     // INNER goes back to the word after it in OUTER.
     assert.equal(all[2].returnStack[1], all[1].address + 4);
+  });
+});
+
+test('says which steps are numbers that were typed', async () => {
+  await withWatcher([], async (watcher) => {
+    const answer = watcher.type('7 negate');
+    const { name, word, address, returnStack } = await watcher.step();
+    assert.deepEqual({ name, word, address, returnStack }, { name: '7', word: null, address: null, returnStack: [] });
+    assert.notEqual((await watcher.step()).word, null);
+    assert.equal(await watcher.step(), null);
+    await answer;
   });
 });
 
@@ -108,7 +125,7 @@ test('Ctrl-C stops a word that never ends', async () => {
 test('can stop watching, and let the rest of the line run', async () => {
   await withWatcher([': square dup * ;'], async (watcher) => {
     const answer = watcher.type('7 square .');
-    await watcher.step();
+    assert.equal((await watcher.step()).name, '7');
     watcher.finish();
     assert.equal(await answer, '49 ok\n');
   });

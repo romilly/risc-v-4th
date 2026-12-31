@@ -1,8 +1,8 @@
 // Watches Forth run on the simulated Pico, one word at a time. Forth itself is not changed.
 //
 // Every word ends by jumping to NEXT, which runs the word that IP points to. So the watcher
-// stops the processor there. It only stops for words that the user typed, and for words in
-// the user's own definitions. Forth's own words run as one step.
+// stops the processor there. It only stops for words and numbers that the user typed, and
+// for words in the user's own definitions. Forth's own words run as one step.
 
 // Forth's registers. start.fs explains them.
 const PSP = 2;                  // sp
@@ -35,8 +35,8 @@ export class Watcher {
   async findPlaces() {
     await this.conversation.typeLine('abort');
     await this.conversation.typeLine('decimal');
-    const answer = await this.conversation.typeLine("next . ' execute . here .");
-    [this.next, this.execute, this.firstPlace] = answer.split(' ').map(Number);
+    const answer = await this.conversation.typeLine("next . ' execute . ' number? . state . here .");
+    [this.next, this.execute, this.toNumber, this.state, this.firstPlace] = answer.split(' ').map(Number);
     // The prompt uses EXECUTE to run each word that is typed. Run one that does nothing, to
     // see where the prompt is, and where the stacks are when they are empty.
     const finished = this.type('decimal');
@@ -57,6 +57,7 @@ export class Watcher {
 
   // Run as far as the next word to show, but do not run that word yet. Return
   //   word, name     the address of its code field, and its name, or null if it has none
+  //                  For a number that was typed, word is null, and name is what was typed
   //   address        where it is in a definition, or null if it was typed
   //   stack          the numbers on the data stack, with the top one last
   //   returnStack    the same, without what the prompt keeps there
@@ -97,8 +98,17 @@ export class Watcher {
       const stack = this.stack();
       return this.describe(stack.pop(), null, stack, returnStack);
     }
-    if (address < this.firstPlace) return null;
+    if (address < this.firstPlace) return returnStack.length === 0 ? this.lookForNumber(address) : null;
     return this.describe(this.cell(address), address, this.stack(), returnStack);
+  }
+
+  // If the prompt does not find a name in the dictionary, it leaves the address and the length
+  // of the text for NUMBER?. In a definition, the number does not go on the stack yet.
+  lookForNumber(address) {
+    if (this.cell(address) !== this.toNumber || this.cell(this.state)) return null;
+    const stack = this.stack();
+    const [start, length] = stack.splice(-2);
+    return { word: null, name: this.text(start, start + length), address: null, stack, returnStack: [] };
   }
 
   describe(word, address, stack, returnStack) {
