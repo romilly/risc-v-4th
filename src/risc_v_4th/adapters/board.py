@@ -23,7 +23,7 @@ class Board:
         return f"console_{self.name}"
 
 
-QEMU = Board("qemu", (), ("timer_qemu", "storage_qemu"), ())
+QEMU = Board("qemu", (), ("timer_qemu", "storage_qemu", "seed_qemu"), ())
 PICO = Board(
     "pico",
     ("start_pico", "clock_pico", "uart_pico"),
@@ -34,6 +34,7 @@ PICO = Board(
         "usb_pico",
         "rom_pico",
         "storage_pico",
+        "seed_pico",
     ),
     ("i2c_pico", "spi_pico"),
 )

@@ -1,6 +1,6 @@
 # Random Number Generation Plan for `risc-v-4th`
 
-**Decided on 31 December 2026.** Not started. It comes after the changes to the course outline, and before plotting and floating point.
+**Built in version 0.2.24,** on 31 December 2026. It has not been tried on a board yet. `docs/random.md` explains the words. There is no `SRAND`: a seed of 0 asks for the board's own, so any number can be stored in `SEED`. It comes after the changes to the course outline, and before plotting and floating point.
 
 * **Names follow Gforth:** `RND` gives a raw number, and `RANDOM` takes a limit. So `6 random 1+ .` rolls a die. There is no `CHOOSE`.
 * **The first seed on a Pico comes from the boot ROM,** which makes a 128-bit random number each time that the chip starts. We do not run the TRNG ourselves.

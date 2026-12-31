@@ -84,6 +84,10 @@ There is no `PAD`. No memory is read-only.
 - `MS` uses a timer that counts 150 million times a second on the board, and 10 million under QEMU. It waits a little longer than you ask, because Forth takes some time to count.
 - While `MS` waits, only interrupts can do anything else. Ctrl-C can stop it.
 
+## Random numbers
+
+- The standard has no words for these. `RND ( -- x )` gives any cell, and `RANDOM ( limit -- n )` gives a number from 0 to one less than the limit, as in Gforth. `SEED` is a variable. [Use random numbers](random.md) explains them.
+
 ## Interrupts
 
 - `CRITICAL ( word -- )` runs a word and holds back interrupts until it has finished. `' update critical` runs `update`. The word can use the stack as usual, and can run other critical words. This is not a standard word.

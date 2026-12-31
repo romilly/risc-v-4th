@@ -12,14 +12,17 @@ const FLASH_SIZE = 0x400000;                   // 4 MB, as on a Pico 2
 const SECTOR = 4096;
 const [ERASE, WRITE, READ] = [0, 1, 2];        // in bits 16 and 17 of the flags
 
+const BOOT_RANDOM = 16;                        // the flag that asks for it
+
 // Each function has a code of two letters. LOOKUP finds the others.
-const FUNCTIONS = ['LOOKUP', 'IF', 'EX', 'FO'];
+const FUNCTIONS = ['LOOKUP', 'IF', 'EX', 'FO', 'GS'];
 const placeOf = (name) => START + 4 * FUNCTIONS.indexOf(name);
 
 export class Rom {
   constructor(memory, storage) {
     this.memory = memory;
     this.flash = new Flash(storage);
+    this.bootRandom = crypto.getRandomValues(new Int32Array(4));       // new each time that it starts
   }
 
   contains(address) { return address >= START && address < START + SIZE; }
@@ -37,9 +40,20 @@ export class Rom {
         break;
       }
       case 'FO': registers[A0] = this.flashOperation((a >> 16) & 3, b, c, d - this.memory.start); break;
+      case 'GS': registers[A0] = this.systemInfo(a - this.memory.start, b, c); break;
       default: registers[A0] = 0;              // the flash is always ready
     }
     return RETURN;
+  }
+
+  // Fill some memory with facts about the chip, and give the number of cells used. This ROM
+  // only knows one: the random number that was made when it started.
+  systemInfo(place, cells, flags) {
+    const known = flags & BOOT_RANDOM;
+    const facts = Int32Array.of(known, ...(known ? this.bootRandom : []));
+    if (cells < facts.length) return -1;
+    this.memory.bytes.set(new Uint8Array(facts.buffer), place);
+    return facts.length;
   }
 
   // Give 0, or a negative number if something is wrong.
