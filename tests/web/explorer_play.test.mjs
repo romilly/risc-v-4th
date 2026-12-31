@@ -18,13 +18,20 @@ function startPlaying(display, forth) {
     }
     assert.equal(game(display), state);
   };
-  return { running, until };
+  // After a button is let go, wait until the game has seen that. It looks at the six buttons
+  // in turn, and then the pad. So after 12 looks, it has been through all of them.
+  const seesRelease = async () => {
+    const enough = display.looks + 12;
+    for (let tries = 0; tries < 100 && display.looks < enough; tries += 1) await pause(20);
+    assert(display.looks >= enough);
+  };
+  return { running, until, seesRelease };
 }
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 test('can be played with the buttons, until Ctrl-C', async () => {
   await withDisplay(async (type, display, forth) => {
-    const { running, until } = startPlaying(display, forth);
+    const { running, until, seesRelease } = startPlaying(display, forth);
     await until('... ... ... 5');
     // Holding a button down only moves once.
     display.pressed = BUTTONS.B;
@@ -32,7 +39,7 @@ test('can be played with the buttons, until Ctrl-C', async () => {
     await pause(150);
     assert.equal(game(display), '... ... ... 6');
     display.pressed = null;
-    await pause(100);
+    await seesRelease();
     display.pressed = BUTTONS.C;
     await until('... ..X ... 6');
     display.pressed = null;
@@ -43,7 +50,7 @@ test('can be played with the buttons, until Ctrl-C', async () => {
 
 test('can be played with the pad, and the buttons still work', async () => {
   await withDisplay(async (type, display, forth, pad) => {
-    const { running, until } = startPlaying(display, forth);
+    const { running, until, seesRelease } = startPlaying(display, forth);
     await until('... ... ... 5');
     const steps = [['L', '... ... ... 4'], ['U', '... ... ... 1'], ['A', 'X.. ... ... 1'], ['R', 'X.. ... ... 2'],
       ['D', 'X.. ... ... 5'], ['+', '... ... ... 5']];
@@ -51,7 +58,7 @@ test('can be played with the pad, and the buttons still work', async () => {
       pad.pressed = button;
       await until(state);
       pad.pressed = null;
-      await pause(70);
+      await seesRelease();
     }
     display.pressed = BUTTONS.C;
     await until('... .X. ... 5');

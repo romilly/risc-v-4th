@@ -25,6 +25,7 @@ const [SET_HIGH, DATA_HIGH, SET_LOW, DATA_LOW] = [0x18, 0x1c, 0x20, 0x24];
 export class PretendDisplay {
   constructor(computer) {
     this.pressed = null;        // the pin of the button that is down, if any
+    this.looks = 0;             // how many times Forth has read the pins
     this.commands = [];         // each has its number, and the bytes that follow it
     this.pins = 0;              // a bit for each pin that is high
     this.data = 0;
@@ -37,6 +38,7 @@ export class PretendDisplay {
     // A button connects its pin to ground.
     computer.loadFromSio = (offset) => {
       const value = loadFromSio.call(computer, offset);
+      if (offset === LEVELS) this.looks += 1;
       return offset === LEVELS && this.pressed !== null ? value & ~(1 << this.pressed) : value;
     };
     computer.storeInDevice = (address, value) => {
