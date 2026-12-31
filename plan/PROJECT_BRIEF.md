@@ -312,7 +312,7 @@ It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for serv
 - **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31, so `examples/explorer-display.fs` uses the registers for the later ones. It can start the display and fill it with a colour. That worked on the board on 31 December 2026, and took 538 milliseconds in plain Forth. In machine code it takes 11.3, which is 47 times faster, and close to the fastest that the display allows. `lcd-rectangle` fills part of the screen, and `lcd-text`, in `examples/explorer-text.fs`, shows text anywhere and in any size. Both work on the board, where clearing the screen and drawing part of a game takes 20 milliseconds. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
 - **Blocks** would be written where its MicroPython keeps files.
 - **Later:** words for PWM, for the servos and the speaker, and words that read a voltage.
-- **A project: tic-tac-toe,** with Pimoroni's I2C game controller. First for two people, and then against the Pico. The rules for two people are in `examples/tic-tac-toe.fs`, and can be played at the prompt, without a display. `examples/explorer-game.fs` draws the game on the Explorer and uses its six buttons, but has not been tried on the board yet.
+- **A project: tic-tac-toe,** with Pimoroni's I2C game controller. First for two people, and then against the Pico. The rules for two people are in `examples/tic-tac-toe.fs`, and can be played at the prompt, without a display. `examples/explorer-game.fs` draws the game on the Explorer and uses its six buttons. It works on the board, and was tried on 31 December 2026.
 
 ### Multitasking
 
