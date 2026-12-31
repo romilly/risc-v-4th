@@ -2,13 +2,15 @@
 
 Many sensors and small displays use I2C. It needs only two wires for data, and several devices can share them. This page finds a device and reads a number from it, with a BME680 sensor as the example. It measures temperature, humidity, pressure and gas.
 
-You need a Pico 2 or a Pico Plus 2 W with [Forth on it](load-the-board.md), an I2C device that works at 3.3 volts, and a way to connect it: a breadboard and four jump wires, or a Qw/ST cable for a Pico Plus 2 W. The simulated Pico has no I2C.
+You need a Pico 2, a Pico Plus 2 W or a Pimoroni Explorer with [Forth on it](load-the-board.md), an I2C device that works at 3.3 volts, and a way to connect it: a breadboard and four jump wires, or a Qw/ST cable for one of Pimoroni's boards. The simulated Pico has no I2C.
 
 ## 1. Connect the device
 
 Unplug the Pico first.
 
 **On a Pico Plus 2 W,** if your device has a Qw/ST socket, join it to the one on the Pico. The cable is also sold as Qwiic or STEMMA QT. The Pico has two small sockets, so use the one marked `QW/ST`, not `DEBUG`.
+
+**On a Pimoroni Explorer,** use either of its Qw/ST sockets. They are on other pins, so type `20 i2c-pins` before anything else on this page. This needs version 0.2.23 of Forth, or later.
 
 **On a Pico 2,** or for a device with pins, use four wires:
 
@@ -68,6 +70,7 @@ Forth keeps using hexadecimal until you type `decimal`.
 | Word | What it does |
 |---|---|
 | `i2c-start-up` ( -- ) | gets the two pins ready. Use it first |
+| `i2c-pins` ( pin -- ) | [chooses other pins](#use-other-pins). Use it before `i2c-start-up` |
 | `i2c-scan` ( -- ) | shows the address of each device that answers |
 | `i2c-answers?` ( device -- flag ) | says whether one device answers |
 | `i2c@` ( register device -- byte ) | reads a register |
@@ -176,6 +179,21 @@ To test the wiring, type:
 | `-1 0` | the wire to pin 7 (GP5) is in the wrong place, or loose |
 
 This relies on resistors that most I2C boards have. If yours has none, you will see `0 0` even when the wires are right. Type `i2c-start-up` again after this test.
+
+## Use other pins
+
+You can choose the pin for SDA, and SCL is always the next one. SDA can be 0, 4, 8, 12, 16, 20, 24 or 28, in decimal. This uses GP20 and GP21:
+
+```forth
+decimal
+20 i2c-pins
+i2c-start-up
+```
+
+- Do not choose 0, because GP0 and GP1 are the serial port.
+- Only one pair of pins works at a time. Forth goes back to GP4 and GP5 when the board starts.
+- To test the wiring, use the numbers of your own pins with `pulled-high?`.
+- This needs version 0.2.23 of Forth, or later.
 
 ## How it works
 

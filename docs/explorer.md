@@ -81,6 +81,18 @@ A and B move left and right, X and Y move up and down, and C plays in the chosen
 
 Click **Stop** to go back to the prompt.
 
+## Connect a sensor
+
+The two Qw/ST sockets are for sensors and other I2C devices. Unplug the board, connect the device with a Qw/ST cable, and load Forth again. Then type:
+
+```forth
+20 i2c-pins
+i2c-start-up
+hex i2c-scan decimal
+```
+
+Forth lists the address of each device that answers, in hexadecimal. The sockets are on GP20 and GP21, and the first line chooses those. This needs version 0.2.23 of Forth, or later. [Talk to an I2C device](i2c.md) shows you what to do next.
+
 ## See how much faster machine code is
 
 Load [timing.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/timing.fs). `how-long` runs a word, and says how long it took. There are two words that fill the screen, so time them both:
@@ -111,7 +123,6 @@ The [forth command](terminal.md) can load all of these files at once:
 
 ## What does not work yet
 
-- Our [I2C words](i2c.md) use GP4 and GP5, but the Explorer's Qw/ST sockets are on GP20 and GP21.
 - [Pin words](pins.md) such as `pin-high` only reach GP31. The display's words use the later pins in another way.
 - There are no words for the speaker or the servos.
 

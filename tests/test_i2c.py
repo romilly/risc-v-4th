@@ -38,6 +38,21 @@ def last_line(line: str) -> str:
         ("10 resets 8 + ! i2c-start-up pads 14 + @ . pads 18 + @ .", "5A 5A ok"),
         ("10 resets 8 + ! i2c-start-up resets 2000 + @ . resets 3000 + @ . depth .",
          "10 10 0 ok"),
+        # SDA can be on another pin, and SCL is on the one after it. These are 20 and 21.
+        ("10 resets 8 + ! 14 i2c-pins i2c-start-up "
+         "pin-functions a4 + @ . pin-functions ac + @ . pads 54 + @ . pads 58 + @ .",
+         "3 3 5A 5A ok"),
+        ("10 resets 8 + ! 14 i2c-pins i2c-start-up pin-functions 24 + @ . depth .",
+         "0 0 ok"),
+        # If it was using GP4 and GP5, they become ordinary inputs, with function 5.
+        ("10 resets 8 + ! i2c-start-up 14 i2c-pins i2c-start-up "
+         "pin-functions 24 + @ . pin-functions 2c + @ . pin-functions a4 + @ .",
+         "5 5 3 ok"),
+        # It leaves them alone if a program uses them for something else.
+        ("4 pin-output 14 i2c-pins sio 40 + @ . pads 14 + @ .", "0 52 ok"),
+        # The same pins can be chosen again.
+        ("10 resets 8 + ! i2c-start-up 4 i2c-pins i2c-start-up "
+         "pin-functions 24 + @ . pin-functions 2c + @ .", "3 3 ok"),
         # The wiring test pulls GP4 low, weakly. A device with power pulls it high.
         ("10 sio 4 + ! 4 pulled-high? . 5 pulled-high? . depth .", "-1 0 0 ok"),
         ("4 pulled-high? drop pads 14 + @ . sio 20 + @ . sio 40 + @ .",
@@ -63,6 +78,11 @@ def test_i2c_words_use_the_right_registers(line: str, answer: str) -> None:
     [
         (f"{NO_ANSWER} d0 76 i2c@ .", "no device answered"),
         (f"{NO_ANSWER} 5 74 76 i2c! .", "no device answered"),
+        # Only every fourth pin can be SDA, and our words for pins stop at 31.
+        ("15 i2c-pins", "SDA must be 0, 4, 8, 12, 16, 20, 24 or 28"),
+        ("2 i2c-pins", "SDA must be 0, 4, 8, 12, 16, 20, 24 or 28"),
+        ("20 i2c-pins", "SDA must be 0, 4, 8, 12, 16, 20, 24 or 28"),
+        ("-4 i2c-pins", "SDA must be 0, 4, 8, 12, 16, 20, 24 or 28"),
         # Perhaps a wire is loose, or the device has no power.
         ("0 i2c-events ! i2c-scan", "I2C is stuck: check the wires"),
     ],

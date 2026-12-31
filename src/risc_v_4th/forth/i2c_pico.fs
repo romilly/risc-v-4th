@@ -1,6 +1,6 @@
 \ Talking to I2C devices, such as sensors. A device's SDA goes to GP4, and its SCL to
-\ GP5. Nothing here uses those pins until I2C-START-UP. Section numbers refer to the
-\ RP2350 datasheet.
+\ GP5, unless I2C-PINS chooses others. Nothing here uses those pins until I2C-START-UP.
+\ Section numbers refer to the RP2350 datasheet.
 hex
 
 \ The registers of the chip's first I2C controller, I2C0 (section 12.2.17).
@@ -19,7 +19,19 @@ i2c 7c + constant i2c-hold-time
 i2c 80 + constant i2c-reason
 
 \ Function 3 of a pin is I2C. PIN-INPUT pulls the pin high, which I2C needs.
-: connect-to-i2c ( pin -- ) dup pin-input  3 swap 2 * 1+ cells pin-functions + ! ;
+: function-of ( pin -- address ) 2 * 1+ cells pin-functions + ;
+: connect-to-i2c ( pin -- ) dup pin-input  3 swap function-of ! ;
+: disconnect-i2c ( pin -- ) dup function-of @ 3 = if pin-input else drop then ;
+
+\ Choose the pin for SDA. SCL is the next one, so 14 I2C-PINS uses GP20 and GP21. (The
+\ numbers here are in hexadecimal.) I2C0 can only use every fourth pin for SDA (section
+\ 1.2.3), and words such as PIN-INPUT stop at GP31. If I2C was using other pins, it must
+\ let them go, because the chip would hear both pairs at once (section 9.4).
+variable i2c-sda  4 i2c-sda !
+: i2c-pins ( pin -- )
+  dup 3 and  over 1c swap u<  or
+  abort" SDA must be 0, 4, 8, 12, 16, 20, 24 or 28"
+  i2c-sda @ disconnect-i2c  i2c-sda @ 1+ disconnect-i2c  i2c-sda ! ;
 
 \ Times are in ticks of the 150 MHz clock. Together, high and low take 1500 ticks, which
 \ gives 100,000 bits a second. 63 is for that speed, and makes the Pico the controller.
@@ -31,7 +43,7 @@ hex
 \ before turning I2C on, or it would see two wires that seem to be held low.
 : i2c-start-up ( -- )
   10 restart-part  0 i2c-enable !  63 i2c-control !  i2c-set-speed
-  4 connect-to-i2c  5 connect-to-i2c  1 i2c-enable ! ;
+  i2c-sda @ connect-to-i2c  i2c-sda @ 1+ connect-to-i2c  1 i2c-enable ! ;
 
 \ Test the wiring of a pin. A device with power pulls its pins high, so the answer is
 \ true. 46 makes the chip pull the pin low, but more weakly. The pin starts low, because

@@ -59,6 +59,7 @@ test('does not go too fast for the display', async () => {
   // that each byte needs 66 nanoseconds. The write pin must be low for 15 of them, and high
   // for 15. The data must be there for 10 before it goes high, and for 10 after.
   await withDisplay(async (type, display) => {
+    display.countInstructions();
     await type('lcd-start-pins 1 2 3 lcd-fill');
     const least = { cycle: 10, low: 3, high: 3, setup: 2, hold: 2 };
     for (const [name, ticks] of Object.entries(least)) {

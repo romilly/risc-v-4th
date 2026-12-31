@@ -31,8 +31,8 @@ export class PretendDisplay {
     this.count = 0;             // instructions so far
     this.fell = this.rose = this.changed = -Infinity;  // when, for the write pin and the data
     this.shortest = { cycle: Infinity, low: Infinity, high: Infinity, setup: Infinity, hold: Infinity };
-    const { fetch, storeInDevice, loadFromSio } = computer;
-    computer.fetch = (address) => { this.count += 1; return fetch.call(computer, address); };
+    this.computer = computer;
+    const { storeInDevice, loadFromSio } = computer;
     // A button connects its pin to ground.
     computer.loadFromSio = (offset) => {
       const value = loadFromSio.call(computer, offset);
@@ -43,6 +43,13 @@ export class PretendDisplay {
       this.store((address >>> 0) - SIO, value);
       storeInDevice.call(computer, address, value);
     };
+  }
+
+  // This makes the simulated Pico much slower, so only use it to measure times.
+  countInstructions() {
+    const { computer } = this;
+    const { fetch } = computer;
+    computer.fetch = (address) => { this.count += 1; return fetch.call(computer, address); };
   }
 
   isHigh(pin) { return Boolean((this.pins >>> pin) & 1); }
