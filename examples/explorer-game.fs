@@ -1,11 +1,8 @@
 \ Tic-tac-toe on the Pimoroni Explorer, for two people, or for one against the Pico.
 \
-\ Include this with the FORTH command, and it loads the other files that it needs. Then
+\ This needs four other files. Load explorer-display.fs, screen-text.fs, explorer-text.fs,
+\ tic-tac-toe.fs and then this, or include explorer-all.fs with the FORTH command. Then
 \ type TWO-PLAYERS or ONE-PLAYER, and EXPLORER-GAME. Ctrl-C stops it.
-include explorer-display.fs
-include screen-text.fs
-include explorer-text.fs
-include tic-tac-toe.fs
 decimal
 
 16 constant button-a                \ left

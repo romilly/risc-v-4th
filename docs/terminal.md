@@ -37,7 +37,7 @@ examples/gcd.fs: 5 lines loaded
 ```
 
 - The name is relative to the folder where you started `forth`. It cannot have spaces in it.
-- A file can include others. Their names are relative to its own folder. `include` must be on a line of its own.
+- A file can include others, as [explorer-all.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/explorer-all.fs) does. Their names are relative to its own folder. `include` must be on a line of its own.
 - A line can have up to 256 characters.
 
 Loading stops at the first mistake, and shows you where it is:

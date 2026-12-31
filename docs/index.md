@@ -25,6 +25,7 @@ You can run the examples in these pages on a simulated Pico, inside your browser
 - [Use the Pico's pins](pins.md)
 - [Talk to an I2C device](i2c.md), such as a sensor
 - [Connect SPI devices](spi.md), such as a display or a chip that adds more pins
+- [Use a Pimoroni Explorer](explorer.md): its display and buttons, and a game to play against the Pico
 - [Run a word at regular intervals](timer.md)
 - [Look around inside Forth](look-around.md): show the stack, words and memory
 - [Write a word in assembly language](assembly-language.md)

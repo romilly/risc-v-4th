@@ -13,8 +13,8 @@ const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERN
 const example = (name) => readFileSync(new URL(`../../examples/${name}`, import.meta.url), 'utf8');
 export const DISPLAY = [example('explorer-display.fs')];
 export const TEXT = [...DISPLAY, example('screen-text.fs'), example('explorer-text.fs')];
-// The forth command loads the files that this one includes. They are the ones above.
-export const GAME = [...TEXT, example('tic-tac-toe.fs'), example('explorer-game.fs').replace(/^include .*$/gm, '')];
+// This file only includes others, in the right order.
+export const GAME = [...example('explorer-all.fs').matchAll(/^include (.*)$/gm)].map(([, name]) => example(name));
 
 const [LIGHT, SELECT, DATA_OR_COMMAND, WRITE, READ] = [26, 27, 28, 30, 31];
 export const SIO = 0xd0000000;

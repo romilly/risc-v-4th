@@ -2,7 +2,7 @@
 
 You need:
 
-- a Raspberry Pi Pico 2. A Pimoroni [Pico Plus 2 W](#using-a-pico-plus-2-w) also works.
+- a Raspberry Pi Pico 2. A Pimoroni [Pico Plus 2 W](#using-a-pico-plus-2-w) or [Explorer](explorer.md) also works.
 - a USB cable for it that carries data. Some cables only carry power.
 - a desktop or laptop computer with Chrome or Edge, or a recent Firefox
 
