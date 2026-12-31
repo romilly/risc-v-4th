@@ -33,24 +33,26 @@ sio 3c + constant data-output
 : lcd-end ( -- ) lcd-pin pin-high ;
 : lcd-simple ( command -- ) lcd-command lcd-end ;
 
-\ Choose the whole screen, then send its pixels from left to right and top to bottom.
+\ Choose part of the screen, then send its pixels from left to right and top to bottom.
+\ Then use LCD-END. LEFT and TOP are the first column and row. They count from 0, at the
+\ top left of the screen.
 : lcd-cell ( n -- ) dup 8 rshift lcd-data  ff and lcd-data ;
-: lcd-whole-screen ( -- )
-  2a lcd-command 0 lcd-cell lcd-width 1- lcd-cell lcd-end
-  2b lcd-command 0 lcd-cell lcd-height 1- lcd-cell lcd-end ;
+: lcd-range ( first how-many command -- )
+  lcd-command  over lcd-cell  + 1- lcd-cell  lcd-end ;
+: lcd-start-area ( left top width height -- )
+  >r swap >r  2a lcd-range  r> r> 2b lcd-range  2c lcd-command ;
 
 \ Each pixel has 5 bits of red, 6 of green and 5 of blue, in two bytes. The numbers here
 \ are from 0 to 255, so the lowest bits of each are lost.
 : lcd-colour ( red green blue -- colour )
   3 rshift  swap fc and 3 lshift or  swap f8 and 8 lshift or ;
-lcd-width lcd-height * constant all-pixels
-: lcd-start-fill ( red green blue -- colour )
-  lcd-colour  lcd-whole-screen  2c lcd-command ;
+: lcd-whole-screen ( -- left top width height ) 0 0 lcd-width lcd-height ;
 
 \ There are two ways to send the pixels. This one is easier to read.
 : lcd-pixels-slowly ( colour how-many -- ) 0 do dup lcd-cell loop drop ;
 : lcd-fill-slowly ( red green blue -- )
-  lcd-start-fill  all-pixels lcd-pixels-slowly  lcd-end ;
+  lcd-colour  lcd-whole-screen lcd-start-area
+  lcd-width lcd-height * lcd-pixels-slowly  lcd-end ;
 
 \ This one is in machine code. It does the same as LCD-DATA for each byte: the write pin
 \ goes low, the data pins change, and the write pin goes high. There must be at least one
@@ -82,8 +84,13 @@ label next-byte
   tos 4 psp lw,
   psp psp 8 addi,
 end-code
-: lcd-fill ( red green blue -- )
-  lcd-start-fill  all-pixels lcd-pixels  lcd-end ;
+
+\ Fill a rectangle, which must fit on the screen. LCD-COLOUR makes the colour. If the
+\ width or height is 0, there is nothing to draw.
+: lcd-rectangle ( colour left top width height -- )
+  2dup min 1 < if 2drop 2drop drop exit then
+  2dup * >r  lcd-start-area  r> lcd-pixels  lcd-end ;
+: lcd-fill ( red green blue -- ) lcd-colour lcd-whole-screen lcd-rectangle ;
 
 \ The 78s are 120 milliseconds. The display's chip needs that long to wake up.
 : lcd-start ( -- )

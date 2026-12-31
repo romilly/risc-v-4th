@@ -10,7 +10,9 @@ import { Connection } from '../../docs/web/connection.js';
 import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
-const DISPLAY = readFileSync(new URL('../../examples/explorer-display.fs', import.meta.url), 'utf8');
+const example = (name) => readFileSync(new URL(`../../examples/${name}`, import.meta.url), 'utf8');
+const DISPLAY = [example('explorer-display.fs')];
+const TEXT = [...DISPLAY, example('screen-text.fs'), example('explorer-text.fs')];
 
 const [LIGHT, SELECT, DATA_OR_COMMAND, WRITE, READ] = [26, 27, 28, 30, 31];
 const SIO = 0xd0000000;
@@ -70,7 +72,7 @@ class PretendDisplay {
 }
 
 // Run a test with the display's words loaded, and the display connected.
-async function withDisplay(test) {
+async function withDisplay(test, files = DISPLAY) {
   const link = new SimulatedLink(loadKernel);
   const connection = new Connection(simulatedSerial, { makeLink: () => link });
   try {
@@ -80,7 +82,7 @@ async function withDisplay(test) {
       assert(!answer.includes('?'), answer);
       return answer.trim();
     };
-    for (const line of DISPLAY.split('\n')) await type(line);
+    for (const line of files.join('\n').split('\n')) await type(line);
     await test(type, new PretendDisplay(link.computer));
   } finally {
     await connection.disconnect();
@@ -146,4 +148,102 @@ test('does not go too fast for the display', async () => {
       assert(display.shortest[name] >= ticks, `${name} is ${display.shortest[name]}`);
     }
   });
+});
+
+// --- Rectangles and text
+
+const [WIDTH, HEIGHT] = [320, 240];
+const [WHITE, BLACK, RED, BLUE] = [0xffff, 0, 0xf800, 0x001f];
+
+// Obey the commands, and return the colour of each pixel, or null if nothing was drawn there.
+function picture({ commands }) {
+  const pixels = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(null));
+  let columns; let rows;
+  for (const [command, ...bytes] of commands) {
+    const cells = [];
+    for (let place = 0; place < bytes.length; place += 2) cells.push(bytes[place] << 8 | bytes[place + 1]);
+    if (command === 0x2a) columns = cells;
+    if (command === 0x2b) rows = cells;
+    if (command !== 0x2c) continue;
+    const [left, right] = columns;
+    const [top, bottom] = rows;
+    const width = right - left + 1;
+    assert(right < WIDTH && bottom < HEIGHT);
+    assert.equal(cells.length, width * (bottom - top + 1));
+    cells.forEach((colour, place) => {
+      pixels[top + Math.floor(place / width)][left + (place % width)] = colour;
+    });
+  }
+  return pixels;
+}
+
+const part = (pixels, left, top, width, height) => (
+  pixels.slice(top, top + height).map((row) => row.slice(left, left + width)));
+const howManyDrawn = (pixels) => pixels.flat().filter((colour) => colour !== null).length;
+const all = (colour, width, height) => Array.from({ length: height }, () => Array(width).fill(colour));
+
+// Return the pixels of a letter, when each one of its shape is SIZE pixels wide and tall.
+function drawn(shape, size, ink, paper) {
+  const larger = (items) => items.flatMap((item) => Array(size).fill(item));
+  return larger(shape.split(' ').map((row) => larger([...row].map((dot) => (dot === '#' ? ink : paper)))));
+}
+const A = '.###.. #...#. #...#. #####. #...#. #...#. #...#. ......';
+const G = '...... ...... .####. #...#. #...#. .####. ....#. .###..';
+
+test('fills a rectangle, and nothing else', async () => {
+  await withDisplay(async (type, display) => {
+    // 300 needs both of the bytes that say where the left is.
+    assert.equal(await type('lcd-start-pins 7 255 0 0 lcd-colour 300 200 20 40 lcd-rectangle . depth .'), '7 0 ok');
+    const pixels = picture(display);
+    assert.deepEqual(part(pixels, 300, 200, 20, 40), all(RED, 20, 40));
+    assert.equal(howManyDrawn(pixels), 20 * 40);
+  });
+});
+
+test('draws nothing if a rectangle has no width or no height', async () => {
+  await withDisplay(async (type, display) => {
+    await type('lcd-start-pins');
+    assert.equal(await type('7 1 10 10 0 5 lcd-rectangle 1 10 10 5 0 lcd-rectangle . depth .'), '7 0 ok');
+    assert.equal(howManyDrawn(picture(display)), 0);
+  });
+});
+
+test('shows text anywhere, in white on black', async () => {
+  await withDisplay(async (type, display) => {
+    await type(': say s" Ag" 101 53 lcd-text ;');
+    assert.equal(await type('lcd-start-pins 7 say . depth .'), '7 0 ok');
+    const pixels = picture(display);
+    // A letter is 12 pixels wide and 16 tall, unless you choose another size.
+    assert.deepEqual(part(pixels, 101, 53, 12, 16), drawn(A, 2, WHITE, BLACK));
+    assert.deepEqual(part(pixels, 113, 53, 12, 16), drawn(G, 2, WHITE, BLACK));
+    assert.equal(howManyDrawn(pixels), 2 * 12 * 16);
+  }, TEXT);
+});
+
+test('can change the size and the colours of text', async () => {
+  await withDisplay(async (type, display) => {
+    await type('lcd-start-pins 255 0 0 lcd-colour lcd-ink ! 0 0 255 lcd-colour lcd-paper !');
+    await type(': say s" Ag" 10 20 lcd-text ;');
+    for (const size of [1, 5]) {
+      display.commands = [];
+      assert.equal(await type(`${size} lcd-size ! say depth .`), '0 ok');
+      const pixels = picture(display);
+      assert.deepEqual(part(pixels, 10, 20, 6 * size, 8 * size), drawn(A, size, RED, BLUE));
+      assert.deepEqual(part(pixels, 10 + 6 * size, 20, 6 * size, 8 * size), drawn(G, size, RED, BLUE));
+    }
+  }, TEXT);
+});
+
+test('shows nothing for text with no characters', async () => {
+  await withDisplay(async (type, display) => {
+    assert.equal(await type('lcd-start-pins 0 0 10 20 lcd-text depth .'), '0 ok');
+    assert.equal(howManyDrawn(picture(display)), 0);
+  }, TEXT);
+});
+
+test('the example of a game fits on the display', async () => {
+  await withDisplay(async (type, display) => {
+    assert.equal(await type('lcd-start text-test depth .'), '0 ok');
+    assert.equal(howManyDrawn(picture(display)), WIDTH * HEIGHT);
+  }, TEXT);
 });
