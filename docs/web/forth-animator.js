@@ -56,7 +56,7 @@ forth-animator .animator-shows { margin-top: 0.9rem; }
 `;
 
 // Milliseconds for each step. The slider goes from slow to fast.
-const DELAYS = [3000, 2000, 1200, 700, 350, 120];
+const DELAYS = [6000, 4000, 2500, 1500, 1000, 500];
 const USUAL_SPEED = 2;
 
 const NOTHING = { line: '', typed: null, definitions: [], place: null, waiting: [], stack: [], returnStack: [], answer: '' };
