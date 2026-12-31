@@ -49,6 +49,9 @@ def pretend_pico(*, has_blocks: bool = False) -> QemuImageRunner:
         memory = memory.replace("32 constant last-block", "64 constant last-block")
         after = after.replace(flash, memory)
     pins = use_memory(pico_timer) + fast_timer + use_memory(after)
+    # A real chip has its own number from the start. This one is 1A2B3C4D.
+    chip = "chip-number 4000 0 fill"
+    pins = pins.replace(chip, f"{chip} 1a2b3c4d chip-number !")
     return QemuImageRunner(metacompile(QEMU, QemuRunner(), before + pins))
 
 

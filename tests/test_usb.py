@@ -52,7 +52,7 @@ GET_CONFIGURATION = "ff0000 2000680 ask"
         # 43 bytes, in hexadecimal, need two packets.
         (f"{GET_CONFIGURATION} control sent control 3 packet-bytes",
          "A440 8403 40 0 0 ok"),
-        ("ff0409 3010680 ask control 6 packet-bytes", "A416 16 3 72 0 69 0 ok"),
+        ("ff0409 3010680 ask control 6 packet-bytes", "A420 20 3 72 0 69 0 ok"),
         ("ff0000 3000680 ask control 4 packet-bytes", "A404 4 3 9 4 ok"),
         # The new address must wait until the PC has taken our reply from the old one.
         ("0 70500 ask control usb @ . sent usb @ . depth .", "A400 0 7 0 ok"),
@@ -69,6 +69,13 @@ GET_CONFIGURATION = "ff0000 2000680 ask"
 )
 def test_forth_answers_what_a_pc_asks(line: str, answer: str) -> None:
     assert_that(last_line(line), equal_to(answer))
+
+
+def test_each_board_has_its_own_name() -> None:
+    """The name ends with part of the chip's number, which pretend_pico chooses."""
+    letters = ": letters 0 do usb-memory 102 + i 2* + c@ emit loop ; "
+    line = "ff0409 3010680 ask f letters"
+    assert_that(last_line(line, letters + "\n"), equal_to("risc-v-4th 3C4Dok"))
 
 
 # The PC chooses the configuration, then a program there opens the serial port.

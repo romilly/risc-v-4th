@@ -12,6 +12,7 @@ hex
 40010000 constant clocks
 40020000 constant resets
 40058000 constant usb-pll
+40130000 constant chip-number       \ every chip has a different one (section 13.10)
 50100000 constant usb-memory        \ shared by Forth and the USB controller
 50110000 constant usb               \ the controller's registers (section 12.7.5)
 usb 40 + constant usb-control
@@ -81,9 +82,13 @@ bytes 7 5  82 2  40 0  0
 create languages
 bytes 4 3  9 4
 : letters, ( address length -- ) 0 do dup i + c@ c, 0 c, loop drop ;
-: product-letters, ( -- ) s" risc-v-4th" letters, ;
+
+\ The name ends with 4 digits of the chip's number, such as risc-v-4th 3C4D, so that a PC
+\ can tell two boards apart. The board compiles this each time it starts.
+: chip-digits ( -- address length ) chip-number @ 0 <# # # # # #> ;
+: product-letters, ( -- ) s" risc-v-4th " letters, chip-digits letters, ;
 create product-name
-bytes 16 3
+bytes 20 3
 product-letters,
 
 \ The speed that the PC asked for: 115200, then 1 stop bit, no parity and 8 bits. USB
@@ -205,7 +210,7 @@ variable new-address                \ 0, or the one that the PC has just given u
   dup 100 = if drop device-description 12 reply exit then
   dup 200 = if drop configuration-description 43 reply exit then
   dup 300 = if drop languages 4 reply exit then
-  301 = if product-name 16 reply exit then
+  301 = if product-name 20 reply exit then
   refuse ;
 
 \ Get the other endpoints ready. The numbers say what kind each is, that it interrupts,

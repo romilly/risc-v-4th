@@ -22,7 +22,7 @@ There is also a file that [stays on the board](#keep-forth-on-the-board). If you
 
 ## 3. Talk to Forth
 
-1. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose `risc-v-4th`.
+1. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose `risc-v-4th`. Four letters or digits come after the name, such as `risc-v-4th 3C4D`.
 2. Type `1 2 + .` and press Enter. Forth answers `3 ok`.
 
 Forth is only in the board's working memory, so load it again after you unplug the board.
@@ -41,6 +41,12 @@ Flash keeps what is in it when the power is off. If Forth is there, it starts wh
 - To put a newer Forth in flash, do the same again. The [web page](web/) shows which version you have when it connects, or you can type `.version`.
 - You can still load `forth.uf2`. It runs until you unplug the board, and leaves the flash alone.
 - Holding BOOTSEL always gives you the disk, whatever is in the flash, because that part of the chip cannot be changed.
+
+## If you have more than one board
+
+Each board has its own name, such as `risc-v-4th 3C4D`. The last part comes from a number inside the chip, so it is always the same for that board. Plug in one board at a time to find out its name, and write it on a label.
+
+This needs version 0.2.22 of Forth, or later. Before that, every board was just called `risc-v-4th`.
 
 ## If nothing happens
 

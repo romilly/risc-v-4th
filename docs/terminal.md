@@ -12,11 +12,13 @@ Most people do not need this command. [Forth in your browser](demos.md) does nea
 | `forth /dev/ttyACM0` | use another port, such as a Debug Probe's |
 | `forth --qemu` | try Forth without a board |
 
+If you have two boards, `forth` uses the first name in the list that `ls /dev/serial/by-id` shows. To use the other, give its name, as in `forth /dev/serial/by-id/usb-1209_risc-v-4th_3C4D-if00`. [Each board has its own name](load-the-board.md#if-you-have-more-than-one-board).
+
 Close `tio` and disconnect the web page first, because only one program can use the port. The board needs version 0.2.6 of Forth, or later.
 
 ```text
 $ forth --qemu
-risc-v-4th 0.2.21
+risc-v-4th 0.2.22
 > 1 2 + .
 3 ok
 ```

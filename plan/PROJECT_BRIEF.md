@@ -288,9 +288,9 @@ Discussed on 28 December 2026:
 1. **Move the serial link from GP4 and GP5 to GP0 and GP1 (done).** Try I2C through the Pico Plus 2 W's Qw/ST socket, which is now free.
 2. **Use the Pico's own USB socket as the serial port (done),** so that students need no converter. It needs a USB ID of its own. Try it with Windows and a Mac.
 
-Discussed on 30 December 2026. Nothing here has been started, and the order is only a suggestion:
+Discussed on 30 December 2026. The order is only a suggestion:
 
-1. **A different USB name for each board.** Every board now calls itself `risc-v-4th`, so a browser's list cannot tell two of them apart. Add part of the chip's own unique number to the name.
+1. **A different USB name for each board,** in version 0.2.22 (done, but not yet tried on a board). The name ends with four digits of the chip's own number, such as `risc-v-4th 3C4D`, so that a browser's list can tell two boards apart.
 2. **Words for timing,** the first of the tools below, because they are small and useful for everything else.
 3. **The Pimoroni Explorer.** See below.
 4. **The animator,** which would help students most.

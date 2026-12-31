@@ -8,7 +8,9 @@ from hamcrest import assert_that, equal_to
 from risc_v_4th.adapters.serial_link import SERIAL_CABLE, find_board
 
 # Linux gives each USB serial port a name like these, as a link to the real one.
-PICO = "usb-1209_risc-v-4th-if00"
+# Before version 0.2.22, the name of every board was the same.
+PICO = "usb-1209_risc-v-4th_3C4D-if00"
+OLD_PICO = "usb-1209_risc-v-4th-if00"
 DEBUG_PROBE = "usb-Raspberry_Pi_Debug_Probe__CMSIS-DAP__E6616408-if01"
 
 
@@ -16,6 +18,7 @@ DEBUG_PROBE = "usb-Raspberry_Pi_Debug_Probe__CMSIS-DAP__E6616408-if01"
     ("ports", "expected"),
     [
         ({PICO: "ttyACM1", DEBUG_PROBE: "ttyACM0"}, "ttyACM1"),
+        ({OLD_PICO: "ttyACM1", DEBUG_PROBE: "ttyACM0"}, "ttyACM1"),
         ({DEBUG_PROBE: "ttyACM0"}, None),
         ({}, None),
     ],

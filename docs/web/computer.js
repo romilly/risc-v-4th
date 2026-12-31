@@ -20,6 +20,7 @@ const PADS = 0x40038000;
 const CRYSTAL = 0x40048000;
 const PLL = 0x40050000;
 const USB_PLL = 0x40058000;
+const CHIP_NUMBER = 0x40130000;                // a real chip has its own, but this one has 0
 const SERIAL_PORT = 0x40070000;
 const SPI = 0x40088000;
 const I2C = 0x40090000;
@@ -160,7 +161,7 @@ export class Computer {
       // These are ready at once, so that Forth does not have to wait.
       case RESETS: return -1;
       case CRYSTAL: case PLL: case USB_PLL: return READY;
-      case USB_MEMORY: case USB: return 0;
+      case USB_MEMORY: case USB: case CHIP_NUMBER: return 0;
       case I2C: return I2C_ANSWERS[offset] ?? 0;
       case SPI: return SPI_ANSWERS[offset] ?? 0;
       case CLOCKS: return offset === SYSTEM_CLOCK_SELECTED ? 1 << this.systemClock : 0;
