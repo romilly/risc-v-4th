@@ -30,18 +30,17 @@ forth-animator .animator-view { display: grid; grid-template-columns: minmax(12r
 forth-animator .animator-title { margin: 0 0 0.3rem; font-size: 0.85rem; font-weight: 600; color: #46525b; }
 forth-animator .animator-typed { margin-bottom: 0.9rem; white-space: pre-wrap; }
 forth-animator .animator-definitions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
-forth-animator ol, forth-animator ul { margin: 0; padding: 0; list-style: none; }
 forth-animator .animator-box { padding: 0.4rem; background: #fff; border: 1px solid #b9c1c7; border-radius: 6px; }
 forth-animator .animator-definition { min-width: 8rem; }
-forth-animator .animator-definition li { padding: 0.1rem 0.5rem 0.1rem 1.6rem; border-radius: 4px; }
+forth-animator .animator-definition .animator-item { padding: 0.1rem 0.5rem 0.1rem 1.6rem; border-radius: 4px; }
 forth-animator .animator-now { color: #1a2229; background: #ffd88f; border-radius: 4px; }
-forth-animator li.animator-now::before { content: "\\25B6"; float: left; margin-left: -1.2rem; font-size: 0.8em; line-height: 1.8; }
+forth-animator .animator-item.animator-now::before { content: "\\25B6"; float: left; margin-left: -1.2rem; font-size: 0.8em; line-height: 1.8; }
 forth-animator .animator-inside { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 forth-animator .animator-stack { display: flex; flex-direction: column; justify-content: flex-end; min-height: 9.5rem; gap: 0.25rem; }
-forth-animator .animator-stack li { padding: 0.15rem 0.5rem; text-align: center; overflow-wrap: anywhere; background: #dcebf5; border: 1px solid #8fb4cd; border-radius: 4px; }
-forth-animator .animator-stack li:first-child { font-weight: 700; border-color: #1f5f8b; }
-forth-animator .animator-return li { font: 0.9rem/1.45 system-ui, sans-serif; background: #ece7f4; border-color: #b3a4cf; }
-forth-animator .animator-return li:first-child { border-color: #5e4691; }
+forth-animator .animator-stack .animator-item { padding: 0.15rem 0.5rem; text-align: center; overflow-wrap: anywhere; background: #dcebf5; border: 1px solid #8fb4cd; border-radius: 4px; }
+forth-animator .animator-stack .animator-item:first-child { font-weight: 700; border-color: #1f5f8b; }
+forth-animator .animator-return .animator-item { font: 0.9rem/1.45 system-ui, sans-serif; background: #ece7f4; border-color: #b3a4cf; }
+forth-animator .animator-return .animator-item:first-child { border-color: #5e4691; }
 forth-animator .animator-answer { min-height: 1.45em; padding: 0.4rem 0.8rem; color: #e4e9ec; background: #12181f; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 forth-animator .animator-shows { margin-top: 0.9rem; }
 @media (max-width: 40rem) {
@@ -60,10 +59,23 @@ function addStyles() {
   document.head.prepend(style);
 }
 
+// A list. A page's own styles for <ul> and <ol> would spoil the picture, so this has neither.
+function makeList(className) {
+  const list = make('div', `animator-code animator-box ${className}`);
+  list.setAttribute('role', 'list');
+  return list;
+}
+
+function makeItem(text) {
+  const item = make('div', 'animator-item', text);
+  item.setAttribute('role', 'listitem');
+  return item;
+}
+
 // Some part of the picture, with a title above it.
 function titled(title, className, ...content) {
   const section = make('div', className);
-  section.append(make('p', 'animator-title', title), ...content);
+  section.append(make('div', 'animator-title', title), ...content);
   return section;
 }
 
@@ -94,8 +106,8 @@ class AnimatorElement extends HTMLElement {
 
     this.typed = make('div', 'animator-code animator-typed');
     this.definitions = make('div', 'animator-definitions');
-    this.stack = make('ul', 'animator-code animator-box animator-stack');
-    this.returnStack = make('ul', 'animator-code animator-box animator-stack animator-return');
+    this.stack = makeList('animator-stack');
+    this.returnStack = makeList('animator-stack animator-return');
     this.answer = make('div', 'animator-code animator-answer');
     const view = make('div', 'animator-view');
     const program = make('div', 'animator-program');
@@ -168,18 +180,21 @@ class AnimatorElement extends HTMLElement {
     const mark = make('span', place ? 'animator-inside' : 'animator-now', line.slice(start, end));
     this.typed.replaceChildren(line.slice(0, start), mark, line.slice(end));
     this.definitions.replaceChildren(...definitions.map(({ name, steps }, number) => {
-      const list = make('ol', 'animator-code animator-box animator-definition');
+      const list = makeList('animator-definition');
       list.append(...steps.map(({ text }, step) => {
         const isNext = place?.definition === number && place.step === step;
-        const item = make('li', isNext ? 'animator-now' : '', text);
-        if (isNext) item.setAttribute('aria-current', 'step');
+        const item = makeItem(text);
+        if (isNext) {
+          item.classList.add('animator-now');
+          item.setAttribute('aria-current', 'step');
+        }
         return item;
       }));
       return titled(`How ${name} is made`, '', list);
     }));
     // The top of a stack is drawn at the top.
     for (const [list, items] of [[this.stack, stack], [this.returnStack, returnStack]]) {
-      list.replaceChildren(...items.map((item) => make('li', '', String(item))).reverse());
+      list.replaceChildren(...items.map((item) => makeItem(String(item))).reverse());
     }
     this.answer.textContent = answer;
     this.refresh();
