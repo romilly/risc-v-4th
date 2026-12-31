@@ -1,0 +1,60 @@
+# Floating-Point Implementation Plan for `risc-v-4th`
+
+## 1. Project Context & Constraints
+* **Project:** `risc-v-4th` (`github.com/romilly/risc-v-4th`)
+* **Target Hardware & Emulation:** Raspberry Pi Pico 2 (RP2350 Hazard3 RISC-V cores, `RV32IMACZb*`) and QEMU (`rv32`), running bare-metal with no operating system or C runtime.
+* **Architecture:** Self-hosting Forth kernel bootstrapped via GNU assembler, featuring its own built-in RISC-V Forth assembler.
+* **Standards Compliance:** Must remain **Forth-2012** compliant (including a dedicated floating-point stack separate from the data stack) and pass Gerry Jackson's Forth 2012 test suite (`fp-test.fth`).
+* **Licensing:** MIT-compatible (all integrated code or reference ports must be MIT, BSD-3-Clause, Unlicense, or written from scratch; GPLv3 libraries such as `amforth-float` must not be copied).
+
+---
+
+## 2. Strategic Decision: Two-Stage Implementation
+To preserve readability, self-hosting simplicity, and high execution speed where needed, floating-point support will be built in two interchangeable layers sharing the exact same Forth-2012 word interface and floating-point stack representation:
+
+1. **Stage 1: Pure Forth Implementation (Reference & Portability)**
+   * Written entirely in high-level Forth-2012.
+   * Serves as the readable, self-contained baseline and reference oracle.
+   * Requires zero assembler changes and works immediately on both QEMU and RP2350 hardware.
+2. **Stage 2: RISC-V Forth Assembler Implementation (Performance Option)**
+   * Drop-in `CODE` word replacements for the core arithmetic and conversion primitives using `risc-v-4th`'s native Forth assembler.
+   * Adapted from MIT-compatible RP2350 RISC-V assembly (`pico_float` or `PicoLibSDK`).
+
+---
+
+## 3. MIT-Compatible Reference Libraries Evaluated
+
+| Library | License | Language | Key Characteristics | Role in `risc-v-4th` |
+| :--- | :--- | :--- | :--- | :--- |
+| **Raspberry Pi Pico SDK (`pico_float`)** | BSD-3-Clause | Hazard3 RISC-V ASM (`float_aeabi_riscv.S`) | Hand-tuned RV32 assembly for RP2350; fast, compact, IEEE-754 compliant; no C runtime dependencies. | **Primary reference** for Stage 2 Forth assembler `CODE` words. |
+| **PicoLibSDK** | Unlicense | Hazard3 RISC-V ASM (`sdk_float_riscv.S`) | Standalone RV32 float & scientific math (`sin`, `cos`, `sqrt`, `log`, `exp`); trades strict 1-LSB IEEE compliance for speed. | **Secondary reference** for optional Forth-2012 Floating-Point Extension (`FLOATING EXT`) transcendental words. |
+| **Berkeley SoftFloat 3e** | BSD-3-Clause | Portable C | Reference IEEE-754 implementation (16/32/64-bit, rounding modes, exceptions). | Useful for verifying edge cases (NaNs, subnormals, rounding) if needed. |
+| **amforth-float** | GPLv3 | Pure Forth | Pure Forth float implementation for 8/16-bit AVR. | **Excluded from code reuse** due to GPLv3 license incompatibility with MIT. |
+
+---
+
+## 4. Technical Design for Forth-2012 Compliance
+
+### Representation & Memory Layout
+* **Precision:** 32-bit IEEE-754 single-precision (`1` sign bit, `8` exponent bits, `23` mantissa bits). Fits natively in a single 32-bit RISC-V cell (`1 FLOATS = 4` bytes, `ALIGNED` and `FALIGNED` are identical).
+* **Floating-Point Stack:** Allocate a dedicated stack buffer in RAM (e.g., 16 to 32 cells) with a dedicated stack pointer (either a reserved RISC-V register or a `VARIABLE` in the pure Forth version) to satisfy the Forth-2012 requirement that the floating-point stack is separate from the data stack.
+* **Environment Queries:** Update `ENVIRONMENT?` to report `FLOATING`, `FLOATING-STACK`, and `MAX-FLOAT` accurately.
+
+### Required Forth-2012 Core Floating-Point Words (`FLOATING`)
+* **Stack Manipulation:** `FDROP`, `FDUP`, `FOVER`, `FROT`, `FSWAP`, `FDEPTH`
+* **Memory Access:** `F@`, `F!`, `SF@`, `SF!`, `DF@`, `DF!`, `FLOATS`, `FLOAT+`, `FALIGN`, `FALIGNED`, `SFLOATS`, `SFLOAT+`, `DFLOATS`, `DFLOAT+`
+* **Literals & Variables:** `FLITERAL`, `FCONSTANT`, `FVARIABLE`
+* **Conversions:** `S>F`, `F>S`, `D>F`, `F>D`, `REPRESENT`, `>FLOAT`
+* **Arithmetic & Comparisons:** `F+`, `F-`, `F*`, `F/`, `FNEGATE`, `FABS`, `FMAX`, `FMIN`, `FLOOR`, `FROUND`, `F0=`, `F0<`, `F<`, `F~`
+* **Input / Output:** `F.`, `FE.`, `FS.`, `PRECISION`, `SET-PRECISION`
+
+*(Note: Keep `>FLOAT`, `REPRESENT`, `F.`, `FE.`, and `FS.` in high-level Forth across both Stage 1 and Stage 2 so assembly primitives remain minimal.)*
+
+---
+
+## 5. Next Steps for Implementation (with Claude Code)
+1. **Scaffold the FP Stack & Memory Words:** Define the separate floating-point stack, stack-checking helpers, memory words (`F@`, `F!`, `FLOATS`, `FALIGN`), and defining words (`FVARIABLE`, `FCONSTANT`, `FLITERAL`).
+2. **Implement Stage 1 (Pure Forth Primitives):** Write clean MIT-licensed 32-bit IEEE-754 unpack/pack helpers and implement `S>F`, `F>S`, `F+`, `F-`, `F*`, `F/`, `FNEGATE`, `FABS`, `F0=`, `F0<`, and `F<`.
+3. **Implement Formatting & Parsing:** Add `>FLOAT`, `REPRESENT`, `F.`, `FS.`, and `FE.` in pure Forth, and hook floating-point literal recognition into the outer interpreter (`INTERPRET`).
+4. **Validate with Forth-2012 Test Suite:** Run Gerry Jackson's `fp-test.fth` under QEMU to verify Forth-2012 compliance and IEEE-754 edge cases.
+5. **Implement Stage 2 (Optional Assembler Speedup):** Audit `risc-v-4th`'s Forth assembler for `Zba`/`Zbb` instruction support (or stick to RV32IM), then port the core arithmetic primitives from `pico_float`'s `float_aeabi_riscv.S` as drop-in `CODE` words and re-run `fp-test.fth` on both QEMU and the Pico 2.
