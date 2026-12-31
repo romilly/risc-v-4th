@@ -8,7 +8,7 @@ The [Pimoroni Explorer](https://shop.pimoroni.com/products/explorer) has a colou
 
 ## 1. Load Forth
 
-1. Download **[forth.uf2](downloads/forth.uf2)**. You need version 0.2.22 or later.
+1. Download **[forth.uf2](downloads/forth.uf2)**. You need version 0.2.23 or later.
 2. Connect the Explorer to your computer with a USB cable.
 3. Hold down BOOT on the back of the board, and press RESET, which is next to it. A disk called `RP2350` appears.
 4. Copy `forth.uf2` to that disk. The disk vanishes, and Forth starts.
@@ -75,11 +75,13 @@ The answer is `-1 ok`. Hold the button down and type the second line again, and 
 
 ## 6. Play a game
 
-Load [tic-tac-toe.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/tic-tac-toe.fs), which has the rules, and then [explorer-game.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/explorer-game.fs). Type `one-player explorer-game` to play against the board, or `two-players explorer-game` to play against a friend.
+Load [tic-tac-toe.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/tic-tac-toe.fs), which has the rules, then [qwst-pad.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/qwst-pad.fs), and then [explorer-game.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/explorer-game.fs). Type `one-player explorer-game` to play against the board, or `two-players explorer-game` to play against a friend.
 
 A and B move left and right, X and Y move up and down, and C plays in the chosen square. Z starts a new game. You are X, and you go first. The board can be beaten!
 
 Click **Stop** to go back to the prompt.
+
+You can also play with a [Qw/ST Pad](https://shop.pimoroni.com/products/qwst-pad), Pimoroni's small game controller. Connect it to either Qw/ST socket while the board is unplugged. Its arrows move, A plays and + starts a new game. The game looks for the pad when it starts, and the Explorer's own buttons still work.
 
 ## Connect a sensor
 
@@ -137,4 +139,6 @@ The [forth command](terminal.md) can load all of these files at once:
 | `lcd-text ( address length left top -- )` | Shows some text |
 | `lcd-letter ( char left top -- )` | Shows one letter |
 | `lcd-size`, `lcd-ink`, `lcd-paper` | Variables: the size of letters, their colour, and the colour behind them |
+| `pad-here? ( -- flag )` | Is there a Qw/ST Pad? Type `20 i2c-pins i2c-start-up` before this |
+| `pad-buttons ( -- buttons )` | Which of the pad's buttons are down. Each one has a bit |
 | `how-long ( word -- )` | Runs a word, and says how long it took |

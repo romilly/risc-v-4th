@@ -1,8 +1,10 @@
 \ Tic-tac-toe on the Pimoroni Explorer, for two people, or for one against the Pico.
 \
-\ This needs four other files. Load explorer-display.fs, screen-text.fs, explorer-text.fs,
-\ tic-tac-toe.fs and then this, or include explorer-all.fs with the FORTH command. Then
-\ type TWO-PLAYERS or ONE-PLAYER, and EXPLORER-GAME. Ctrl-C stops it.
+\ This needs five other files. Load explorer-display.fs, screen-text.fs, explorer-text.fs,
+\ tic-tac-toe.fs, qwst-pad.fs and then this, or include explorer-all.fs with the FORTH
+\ command. Then type TWO-PLAYERS or ONE-PLAYER, and EXPLORER-GAME. Ctrl-C stops it.
+\
+\ You can also play with a Qw/ST Pad, if it is connected before you start the game.
 decimal
 
 16 constant button-a                \ left
@@ -52,8 +54,13 @@ variable chosen                     \ the number of the square that would be pla
   game-over? if s" Nobody" 244 8 lcd-text  s" wins" 244 28 lcd-text exit then
   player @ 244 8 lcd-letter  s"  to" 256 8 lcd-text  s" play" 244 28 lcd-text ;
 
+variable has-pad  0 has-pad !
+: draw-pad-help ( -- )
+  s" On the pad:" 244 96 lcd-text   s" arrows move" 244 108 lcd-text
+  s" A plays" 244 120 lcd-text      s" + new game" 244 132 lcd-text ;
 : draw-help ( -- )
   1 lcd-size !  white lcd-ink !  black lcd-paper !
+  has-pad @ if draw-pad-help then
   s" A left" 244 168 lcd-text   s" B right" 244 180 lcd-text
   s" C play" 244 192 lcd-text   s" X up" 244 204 lcd-text
   s" Y down" 244 216 lcd-text   s" Z new game" 244 228 lcd-text ;
@@ -93,8 +100,21 @@ variable chosen                     \ the number of the square that would be pla
 
 \ The buttons are on GP14 to GP19. A pin is low while its button is down.
 : start-buttons ( -- ) 20 14 do i pin-input loop ;
+
+\ The pad's buttons do the same as the Explorer's.
+: start-pad ( -- ) 20 i2c-pins i2c-start-up  pad-here? has-pad ! ;
+: pad-button ( -- button | 0 )
+  pad-buttons
+  dup pad-left and if drop button-a exit then
+  dup pad-right and if drop button-b exit then
+  dup pad-a and if drop button-c exit then
+  dup pad-up and if drop button-x exit then
+  dup pad-down and if drop button-y exit then
+  pad-plus and if button-z else 0 then ;
+
 : pressed-button ( -- button | 0 )
-  20 14 do i pin-read 0= if i unloop exit then loop 0 ;
+  20 14 do i pin-read 0= if i unloop exit then loop
+  has-pad @ if pad-button else 0 then ;
 : wait-for-press ( -- button ) begin pressed-button ?dup until ;
 
 \ Contacts bounce when they meet, and again when they part. So wait before looking, and
@@ -102,5 +122,5 @@ variable chosen                     \ the number of the square that would be pla
 : wait-for-release ( -- ) begin 20 ms pressed-button 0= until  20 ms ;
 
 : explorer-game ( -- )
-  lcd-start start-buttons new-explorer-game
+  lcd-start start-buttons start-pad new-explorer-game
   begin wait-for-press press wait-for-release again ;

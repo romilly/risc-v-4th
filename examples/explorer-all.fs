@@ -4,5 +4,6 @@ include explorer-display.fs
 include screen-text.fs
 include explorer-text.fs
 include tic-tac-toe.fs
+include qwst-pad.fs
 include explorer-game.fs
 include timing.fs

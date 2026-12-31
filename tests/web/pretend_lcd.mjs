@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Connection } from '../../docs/web/connection.js';
 import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
+import { PretendPad } from './pretend_pad.mjs';
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
 const example = (name) => readFileSync(new URL(`../../examples/${name}`, import.meta.url), 'utf8');
@@ -88,7 +89,7 @@ export class PretendDisplay {
 }
 
 // Run a test with the display's words loaded, and the display connected.
-export async function withDisplay(test, files = DISPLAY) {
+export async function withDisplay(test, files = DISPLAY, { hasPad = false } = {}) {
   const link = new SimulatedLink(loadKernel);
   const connection = new Connection(simulatedSerial, { makeLink: () => link });
   try {
@@ -99,7 +100,8 @@ export async function withDisplay(test, files = DISPLAY) {
       return answer.trim();
     };
     for (const line of files.join('\n').split('\n')) await type(line);
-    await test(type, new PretendDisplay(link.computer), forth);
+    const pad = hasPad ? new PretendPad(link.computer) : null;
+    await test(type, new PretendDisplay(link.computer), forth, pad);
   } finally {
     await connection.disconnect();
   }
