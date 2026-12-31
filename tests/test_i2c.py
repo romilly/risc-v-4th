@@ -60,6 +60,9 @@ def last_line(line: str) -> str:
         # The chip says whether a device answered.
         (f"{ENDED} 76 i2c-answers? . i2c 4 + @ . i2c 6c + @ .", "-1 76 1 ok"),
         (f"{NO_ANSWER} 76 i2c-answers? . depth .", "0 0 ok"),
+        # It asks for a byte, with 300. If nothing answers, it sends a 0, with 200.
+        (f"{ENDED} 76 i2c-answers? . i2c-data @ .", "-1 300 ok"),
+        (f"{NO_ANSWER} 76 i2c-answers? . i2c-data @ .", "0 200 ok"),
         # Addresses below 8 and above 77 have special meanings.
         (f"{NO_ANSWER} i2c-scan", "ok"),
         (f"decimal {ENDED.replace('200', '512')} i2c-scan",
@@ -89,6 +92,19 @@ def test_i2c_words_use_the_right_registers(line: str, answer: str) -> None:
 )
 def test_i2c_words_explain_what_went_wrong(line: str, message: str) -> None:
     assert_that(last_line(line), equal_to(message))
+
+
+def test_finds_a_device_that_does_not_answer_a_read() -> None:
+    """Pimoroni's Qw/ST Pad ignores one until it has been sent a register's number."""
+    i2c = use_memory((FORTH_SOURCE / "i2c_pico.fs").read_text())
+    real_word = re.compile(r"^: i2c-answered\? .*?;$", flags=re.M | re.S)
+    assert_that(len(real_word.findall(i2c)), equal_to(1))
+    # Only answer if the last command was not to read, which has a 100 in it.
+    pretend = real_word.sub(": i2c-answered? i2c-data @ 100 and 0= ;", i2c)
+    line = "21 i2c-answers? . depth ."
+    screen = pretend_pico().run(f"{pretend}\nhex 2 i2c-status !\n{line}\n")
+    answer = screen.splitlines()[-1].removeprefix(f"{line} ")
+    assert_that(answer, equal_to("-1 0 ok"))
 
 
 def test_connects_the_pins_before_turning_i2c_on() -> None:

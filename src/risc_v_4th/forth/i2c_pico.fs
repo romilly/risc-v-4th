@@ -83,10 +83,17 @@ variable last-i2c-reason
   i2c-events @ 40 and 0=
   i2c-forget-no-answer @ drop  i2c-forget-ended @ drop ;
 
-\ See which devices answer when we ask for a byte. Other addresses have special
-\ meanings.
+\ Does a device answer? Ask for a byte. Some devices, such as Pimoroni's Qw/ST Pad, do not
+\ answer that until they have been sent the number of a register. So if there is no
+\ answer, send a 0. Do not start with that, because it could change a device that has no
+\ registers.
+: i2c-answers-to? ( command device -- flag )
+  i2c-talk-to  i2c-last + i2c-command  i2c-answered? ;
 : i2c-answers? ( device -- flag )
-  i2c-talk-to  i2c-next i2c-last + i2c-command  i2c-answered?  i2c-data @ drop ;
+  i2c-next over i2c-answers-to?  i2c-data @ drop
+  if drop -1 else 0 swap i2c-answers-to? then ;
+
+\ Other addresses have special meanings.
 : i2c-scan ( -- ) 78 8 do i i2c-answers? if i . then loop ;
 
 \ Some devices miss a message if the wires have been quiet for a while. So if a device
