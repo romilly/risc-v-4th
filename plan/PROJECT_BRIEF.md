@@ -290,7 +290,7 @@ Discussed on 28 December 2026:
 
 Discussed on 30 December 2026. The order is only a suggestion:
 
-1. **A different USB name for each board,** in version 0.2.22 (done, but not yet tried on a board). The name ends with four digits of the chip's own number, such as `risc-v-4th 3C4D`, so that a browser's list can tell two boards apart.
+1. **A different USB name for each board,** in version 0.2.22 (done), and tried on a Pico 2 and the Pimoroni Explorer on 31 December 2026. The name ends with four digits of the chip's own number, such as `risc-v-4th 3C4D`, so that a browser's list can tell two boards apart.
 2. **Words for timing,** the first of the tools below, because they are small and useful for everything else.
 3. **The Pimoroni Explorer.** See below.
 4. **The animator,** which would help students most.
@@ -306,7 +306,7 @@ Discussed on 30 December 2026. The order is only a suggestion:
 
 ### The Pimoroni Explorer
 
-It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for servos, a breadboard and two Qw/ST sockets. Our Forth should start there over USB, but this has not been tried.
+It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for servos, a breadboard and two Qw/ST sockets. Our Forth starts there from memory, and its USB name shows up on a PC. That was tried on 31 December 2026, with version 0.2.22.
 
 - **I2C** uses the same controller as ours, but on GP20 and GP21. Let the user choose the pins.
 - **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
