@@ -1,7 +1,7 @@
 // The web page: a prompt for a Forth on a board, which can also load files and play demos.
 
 import { Connection } from './connection.js';
-import { playDemo, readDemo } from './demo.js';
+import { loadFile, playDemo, readDemo } from './demo.js';
 import { makeEditor } from './editor.js';
 import { Recorder } from './recorder.js';
 import { addText } from './screen.js';
@@ -167,13 +167,8 @@ function whenChosen(id, use) {
   });
 }
 
-const quickly = { say() {}, async pause() {}, async typeSlowly() {}, show: (text) => {
-  if (text.trim() !== 'ok') write(text);
-} };
-
 whenChosen('load-file', (name, text) => work(async () => {
-  const steps = readDemo(text);
-  await playDemo(steps, connection.conversation, quickly);
+  await loadFile(text, connection.conversation, write);
   write(`${name} loaded\n`);
 }));
 

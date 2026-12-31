@@ -72,7 +72,7 @@ You can use blocks without the page too:
 
 Write your words in a file, with any editor, and give it a name that ends in `.fs`. Click **Load a file** and choose it. To try one, download [blink.fs](https://github.com/romilly/risc-v-4th/blob/main/examples/blink.fs).
 
-Loading stops at the first mistake, and shows you which line it was on. Correct the file, and load it again. Forth uses the newest word with each name.
+You see anything that the file shows, but not an `ok` for each line. Loading stops at the first mistake, and shows you which line it was on. Correct the file, and load it again. Forth uses the newest word with each name.
 
 `include` does not work on the page, so a file cannot load others.
 

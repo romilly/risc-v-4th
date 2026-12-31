@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { playDemo, readDemo } from '../../docs/web/demo.js';
+import { loadFile, playDemo, readDemo } from '../../docs/web/demo.js';
 import { withForth } from './qemu_link.mjs';
 
 const EXAMPLES = new URL('../../examples/', import.meta.url);
@@ -94,3 +94,27 @@ test('the first demo plays to the end', async () => {
   const events = await play(demo);
   assert(events.includes('\n* \n** \n*** \n**** \n***** ok\n'), events.join('\n'));
 });
+
+// Load a file, and return what the user sees. A board can send its answer in pieces of any
+// size, so this sends one character at a time.
+async function load(text) {
+  let shown = '';
+  let problem = null;
+  await withForth(async (conversation) => {
+    const { link } = conversation;
+    const hear = link.onData;
+    link.onData = (bytes) => { for (const byte of bytes) hear(Uint8Array.of(byte)); };
+    await loadFile(text, conversation, (piece) => { shown += piece; }).catch((error) => { problem = error; });
+  });
+  return { shown, problem: problem?.message };
+}
+
+for (const [title, text, expected] of [
+  ['no ok after each line', ': square ( n -- n*n )\n  dup * ;\n1 drop\n', { shown: '', problem: undefined }],
+  ['what the file shows, without ok', '7 .\n8 .\n: hi cr ." Hello" cr ;\nhi\n', { shown: '7 \n8 \n\nHello\n', problem: undefined }],
+  ['text from inside a definition', ': five\n.( Hello)\n5 ;\nfive .\n', { shown: 'Hello\n5 \n', problem: undefined }],
+  ['a mistake once', '1 .\nfrob\n2 .\n', { shown: '1 \n', problem: 'line 2: frob\nfrob ?' }],
+  ['a definition with no end', '1 .\n: five\n.( Hello)', { shown: '1 \nHello\n', problem: 'The last definition has no ;' }],
+]) {
+  test(`loading a file shows ${title}`, async () => { assert.deepEqual(await load(text), expected); });
+}

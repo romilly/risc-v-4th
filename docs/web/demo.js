@@ -55,8 +55,10 @@ function problem(number, line, message) {
 }
 
 // Play the steps at Forth. The stage shows them: say(caption), pause(seconds),
-// typeSlowly(line) and show(answer). Throw an error, with a message, at the first mistake
-// that is not part of the demo. The stage can end the demo by throwing an error too.
+// typeSlowly(line) and show(piece), for each piece of an answer as it arrives. If it has
+// showWhole(answer), that gets the whole answer to each line that was right. Throw an error,
+// with a message, at the first mistake that is not part of the demo. The stage can end the
+// demo by throwing an error too.
 export async function playDemo(steps, conversation, stage) {
   for (const step of steps) {
     if ('say' in step) stage.say(step.say);
@@ -81,14 +83,29 @@ async function playLine({ number, type, stopAfter, mistake = false }, conversati
   } finally {
     clearTimeout(timer);
   }
-  if (stopAfter !== undefined) return;
-  // Without ok, this is either a mistake or some text inside a definition.
-  const wentWrong = answer !== '' && !answer.endsWith(OK) && !(await isCompiling(conversation));
-  if (wentWrong && !mistake) throw problem(number, type, answer.trim());
-  if (mistake && !wentWrong) throw problem(number, type, 'There was no mistake here.');
+  if (stopAfter === undefined) {
+    // Without ok, this is either a mistake or some text inside a definition.
+    const wentWrong = answer !== '' && !answer.endsWith(OK) && !(await isCompiling(conversation));
+    if (wentWrong && !mistake) throw problem(number, type, answer.trim());
+    if (mistake && !wentWrong) throw problem(number, type, 'There was no mistake here.');
+  }
+  stage.showWhole?.(answer);
 }
 
 // Is a definition unfinished? If not, Forth says ok to an empty line.
 async function isCompiling(conversation) {
   return !(await conversation.typeLine('')).endsWith(OK);
+}
+
+// Load a file: play it with no pauses, and only write what the file itself shows. Forth's ok
+// can arrive in two pieces, so wait for the whole answer before leaving it out. loader.py
+// does the same for the forth command.
+export async function loadFile(text, conversation, write) {
+  await playDemo(readDemo(text), conversation, {
+    say() {}, async pause() {}, async typeSlowly() {}, show() {},
+    showWhole(answer) {
+      const shown = (answer.endsWith(OK) ? answer.slice(0, -OK.length) : answer).replace(/\n$/, '');
+      if (shown) write(`${shown}\n`);
+    },
+  });
 }
