@@ -60,3 +60,11 @@ def test_refill_reads_the_next_line() -> None:
 def test_refill_gives_false_for_evaluated_text() -> None:
     typed = ': try s" refill 7" evaluate ; try . .\n'
     assert_that(screen_after(typed), ends_with("7 0 ok\n"))
+
+
+def test_a_program_can_deal_with_unknown_names() -> None:
+    """The word in NOT-FOUND gets the name. It can do anything with it."""
+    screen = screen_after(
+        ": shout type [char] ! emit space ;\n' shout not-found !\nhello 3 .\n"
+    )
+    assert_that(screen.splitlines()[-1], equal_to("hello 3 . hello! 3 ok"))

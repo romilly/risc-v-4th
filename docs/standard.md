@@ -66,6 +66,7 @@ There is no `PAD`. No memory is read-only.
 - **Ctrl-D stops Forth** if it is typed while Forth is reading a line. The tests use this.
 - Forth sends the control character XON (17) each time that it is ready for a line. Terminals do not show it. The [forth command](terminal.md) uses it.
 - Forth shows `ok` after each line, unless it is in the middle of a definition.
+- `NOT-FOUND` is a cell that holds a word. Forth runs that word, with `( address length -- )`, for each name that is not a word or a number. `examples/floating-point.fs` uses it to understand `3.14e`. It is not a standard word.
 - The case of the letters A to Z is ignored in names and in digits.
 - Any control character, such as a tab, counts as a space between names. For `WORD` and `PARSE`, only the character that you ask for counts.
 - In bases above 36, the digits after Z are the characters that follow it in ASCII. The first is `[`.

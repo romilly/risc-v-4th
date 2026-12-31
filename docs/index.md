@@ -29,6 +29,7 @@ You can run the examples in these pages on a simulated Pico, inside your browser
 - [Use a Pimoroni Explorer](explorer.md): its display and buttons, and a game to play against the Pico
 - [Run a word at regular intervals](timer.md)
 - [Use random numbers](random.md)
+- [Use floating-point numbers](floating-point.md)
 - [Look around inside Forth](look-around.md): show the stack, words and memory
 - [Write a word in assembly language](assembly-language.md)
 

@@ -76,6 +76,13 @@ address-of variable_code
 label state_contents
   0 ,
 
+\ NOT-FOUND ( -- address ) the cell that holds the word to run for a name that is not in
+\ the dictionary, and is not a number. The word is given the name: ( address length -- ).
+\ A program can put its own word here, to understand other kinds of number.
+header NOT-FOUND
+address-of variable_code
+word-cell unknown-name
+
 \ INTERPRET ( -- ) deal with each word in the rest of the line. Run it, or add it
 \ to the definition if Forth is compiling. Immediate words are always run. If a
 \ name is not in the dictionary, it should be a number.
@@ -95,7 +102,7 @@ label state_contents
       drop number? if
         state @ if ['] lit , , then     \ compile LIT, then the number
       else
-        unknown-name
+        not-found @ execute
       then
     then
   repeat
