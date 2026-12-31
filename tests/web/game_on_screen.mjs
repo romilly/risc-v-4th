@@ -33,3 +33,12 @@ export function game(display) {
   assert.equal(paper, marks[square - 1] === '.' ? DARK_BLUE : GREY);
   return `${marks.join('').replace(/(...)(?=.)/g, '$1 ')} ${square}`;
 }
+
+// Press some buttons, without waiting for real ones.
+export const press = async (type, names) => {
+  for (const name of names) await type(`${BUTTONS[name]} press`);
+};
+export const start = async (type) => { await type('lcd-start new-explorer-game'); };
+
+// What is on the right, as pixels.
+export const message = (display) => JSON.stringify(part(picture(display), 240, 0, 80, 48));

@@ -2,14 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUTTONS, game, O, X } from './game_on_screen.mjs';
-import { GAME, part, picture, WHITE, withDisplay } from './pretend_lcd.mjs';
-
-// Press some buttons, without waiting for real ones.
-const press = async (type, names) => {
-  for (const name of names) await type(`${BUTTONS[name]} press`);
-};
-const start = async (type) => { await type('lcd-start new-explorer-game'); };
+import { BUTTONS, game, message, press, start } from './game_on_screen.mjs';
+import { GAME, picture, WHITE, withDisplay } from './pretend_lcd.mjs';
 
 test('begins with an empty board, and the middle chosen', async () => {
   await withDisplay(async (type, display) => {
@@ -51,9 +45,6 @@ test('plays in the chosen square, unless it is taken', async () => {
   }, GAME);
 });
 
-// What is on the right, as pixels.
-const message = (display) => JSON.stringify(part(picture(display), 240, 0, 80, 48));
-
 test('says whose turn it is, and who has won', async () => {
   await withDisplay(async (type, display) => {
     // Draw what it should say, in the same place.
@@ -84,22 +75,5 @@ test('says whose turn it is, and who has won', async () => {
     assert.equal(message(display), xToPlay);
     for (const square of [1, 2, 3, 5, 4, 6, 8, 7, 9]) await type(`${square} choose ${BUTTONS.C} press`);
     assert.equal(message(display), nobodyWins);
-  }, GAME);
-});
-
-test('the Pico can play against one person', async () => {
-  await withDisplay(async (type, display) => {
-    await type('one-player');
-    await start(type);
-    const xToPlay = message(display);
-    await press(type, 'C');
-    assert.equal(game(display), 'O.. .X. ... 5');
-    assert.equal(message(display), xToPlay);
-    // It does not play when its opponent cannot, or after the end.
-    await press(type, 'C');
-    assert.equal(game(display), 'O.. .X. ... 5');
-    for (const square of [9, 2, 4, 7]) await type(`${square} choose ${BUTTONS.C} press`);
-    assert.equal(game(display), 'OXO XXO XOX 7');
-    assert.equal(await type('depth .'), '0 ok');
   }, GAME);
 });
