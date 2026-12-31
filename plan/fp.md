@@ -1,6 +1,6 @@
 # Floating-Point Implementation Plan for `risc-v-4th`
 
-**Stage 1 is begun,** on 31 December 2026: `examples/floating-point.fs` has the stack, arithmetic, comparisons, conversions, memory, input and output. It has not been tried on a board yet. Still to come: the words for double precision in memory (`DF@` and the others), `FVALUE`, `FFIELD:`, the transcendental functions, the standard's test suite, and Stage 2.
+**Stage 1 is begun,** on 31 December 2026: `examples/floating-point.fs` has the stack, arithmetic, comparisons, conversions, memory, input and output. Romilly tried it on a board, and it works. Still to come: the words for double precision in memory (`DF@` and the others), `FVALUE`, `FFIELD:`, the transcendental functions, the standard's test suite, and Stage 2.
 
 It was decided to do this last, after the course outline, random numbers and plotting.
 

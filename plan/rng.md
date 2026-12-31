@@ -1,6 +1,6 @@
 # Random Number Generation Plan for `risc-v-4th`
 
-**Built in version 0.2.24,** on 31 December 2026. It has not been tried on a board yet. `docs/random.md` explains the words. There is no `SRAND`: a seed of 0 asks for the board's own, so any number can be stored in `SEED`. It comes after the changes to the course outline, and before plotting and floating point.
+**Built in version 0.2.24,** on 31 December 2026. Romilly tried it on a board, and it works. `docs/random.md` explains the words. There is no `SRAND`: a seed of 0 asks for the board's own, so any number can be stored in `SEED`. It comes after the changes to the course outline, and before plotting and floating point.
 
 * **Names follow Gforth:** `RND` gives a raw number, and `RANDOM` takes a limit. So `6 random 1+ .` rolls a die. There is no `CHOOSE`.
 * **The first seed on a Pico comes from the boot ROM,** which makes a 128-bit random number each time that the chip starts. We do not run the TRNG ourselves.
@@ -25,7 +25,7 @@ Because `risc-v-4th` targets both **QEMU (`rv32`)** and the **Raspberry Pi Pico 
 
 ### B. A Seed from the Boot ROM
 * **How:** the ROM function `get_sys_info` (code `GS`, datasheet section 5.4.8.17) with the flag `0x0010`, `BOOT_RANDOM`. It fills a buffer with a word that says which flags it supports, and then four random words. `ROM-CALL` in `rom_pico.fs` can call it. The number changes each time that the chip starts.
-* **To check on a board:** that it works from our Forth. It has not been tried.
+* **Checked on a board:** it works from our Forth, and the numbers are different after a restart.
 * **Why not the TRNG directly:** the RP2350 includes a memory-mapped True Random Number Generator peripheral (`TRNG_BASE` at `0x400f0000`) driven by ring oscillators. It needs setting up, and can sometimes take more than 100 times as long as usual (section 12.12.4). The boot ROM has already used it.
 * **Where the code goes:** in files ending in `_pico` and `_qemu`, like everything else that depends on a board.
 
