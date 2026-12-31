@@ -95,6 +95,7 @@ To disconnect your Pico, click **Use the simulated Pico**. Other programs can th
 ## What next?
 
 - Type `words` at a prompt, to see every word that Forth knows. The ones that you made are at the start.
+- [Watch Forth run](watch-forth.md), to see what each word does to the stack.
 - Try the [Five Minute Tutorial](five-minute-tutorial.md).
 - If you have a Pico with Forth on it, open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/) to type your own programs and [load them from files](demos.md#load-a-file).
 

@@ -1,0 +1,143 @@
+// Works out what to show while Forth runs one word at a time. forth-animator.js shows it.
+
+import { Conversation } from './conversation.js';
+import { loadFile, readDemo } from './demo.js';
+import { SimulatedLink } from './simulated_link.js';
+import { Watcher } from './watcher.js';
+
+const CELL = 4;
+
+export class Animation {
+  // Load everything but the last line of the source, and get ready to run that line. Load the
+  // words that it needs before that. Each animation has a simulated Pico of its own. Throw an
+  // error at the first mistake. Its number says which line of the source it was in.
+  static async start({ source, needs = '', makeLink = () => new SimulatedLink() }) {
+    const animation = new Animation(readSource(source), makeLink());
+    try {
+      await animation.load(needs);
+      return animation;
+    } catch (problem) {
+      await animation.close();
+      throw problem;
+    }
+  }
+
+  constructor({ before, line }, link) {
+    this.before = before;
+    this.line = line;
+    this.link = link;
+    this.answer = '';
+    this.isClosed = false;
+    this.typed = null;          // the part of the line that is running
+  }
+
+  async load(needs) {
+    await this.link.open();
+    const forth = new Conversation(this.link);
+    this.forth = forth;
+    this.watcher = await Watcher.open(this.link, forth);
+    const write = (text) => { this.answer += text; };
+    await loadFile(needs, forth, write);
+    try {
+      await loadFile(this.before, forth, write);
+    } catch (problem) {
+      // The last line may be the end of a definition that began before it.
+      if (!/has no ;/.test(problem.message)) throw problem;
+      throw new Error('The last line must be the one to watch, after all the definitions.');
+    }
+    this.definitions = await layOut(forth, namesDefinedIn(`${needs}\n${this.before}`));
+    this.finished = this.watcher.type(this.line, write);
+    // If this is closed, nobody may be waiting for the end of the line.
+    this.finished.catch(() => {});
+  }
+
+  // Run one word, or begin. Return what to show now, before the next word runs:
+  //   next          what runs next
+  //   line, typed   the line that was typed, and where the word that is running is in it
+  //   definitions   each has a name and steps, and each step has an address and some text
+  //   place         which definition and step is next, or null
+  //   stack         the numbers on the data stack, with the top one last
+  //   returnStack   what is on the return stack, in words, with the top one last
+  //   answer        everything that Forth has shown
+  //   isFinished    the line has ended, and nothing is next
+  // or return null if someone closed this.
+  async step() {
+    const step = await this.watcher.step();
+    if (this.isClosed) return null;
+    if (!step) return this.end();
+    if (step.address === null) this.typed = wordBefore(this.line, step.position);
+    return this.view({
+      next: step.name ?? 'a word with no name', place: this.find(step.address), stack: step.stack,
+      returnStack: step.returnStack.map((cell) => this.explain(cell)), isFinished: false,
+    });
+  }
+
+  async end() {
+    await this.finished;
+    // While Forth waits for a line, it uses the stack itself. So ask what is there.
+    await this.forth.typeLine('decimal');
+    const stack = (await this.forth.typeLine('.s')).trim().split(/\s+/).slice(0, -1).map(Number);
+    this.typed = null;
+    return this.view({ next: null, place: null, stack, returnStack: [], isFinished: true });
+  }
+
+  view(rest) {
+    const { line, typed, definitions, answer } = this;
+    return { line, typed, definitions, answer, ...rest };
+  }
+
+  // Which definition and step is this address in? A step can have several cells.
+  find(address) {
+    if (address === null) return null;
+    for (const [definition, { steps }] of this.definitions.entries()) {
+      const step = steps.findLastIndex((each) => each.address <= address);
+      // The last step is EXIT, which has one cell.
+      if (step >= 0 && address < steps.at(-1).address + CELL) return { definition, step };
+    }
+    return null;
+  }
+
+  // The return stack has places to go back to, but a program can put numbers there too.
+  explain(cell) {
+    if (this.watcher.isPrompt(cell)) return 'back to the prompt';
+    const place = this.find(cell);
+    return place ? `back to ${this.definitions[place.definition].name}` : String(cell);
+  }
+
+  async close() {
+    this.isClosed = true;
+    await this.link.close();
+  }
+}
+
+// The last line that is not a comment is the one to watch.
+function readSource(source) {
+  const last = readDemo(source).filter((step) => 'type' in step).at(-1);
+  if (!last) throw new Error('There is nothing to watch. Type a line of Forth.');
+  if (/(^|\s)bye(\s|$)/i.test(last.type)) throw new Error('BYE would stop Forth.');
+  const before = source.split('\n').slice(0, last.number - 1).join('\n');
+  return { before, line: last.type };
+}
+
+function withoutComments(source) { return source.replace(/(^|\s)\\\s.*$/gm, '').replace(/(^|\s)\(\s[^)]*\)/g, ' '); }
+
+function namesDefinedIn(source) {
+  return new Set([...withoutComments(source).matchAll(/(?:^|\s):\s+(\S+)/g)].map(([, name]) => name));
+}
+
+// SEE shows each word of a definition on a line of its own, after its address in base 16.
+async function layOut(forth, names) {
+  const definitions = [];
+  for (const name of names) {
+    const steps = [...(await forth.typeLine(`see ${name}`)).matchAll(/^([0-9A-F]{8}) (.*)$/gm)]
+      .map(([, address, text]) => ({ address: parseInt(address, 16), text: text.replace(/ (ok)?$/, '').trimEnd() }));
+    if (steps.length) definitions.push({ name, steps });
+  }
+  return definitions;
+}
+
+// Where is the word that ends just before this position?
+function wordBefore(line, position) {
+  const end = line.slice(0, position).trimEnd().length;
+  return { start: line.slice(0, end).search(/\S*$/), end };
+}

@@ -17,6 +17,7 @@
 //   'done' event          after each run. event.detail.problem is the mistake, or null
 
 import { usualBoards } from './boards.js';
+import { button, make, tidy } from './dom.js';
 import { runCode } from './lesson.js';
 import { addText } from './screen.js';
 
@@ -48,34 +49,12 @@ const STATES = { connected: 'connected', connecting: 'connecting...', disconnect
 
 let shared = null;              // the boards for elements that are not given any
 
-function make(tag, className = '', text = '') {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.textContent = text;
-  return node;
-}
-
-function button(name, text) {
-  const node = make('button', '', text);
-  node.type = 'button';
-  node.name = name;
-  return node;
-}
-
 // Put the styles first, so that the page's own can change them.
 function addStyles() {
   if (document.querySelector('style[data-risc-v-4th]')) return;
   const style = make('style', '', STYLES);
   style.setAttribute('data-risc-v-4th', '');
   document.head.prepend(style);
-}
-
-// Remove blank lines at each end, and the spaces that every line begins with.
-function tidy(text) {
-  const lines = text.replace(/^(\s*\n)+/, '').trimEnd().split('\n');
-  const indents = lines.filter((line) => line.trim()).map((line) => line.match(/^\s*/)[0].length);
-  const indent = Math.min(...indents);
-  return indents.length ? lines.map((line) => line.slice(indent)).join('\n') : '';
 }
 
 function describe(problem) {

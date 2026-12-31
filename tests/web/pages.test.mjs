@@ -11,7 +11,8 @@ import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
 
 const PAGES = ['two-minute-tutorial', 'five-minute-tutorial', 'machine-code', 'blink', 'button', 'pins', 'timer',
-  'look-around', 'assembly-language'];
+  'look-around', 'assembly-language', 'watch-forth'];
+const ANIMATED = ['watch-forth'];
 
 // Return the code of each example, and the text from there to the next one.
 function examples(page) {
@@ -47,7 +48,8 @@ for (const name of PAGES) {
   const page = readFileSync(new URL(`../../docs/${name}.md`, import.meta.url), 'utf8');
 
   test(`${name} says what Forth answers`, async () => {
-    assert(page.trimEnd().endsWith('<script type="module" src="web/runnable.js"></script>'));
+    const script = ANIMATED.includes(name) ? 'animated' : 'runnable';
+    assert(page.trimEnd().endsWith(`<script type="module" src="web/${script}.js"></script>`));
     const link = new SimulatedLink(loadKernel);
     const connection = new Connection(simulatedSerial, { makeLink: () => link });
     const conversation = await connection.connect();

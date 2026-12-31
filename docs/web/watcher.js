@@ -35,8 +35,8 @@ export class Watcher {
   async findPlaces() {
     await this.conversation.typeLine('abort');
     await this.conversation.typeLine('decimal');
-    const answer = await this.conversation.typeLine("next . ' execute . ' number? . state . here .");
-    [this.next, this.execute, this.toNumber, this.state, this.firstPlace] = answer.split(' ').map(Number);
+    const answer = await this.conversation.typeLine("next . ' execute . ' number? . state . >in . here .");
+    [this.next, this.execute, this.toNumber, this.state, this.toIn, this.firstPlace] = answer.split(' ').map(Number);
     // The prompt uses EXECUTE to run each word that is typed. Run one that does nothing, to
     // see where the prompt is, and where the stacks are when they are empty.
     const finished = this.type('decimal');
@@ -61,6 +61,7 @@ export class Watcher {
   //   address        where it is in a definition, or null if it was typed
   //   stack          the numbers on the data stack, with the top one last
   //   returnStack    the same, without what the prompt keeps there
+  //   position       how much of the line Forth has read
   // or return null if Forth has finished the line.
   async step() {
     while (await this.runToNext()) {
@@ -79,7 +80,7 @@ export class Watcher {
   async runToNext() {
     const { computer, link } = this;
     let end = performance.now() + TURN;
-    while (computer.isOn && !link.isWaiting) {
+    while (computer.isOn && !link.isWaiting && !link.isClosed) {
       if (computer.run(INSTRUCTIONS, this.next)) return true;
       if (performance.now() < end) continue;
       link.deliver();
@@ -108,12 +109,15 @@ export class Watcher {
     if (this.cell(address) !== this.toNumber || this.cell(this.state)) return null;
     const stack = this.stack();
     const [start, length] = stack.splice(-2);
-    return { word: null, name: this.text(start, start + length), address: null, stack, returnStack: [] };
+    return { word: null, name: this.text(start, start + length), address: null, stack, returnStack: [], position: this.cell(this.toIn) };
   }
 
   describe(word, address, stack, returnStack) {
-    return { word, name: this.nameOf(word), address, stack, returnStack };
+    return { word, name: this.nameOf(word), address, stack, returnStack, position: this.cell(this.toIn) };
   }
+
+  // Would a word that goes back to this address go back to the prompt?
+  isPrompt(address) { return address === this.prompt + CELL; }
 
   // The top item is in a register. That leaves the oldest cell in memory with nothing in it.
   stack() {

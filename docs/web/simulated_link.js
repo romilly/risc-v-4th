@@ -38,6 +38,7 @@ export class SimulatedLink {
     this.sent = [];
     this.isReady = false;       // Forth is waiting for a line
     this.timer = null;          // for the next turn
+    this.isClosed = false;
     this.isHeld = false;        // someone else is running Forth, a little at a time
   }
 
@@ -84,7 +85,7 @@ export class SimulatedLink {
   }
 
   nextTurn(delay) {
-    if (this.isHeld) return;
+    if (this.isHeld || this.isClosed) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.takeTurn(), delay);
   }
@@ -116,6 +117,7 @@ export class SimulatedLink {
   }
 
   async close() {
+    this.isClosed = true;
     clearTimeout(this.timer);
     this.timer = null;
   }

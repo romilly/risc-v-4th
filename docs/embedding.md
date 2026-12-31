@@ -52,7 +52,24 @@ The [Two Minute Tutorial](two-minute-tutorial.md) is an ordinary page of Markdow
 
 Each element needs the definitions in the blocks before it, so you do not have to list them. These are the words made with `:`, `code`, `constant`, `variable` and `create`, and any lines that set up a pin with `pin-output` or `pin-input`. Each must begin at the start of a line, with nothing after it on its last line. Where the script cannot run, such as on GitHub itself, your readers see the code as usual.
 
+## Let your readers watch some Forth run
+
+`<forth-animator>` runs some Forth one word at a time, and shows the stacks. [Watch Forth run](watch-forth.md) has two of them. It always uses a simulated Pico, and each one has its own.
+
+```html
+<script type="module" src="web/forth-animator.js"></script>
+
+<forth-animator needs=": double dup + ;">
+: quad double double ;
+4 quad .
+</forth-animator>
+```
+
+It shows the last line running. The lines before it are loaded first, after any words in `needs`. In JavaScript, it has `value`, `needs`, `step()` and `reset()`.
+
 ## Use it from JavaScript
+
+These are for `<risc-v-4th>`:
 
 | Name | What it does |
 |---|---|

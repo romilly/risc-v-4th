@@ -12,6 +12,7 @@ There is nothing to install:
 You can run the examples in these pages on a simulated Pico, inside your browser. If you have a Pico 2, you can use that instead.
 
 - [Two Minute Tutorial](two-minute-tutorial.md)
+- [Watch Forth run](watch-forth.md), one word at a time, and see what happens to the stacks
 - [Five Minute Tutorial](five-minute-tutorial.md): decisions, loops and variables, and a game to test how fast you are
 - [Blink the LED](blink.md)
 - [A button that interrupts](button.md)
