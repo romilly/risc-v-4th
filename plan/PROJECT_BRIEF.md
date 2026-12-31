@@ -327,6 +327,7 @@ Tasks that take turns, as Brad Rodriguez [describes](https://www.bradrodriguez.c
 ## Ideas for later
 
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
+- **Random numbers, plotting and floating point,** in that order, after the changes to the course outline. Decided on 31 December 2026. `rng.md` and `fp.md` have the plans. Plotting is for the web page: Forth prints lines of numbers separated by commas, and the page draws them.
 - **Floating point, in software.** The Pico 2's RISC-V cores have no hardware for it: that belongs to its Arm cores. Forth 2012 makes these words optional. Until then, teach whole numbers in smaller units, with `*/`. It could be a file to load, and QEMU could test nearly all of it.
 - **A Forth for the Pico's Arm cores,** as a separate project. Most of the Forth source, the tests and the web page could be shared, and the metacompiler could build it. It would need its own assembler, primitives, start-up code and interrupts. The main gain would be the original Pico and Pico W, which have no RISC-V cores.
 
