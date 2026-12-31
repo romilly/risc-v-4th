@@ -48,6 +48,11 @@ test('says where each definition will go back to', async () => {
     const all = await views(animation);
     const inSquare = all.find((view) => marked(view) === 'dup' && view.definitions[view.place.definition].name === 'square');
     assert.deepEqual(inSquare.returnStack, ['back to the prompt', 'back to cube']);
+    // CUBE is still at SQUARE. Nothing waits before that, or after it.
+    const waiting = ({ definitions, waiting }) => waiting.map((place) => marked({ definitions, place }));
+    assert.deepEqual(waiting(inSquare), ['square']);
+    assert.deepEqual(all.filter((view) => marked(view) === 'dup' && !waiting(view).length).length, 1);
+    assert.deepEqual(waiting(all.at(-1)), []);
     assert.equal(all.at(-1).answer, '27 ok\n');
   });
 });
@@ -56,6 +61,22 @@ test('shows numbers on the return stack as numbers', async () => {
   await withAnimation(': keep >r r> ;\n5 keep .', async (animation) => {
     const all = await views(animation);
     assert.deepEqual(all.find((view) => marked(view) === 'r>').returnStack, ['back to the prompt', '5']);
+  });
+});
+
+test('says when EXECUTE will go back to a definition', async () => {
+  await withAnimation(": square dup * ;\n: twice >r r@ execute r> execute ;\n2 ' square twice .", async (animation) => {
+    const [first] = (await views(animation)).filter((view) => marked(view) === 'dup');
+    assert.deepEqual(first.returnStack.filter((text) => text.startsWith('back')), ['back to the prompt', 'back to twice']);
+    assert.deepEqual(first.waiting.length, 1);
+  });
+});
+
+test('does not take the end of a loop for a place to go back to', async () => {
+  await withAnimation(': count 2 0 do i . loop ;\ncount', async (animation) => {
+    const inLoop = (await views(animation)).find((view) => marked(view) === 'i');
+    assert.deepEqual(inLoop.returnStack, ['back to the prompt', 'where the loop ends', '2', '0']);
+    assert.deepEqual(inLoop.waiting, []);
   });
 });
 

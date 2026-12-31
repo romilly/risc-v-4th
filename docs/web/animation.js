@@ -56,6 +56,7 @@ export class Animation {
   //   line, typed   the line that was typed, and where the word that is running is in it
   //   definitions   each has a name and steps, and each step has an address and some text
   //   place         which definition and step is next, or null
+  //   waiting       the places in definitions that have run another word, and wait for it
   //   stack         the numbers on the data stack, with the top one last
   //   returnStack   what is on the return stack, in words, with the top one last
   //   answer        everything that Forth has shown
@@ -68,6 +69,8 @@ export class Animation {
     if (step.address === null) this.typed = wordBefore(this.line, step.position);
     return this.view({
       next: step.name ?? 'a word with no name', place: this.find(step.address), stack: step.stack,
+      waiting: step.returnStack.filter((cell) => this.watcher.isPlaceToGoBackTo(cell))
+        .map((cell) => this.find(cell - CELL)).filter(Boolean),
       returnStack: step.returnStack.map((cell) => this.explain(cell)), isFinished: false,
     });
   }
@@ -78,7 +81,7 @@ export class Animation {
     await this.forth.typeLine('decimal');
     const stack = (await this.forth.typeLine('.s')).trim().split(/\s+/).slice(0, -1).map(Number);
     this.typed = null;
-    return this.view({ next: null, place: null, stack, returnStack: [], isFinished: true });
+    return this.view({ next: null, place: null, waiting: [], stack, returnStack: [], isFinished: true });
   }
 
   view(rest) {
@@ -101,7 +104,10 @@ export class Animation {
   explain(cell) {
     if (this.watcher.isPrompt(cell)) return 'back to the prompt';
     const place = this.find(cell);
-    return place ? `back to ${this.definitions[place.definition].name}` : String(cell);
+    if (!place) return String(cell);
+    // DO puts the address of the end of the loop there, in case of LEAVE.
+    if (!this.watcher.isPlaceToGoBackTo(cell)) return 'where the loop ends';
+    return `back to ${this.definitions[place.definition].name}`;
   }
 
   async close() {

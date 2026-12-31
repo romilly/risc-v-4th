@@ -8,7 +8,7 @@ If there are no **Step** buttons below, open this page [on our website](https://
 
 ## Watch a definition
 
-This defines `square`, which multiplies a number by itself. Then it squares 7 and shows the answer. Click **Step** to begin, and again for each word:
+This defines `square`, which multiplies a number by itself. Then it squares 7 and shows the answer. Click **Step** to begin, and again for each word. Or click **Play**, and it goes by itself:
 
 ```forth
 : square dup * ;
@@ -40,11 +40,11 @@ It matters more when one definition uses another. Watch the return stack here:
 3 cube .
 ```
 
-Inside `square` there are two notes: back to `cube`, and below that, back to the prompt. The answer is `27 ok`.
+Inside `square` there are two notes: back to `cube`, and below that, back to the prompt. In the list for `cube`, `square` is underlined, because `cube` waits there. The answer is `27 ok`.
 
 ## Watch your own words
 
-Change the code in either box, and click **Step**. The last line is the one that you watch. Put your definitions on the lines before it.
+Change the code in either box, and click **Step** or **Play**. The last line is the one that you watch. Put your definitions on the lines before it.
 
 Forth's own words, such as `.`, always take one step. Many of them are definitions too, and you can [see how they are made](look-around.md).
 

@@ -4,6 +4,8 @@
 // stops the processor there. It only stops for words and numbers that the user typed, and
 // for words in the user's own definitions. Forth's own words run as one step.
 
+import { Trap } from './processor.js';
+
 // Forth's registers. start.fs explains them.
 const PSP = 2;                  // sp
 const RSP = 9;                  // s1
@@ -35,8 +37,8 @@ export class Watcher {
   async findPlaces() {
     await this.conversation.typeLine('abort');
     await this.conversation.typeLine('decimal');
-    const answer = await this.conversation.typeLine("next . ' execute . ' number? . state . >in . here .");
-    [this.next, this.execute, this.toNumber, this.state, this.toIn, this.firstPlace] = answer.split(' ').map(Number);
+    const answer = await this.conversation.typeLine("next . ' execute . ' number? . state . >in . ' words @ . here .");
+    [this.next, this.execute, this.toNumber, this.state, this.toIn, this.enter, this.firstPlace] = answer.split(' ').map(Number);
     // The prompt uses EXECUTE to run each word that is typed. Run one that does nothing, to
     // see where the prompt is, and where the stacks are when they are empty.
     const finished = this.type('decimal');
@@ -118,6 +120,20 @@ export class Watcher {
 
   // Would a word that goes back to this address go back to the prompt?
   isPrompt(address) { return address === this.prompt + CELL; }
+
+  // The user's program put this on the return stack, or Forth did. Is it a place to go back to?
+  // Then the word before it is a definition, which begins with the code called ENTER, or it is
+  // EXECUTE.
+  isPlaceToGoBackTo(address) {
+    if (address % CELL || address < this.firstPlace) return false;
+    try {
+      const word = this.cell(address - CELL);
+      return word === this.execute || this.cell(word) === this.enter;
+    } catch (problem) {
+      if (problem instanceof Trap) return false;       // there is no such address
+      throw problem;
+    }
+  }
 
   // The top item is in a register. That leaves the oldest cell in memory with nothing in it.
   stack() {

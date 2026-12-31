@@ -12,10 +12,13 @@
 //   element.value         get or set the code
 //   element.needs         words to load before the code, also set by the attribute
 //   element.step()        run the next word, or begin
+//   element.play()        run one word after another, from the beginning if it has finished
+//   element.pause()
 //   element.reset()       go back to the beginning
 
 import { Animation } from './animation.js';
 import { button, make, tidy } from './dom.js';
+import { Player } from './player.js';
 
 const STYLES = `
 forth-animator { display: block; margin: 1rem 0; padding: 0.9rem; color: #1a2229; background: #f3f5f6; border: 1px solid #b9c1c7; border-radius: 6px; font: 1rem/1.45 system-ui, sans-serif; }
@@ -25,6 +28,9 @@ forth-animator .animator-bar { display: flex; flex-wrap: wrap; align-items: cent
 forth-animator button { padding: 0.3rem 0.8rem; font: inherit; color: #1a2229; background: #fff; border: 1px solid #b9c1c7; border-radius: 6px; cursor: pointer; }
 forth-animator button[name=step] { color: #fff; background: #1f5f8b; border-color: #1f5f8b; }
 forth-animator button:disabled { opacity: 0.5; cursor: default; }
+forth-animator label { display: inline-flex; align-items: center; gap: 0.4rem; }
+forth-animator input[type=range] { width: 7rem; margin: 0; }
+forth-animator .animator-state { flex-basis: 100%; min-height: 1.45em; }
 forth-animator .animator-problem { color: #a3281b; white-space: pre-wrap; }
 forth-animator .animator-view { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(7rem, 9rem) minmax(9rem, 13rem); gap: 0.9rem; align-items: start; }
 forth-animator .animator-title { margin: 0 0 0.3rem; font-size: 0.85rem; font-weight: 600; color: #46525b; }
@@ -49,7 +55,11 @@ forth-animator .animator-shows { margin-top: 0.9rem; }
 }
 `;
 
-const NOTHING = { line: '', typed: null, definitions: [], place: null, stack: [], returnStack: [], answer: '' };
+// Milliseconds for each step. The slider goes from slow to fast.
+const DELAYS = [3000, 2000, 1200, 700, 350, 120];
+const USUAL_SPEED = 2;
+
+const NOTHING = { line: '', typed: null, definitions: [], place: null, waiting: [], stack: [], returnStack: [], answer: '' };
 
 // Put the styles first, so that the page's own can change them.
 function addStyles() {
@@ -86,6 +96,7 @@ class AnimatorElement extends HTMLElement {
     addStyles();
     this.animation = null;
     this.isBusy = false;
+    this.player = new Player(() => this.step(), DELAYS[USUAL_SPEED]);
     this.build();
     this.reset();
   }
@@ -98,11 +109,15 @@ class AnimatorElement extends HTMLElement {
     this.editor.rows = this.editor.value.split('\n').length + 1;
     this.editor.spellcheck = false;
     this.editor.setAttribute('aria-label', 'Forth to watch. The last line is the one that is shown running');
-    this.buttons = { step: button('step', 'Step'), reset: button('reset', 'Start again') };
-    this.state = make('span');
+    this.buttons = { step: button('step', 'Step'), play: button('play', 'Play'), reset: button('reset', 'Start again') };
+    this.speed = make('input');
+    Object.assign(this.speed, { type: 'range', min: 0, max: DELAYS.length - 1, value: USUAL_SPEED });
+    const speed = make('label', '', 'Speed');
+    speed.append(this.speed);
+    this.state = make('div', 'animator-state');
     this.state.setAttribute('role', 'status');
     const bar = make('div', 'animator-bar');
-    bar.append(this.buttons.step, this.buttons.reset, this.state);
+    bar.append(this.buttons.step, this.buttons.play, this.buttons.reset, speed, this.state);
 
     this.typed = make('div', 'animator-code animator-typed');
     this.definitions = make('div', 'animator-definitions');
@@ -116,7 +131,9 @@ class AnimatorElement extends HTMLElement {
     this.replaceChildren(this.editor, bar, view, titled('What Forth shows', 'animator-shows', this.answer));
 
     this.buttons.step.addEventListener('click', () => this.step());
+    this.buttons.play.addEventListener('click', () => (this.player.isPlaying ? this.pause() : this.play()));
     this.buttons.reset.addEventListener('click', () => this.reset());
+    this.speed.addEventListener('input', () => { this.player.delay = DELAYS[this.speed.value]; });
     // What is on the screen would not be about the new code.
     this.editor.addEventListener('input', () => this.reset());
   }
@@ -133,32 +150,46 @@ class AnimatorElement extends HTMLElement {
 
   set needs(code) { this.setAttribute('needs', code); }
 
+  async play() {
+    if (this.isFinished) this.reset();
+    const playing = this.player.play();
+    this.refresh();
+    await playing;
+    this.refresh();
+  }
+
+  pause() { this.player.pause(); this.refresh(); }
+
   reset() {
+    this.player.pause();
     this.animation?.close();
     this.animation = null;
     this.visit = {};            // so that a step that has not finished can tell
     this.isBusy = false;
     this.show(NOTHING);
-    this.say('Click Step to begin.');
+    this.say('Click Step or Play to begin.');
   }
 
+  // Return whether there is more to run.
   async step() {
-    if (this.isBusy || this.isFinished) return;
+    if (this.isBusy || this.isFinished) return false;
     this.isBusy = true;
     this.refresh();
     const { visit } = this;
     try {
       if (!this.animation) {
         const animation = await Animation.start({ source: this.value, needs: this.needs });
-        if (visit !== this.visit) { animation.close(); return; }
+        if (visit !== this.visit) { animation.close(); return false; }
         this.animation = animation;
       }
       const view = await this.animation.step();
-      if (visit !== this.visit) return;
+      if (visit !== this.visit) return false;
       this.show(view);
       this.say(view.isFinished ? 'Finished.' : `Next: ${view.next}`);
+      return !view.isFinished;
     } catch (problem) {
       if (visit === this.visit) this.say(problem.message, true);
+      return false;
     } finally {
       if (visit === this.visit) {
         this.isBusy = false;
@@ -173,17 +204,20 @@ class AnimatorElement extends HTMLElement {
   }
 
   // Draw a view from animation.js.
-  show({ line, typed, definitions, place, stack, returnStack, answer, isFinished = false }) {
+  show({ line, typed, definitions, place, waiting, stack, returnStack, answer, isFinished = false }) {
     this.isFinished = isFinished;
     const { start, end } = typed ?? { start: 0, end: 0 };
-    // While a definition runs, the word that was typed is only underlined.
+    // While a definition runs, the word that was typed is only underlined. So is a word in a
+    // definition that has run another one.
     const mark = make('span', place ? 'animator-inside' : 'animator-now', line.slice(start, end));
     this.typed.replaceChildren(line.slice(0, start), mark, line.slice(end));
     this.definitions.replaceChildren(...definitions.map(({ name, steps }, number) => {
       const list = makeList('animator-definition');
       list.append(...steps.map(({ text }, step) => {
         const isNext = place?.definition === number && place.step === step;
+        const isWaiting = waiting.some((each) => each.definition === number && each.step === step);
         const item = makeItem(text);
+        if (isWaiting) item.classList.add('animator-inside');
         if (isNext) {
           item.classList.add('animator-now');
           item.setAttribute('aria-current', 'step');
@@ -200,7 +234,15 @@ class AnimatorElement extends HTMLElement {
     this.refresh();
   }
 
-  refresh() { this.buttons.step.disabled = this.isBusy || this.isFinished; }
+  refresh() {
+    const { step, play } = this.buttons;
+    const { isPlaying } = this.player;
+    step.disabled = this.isBusy || this.isFinished || isPlaying;
+    play.disabled = this.isBusy && !isPlaying;
+    play.textContent = isPlaying ? 'Pause' : 'Play';
+    // Do not read out every step while it plays.
+    this.state.setAttribute('aria-live', isPlaying ? 'off' : 'polite');
+  }
 }
 
 customElements.define('forth-animator', AnimatorElement);

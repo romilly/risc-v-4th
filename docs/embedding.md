@@ -65,7 +65,7 @@ Each element needs the definitions in the blocks before it, so you do not have t
 </forth-animator>
 ```
 
-It shows the last line running. The lines before it are loaded first, after any words in `needs`. In JavaScript, it has `value`, `needs`, `step()` and `reset()`.
+It shows the last line running. The lines before it are loaded first, after any words in `needs`. In JavaScript, it has `value`, `needs`, `step()`, `play()`, `pause()` and `reset()`.
 
 ## Use it from JavaScript
 
