@@ -291,7 +291,7 @@ Discussed on 28 December 2026:
 Discussed on 30 December 2026. The order is only a suggestion:
 
 1. **A different USB name for each board,** in version 0.2.22 (done), and tried on a Pico 2 and the Pimoroni Explorer on 31 December 2026. The name ends with four digits of the chip's own number, such as `risc-v-4th 3C4D`, so that a browser's list can tell two boards apart.
-2. **Words for timing,** the first of the tools below, because they are small and useful for everything else. `how-long`, in `examples/timing.fs`, is a first version, but has not been tried on a board yet.
+2. **Words for timing,** the first of the tools below, because they are small and useful for everything else. `how-long`, in `examples/timing.fs`, is a first version. It was tried on the Explorer on 31 December 2026.
 3. **The Pimoroni Explorer.** See below.
 4. **The animator,** which would help students most.
 5. **The debugger, then the profiler.**
@@ -309,7 +309,7 @@ Discussed on 30 December 2026. The order is only a suggestion:
 It has an RP2350B, a 320 by 240 display, buttons, a speaker, connectors for servos, a breadboard and two Qw/ST sockets. Our Forth starts there from memory, and its USB name shows up on a PC. That was tried on 31 December 2026, with version 0.2.22. The prompt and the six buttons work too.
 
 - **I2C** uses the same controller as ours, but on GP20 and GP21. Let the user choose the pins.
-- **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31, so `examples/explorer-display.fs` uses the registers for the later ones. It can start the display and fill it with a colour. That worked on the board on 31 December 2026, and took about half a second. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
+- **The display** is an ST7789 with 8 data wires, on GP32 to GP39, and not SPI. Our words for pins stop at GP31, so `examples/explorer-display.fs` uses the registers for the later ones. It can start the display and fill it with a colour. That worked on the board on 31 December 2026, and took 540 milliseconds in plain Forth. `lcd-fill` now sends the pixels in machine code, which has not been tried on the board yet. `screen-text.fs` can be used again, but 64 columns do not fit with any of our letters.
 - **Blocks** would be written where its MicroPython keeps files.
 - **Later:** words for PWM, for the servos and the speaker, and words that read a voltage.
 - **A project: tic-tac-toe,** with Pimoroni's I2C game controller. First for two people, and then against the Pico. The rules can be tested at the prompt, without a display.

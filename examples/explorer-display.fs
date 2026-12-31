@@ -43,9 +43,47 @@ sio 3c + constant data-output
 \ are from 0 to 255, so the lowest bits of each are lost.
 : lcd-colour ( red green blue -- colour )
   3 rshift  swap fc and 3 lshift or  swap f8 and 8 lshift or ;
+lcd-width lcd-height * constant all-pixels
+: lcd-start-fill ( red green blue -- colour )
+  lcd-colour  lcd-whole-screen  2c lcd-command ;
+
+\ There are two ways to send the pixels. This one is easier to read.
+: lcd-pixels-slowly ( colour how-many -- ) 0 do dup lcd-cell loop drop ;
+: lcd-fill-slowly ( red green blue -- )
+  lcd-start-fill  all-pixels lcd-pixels-slowly  lcd-end ;
+
+\ This one is in machine code. It does the same as LCD-DATA for each byte: the write pin
+\ goes low, the data pins change, and the write pin goes high. There must be at least one
+\ pixel.
+\
+\ The display needs 66 nanoseconds for each byte, which is 10 ticks of the processor's
+\ clock. An instruction takes at least one tick, so the loop needs 10 or more of them. It
+\ would have 9, so two do nothing.
+code lcd-pixels ( colour how-many -- )
+  a2 0 psp lw,
+  a1 a2 8 srli,                       \ a1 = the next byte, which is the high one
+  a2 a2 ff andi,                      \ a2 = the one after that
+  tos tos 1 slli,                     \ tos = how many bytes are left
+  t2 sio li,
+  t1 1 lcd-write lshift li,           \ the write pin's bit
+  t0 ff li,                           \ the data pins' bits
+label next-byte
+  t1 20 t2 sw,                        \ the write pin goes low
+  t0 24 t2 sw,                        \ every data pin goes low
+  a1 1c t2 sw,                        \ and those with a 1 go high
+  a3 a1 mv,                           \ change over a1 and a2
+  a1 a2 mv,
+  a2 a3 mv,
+  t1 18 t2 sw,                        \ the write pin goes high, so the display takes it
+  zero zero 0 addi,                   \ do nothing, twice
+  zero zero 0 addi,
+  tos tos -1 addi,
+  tos to next-byte bnez,
+  tos 4 psp lw,
+  psp psp 8 addi,
+end-code
 : lcd-fill ( red green blue -- )
-  lcd-colour  lcd-whole-screen  2c lcd-command
-  lcd-width lcd-height * 0 do dup lcd-cell loop drop  lcd-end ;
+  lcd-start-fill  all-pixels lcd-pixels  lcd-end ;
 
 \ The 78s are 120 milliseconds. The display's chip needs that long to wake up.
 : lcd-start ( -- )
