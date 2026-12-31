@@ -18,6 +18,7 @@ decimal
 0 constant black
 255 255 255 lcd-colour constant white
 0 0 128 lcd-colour constant dark-blue
+96 96 96 lcd-colour constant grey
 255 0 0 lcd-colour constant red
 0 255 0 lcd-colour constant green
 
@@ -34,10 +35,16 @@ variable chosen                     \ the number of the square that would be pla
   8 lcd-size !
   dup square c@ cross = if red else green then lcd-ink !
   dup square c@  swap corner 12 + swap 20 + swap  lcd-letter ;
+: empty? ( square -- flag ) square c@ bl = ;
+
+\ The chosen square is blue if it is empty, or grey if it is taken.
+: background ( square -- colour )
+  dup chosen @ = 0= if drop black exit then
+  empty? if dark-blue else grey then ;
 : draw-square ( square -- )
-  dup chosen @ = if dark-blue else black then lcd-paper !
+  dup background lcd-paper !
   lcd-paper @ over 4 inside 72 72 lcd-rectangle
-  dup square c@ bl = if drop else draw-mark then ;
+  dup empty? if drop else draw-mark then ;
 
 \ --- The message on the right
 

@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { BLACK, drawn, GAME, part, picture, WHITE, withDisplay } from './pretend_lcd.mjs';
 
 const BUTTONS = { A: 16, B: 15, C: 14, X: 17, Y: 18, Z: 19 };
-const CHOSEN = 0x0010;                 // the colour behind the chosen square
+// The colour behind the chosen square says whether anyone can play there.
+const [DARK_BLUE, GREY] = [0x0010, 0x630c];
 const [CROSS, NOUGHT] = [0xf800, 0x07e0];
 const X = '#...#. #...#. .#.#.. ..#... .#.#.. #...#. #...#. ......';
 const O = '.###.. #...#. #...#. #...#. #...#. #...#. .###.. ......';
@@ -20,7 +21,7 @@ function game(display) {
   const marks = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((square) => {
     const [left, top] = corner(square);
     const paper = pixels[top + 4][left + 4];
-    if (paper === CHOSEN) chosen.push(square); else assert.equal(paper, BLACK);
+    if (paper !== BLACK) chosen.push([square, paper]);
     const shown = JSON.stringify(part(pixels, left + 20, top + 12, 48, 64));
     if (shown === JSON.stringify(drawn(X, 8, CROSS, paper))) return 'X';
     if (shown === JSON.stringify(drawn(O, 8, NOUGHT, paper))) return 'O';
@@ -29,7 +30,9 @@ function game(display) {
     return '.';
   });
   assert.equal(chosen.length, 1);
-  return `${marks.join('').replace(/(...)(?=.)/g, '$1 ')} ${chosen[0]}`;
+  const [[square, paper]] = chosen;
+  assert.equal(paper, marks[square - 1] === '.' ? DARK_BLUE : GREY);
+  return `${marks.join('').replace(/(...)(?=.)/g, '$1 ')} ${square}`;
 }
 
 // Press some buttons, without waiting for real ones.
@@ -69,6 +72,11 @@ test('plays in the chosen square, unless it is taken', async () => {
     assert.equal(game(display), '... .X. ... 5');
     await press(type, 'AXC');
     assert.equal(game(display), 'O.. .X. ... 1');
+    // Going back to a square that is taken makes it grey again, and leaving it does not.
+    await press(type, 'YB');
+    assert.equal(game(display), 'O.. .X. ... 5');
+    await press(type, 'CB');
+    assert.equal(game(display), 'O.. .X. ... 6');
     assert.equal(await type('depth .'), '0 ok');
   }, GAME);
 });
