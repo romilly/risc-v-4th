@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from hamcrest import assert_that, empty, ends_with, equal_to
+from hamcrest import assert_that, contains_string, empty, ends_with, equal_to, not_
 
 from risc_v_4th.adapters.qemu_runner import QemuRunner
 
@@ -17,9 +17,9 @@ GAME = Path(__file__).parent.parent / "examples" / "tic-tac-toe.fs"
 DRAW = "1 2 3 5 4 6 8 7 9"
 
 
-def play(moves: str) -> str:
+def play(moves: str, players: str = "") -> str:
     """Play in each square in turn, X first, and return what the last move shows."""
-    lines = ["new-game", *(f"{square} play" for square in moves.split())]
+    lines = [f"{players} new-game".strip(), *(f"{square} play" for square in moves.split())]
     typed = "\n".join([*lines, "depth ."])
     screen = QemuRunner().run(f"{GAME.read_text()}\n{typed}\n")
     mistakes = [line for line in screen.splitlines() if line.endswith(" ?")]
@@ -86,3 +86,44 @@ def test_a_new_game_forgets_the_last_one() -> None:
     )
     board = " 1 | 2 | 3\n 4 | 5 | 6\n 7 | 8 | X\nO to play ok"
     assert_that(screen.rstrip(), ends_with(board))
+
+
+def test_the_pico_answers_each_move() -> None:
+    """It likes the middle best."""
+    board = " X | 2 | 3\n 4 | O | 6\n 7 | 8 | 9\nX to play ok"
+    assert_that(play("1", "one-player"), equal_to(f"The Pico plays 5 \n{board}"))
+
+
+@pytest.mark.parametrize(
+    ("moves", "answer", "result"),
+    [
+        ("5", 1, "X to play"),  # the middle is taken, so it plays in a corner
+        ("1 2", 3, "X to play"),  # it stops X from winning
+        ("5 3 9", 4, "O wins"),  # it wins, and does not need to stop X at 6
+        ("1 9 7", 4, "X to play"),  # X could win in two places, so it can only stop one
+        ("5 9 2", 8, "X to play"),
+    ],
+)
+def test_the_pico_wins_or_stops_x(moves: str, answer: int, result: str) -> None:
+    shown = play(moves, "one-player")
+    assert_that(shown.splitlines()[0], equal_to(f"The Pico plays {answer} "))
+    assert_that(shown, ends_with(f"{result} ok"))
+
+
+@pytest.mark.parametrize(
+    ("moves", "result"), [("1 9 7 8", "X wins"), ("5 9 2 4 7", "Nobody wins")]
+)
+def test_the_pico_does_not_play_after_the_end(moves: str, result: str) -> None:
+    shown = play(moves, "one-player")
+    assert_that(shown, not_(contains_string("The Pico plays")))
+    assert_that(shown, ends_with(f"{result} ok"))
+
+
+def test_the_pico_waits_if_its_opponent_cannot_play_there() -> None:
+    answer = play("1 5", "one-player")
+    assert_that(answer, equal_to("You cannot play there. X to play ok"))
+
+
+def test_two_people_can_play_again() -> None:
+    board = " X | 2 | 3\n 4 | 5 | 6\n 7 | 8 | 9\nO to play ok"
+    assert_that(play("1", "one-player two-players"), equal_to(board))

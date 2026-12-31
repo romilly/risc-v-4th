@@ -1,7 +1,7 @@
-\ Tic-tac-toe on the Pimoroni Explorer, for two people who take turns.
+\ Tic-tac-toe on the Pimoroni Explorer, for two people, or for one against the Pico.
 \
 \ Include this with the FORTH command, and it loads the other files that it needs. Then
-\ type EXPLORER-GAME. Ctrl-C stops it.
+\ type TWO-PLAYERS or ONE-PLAYER, and EXPLORER-GAME. Ctrl-C stops it.
 include explorer-display.fs
 include screen-text.fs
 include explorer-text.fs
@@ -76,9 +76,12 @@ variable chosen                     \ the number of the square that would be pla
   chosen @ 1- 3 /mod  rot rot +  3 mod  swap 3 * +  1+ choose ;
 : move-down ( squares -- ) chosen @ 1- +  9 mod  1+ choose ;
 
+: play-in ( square -- ) dup make-move  draw-square  draw-result ;
+\ The Pico answers after half a second, so that people see one move at a time.
 : play-chosen ( -- )
   chosen @ can-play? if
-    chosen @ make-move  chosen @ draw-square  draw-result
+    chosen @ play-in
+    pico-to-play? if 500 ms best-square play-in then
   then ;
 
 : press ( button -- )

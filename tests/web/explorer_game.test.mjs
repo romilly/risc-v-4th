@@ -117,6 +117,23 @@ test('says whose turn it is, and who has won', async () => {
   }, GAME);
 });
 
+test('the Pico can play against one person', async () => {
+  await withDisplay(async (type, display) => {
+    await type('one-player');
+    await start(type);
+    const xToPlay = message(display);
+    await press(type, 'C');
+    assert.equal(game(display), 'O.. .X. ... 5');
+    assert.equal(message(display), xToPlay);
+    // It does not play when its opponent cannot, or after the end.
+    await press(type, 'C');
+    assert.equal(game(display), 'O.. .X. ... 5');
+    for (const square of [9, 2, 4, 7]) await type(`${square} choose ${BUTTONS.C} press`);
+    assert.equal(game(display), 'OXO XXO XOX 7');
+    assert.equal(await type('depth .'), '0 ok');
+  }, GAME);
+});
+
 test('can be played with the buttons, until Ctrl-C', async () => {
   await withDisplay(async (type, display, forth) => {
     const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
