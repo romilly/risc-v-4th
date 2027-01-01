@@ -226,3 +226,36 @@ for (const [source, message] of [
     await assert.rejects(Animation.start({ source, makeLink }), message);
   });
 }
+
+test('shows the LED, once the code uses it', async () => {
+  await withAnimation('25 pin-high', async (animation) => {
+    assert.equal(animation.pins.led, null);
+  });
+  await withAnimation('25 pin-output\n25 pin-high 25 pin-low', async (animation) => {
+    const seen = [];
+    for (;;) {
+      const { next } = await animation.step();
+      seen.push([next && next.toLowerCase(), animation.pins.led]);
+      if (next === null) break;
+    }
+    assert.deepEqual(seen, [['25', false], ['pin-high', false], ['25', true], ['pin-low', true], [null, false]]);
+  });
+});
+
+test('says when the LED changes', async () => {
+  await withAnimation('25 pin-output\n25 pin-high', async (animation) => {
+    let changes = 0;
+    animation.onPins = () => { changes += 1; };
+    await views(animation);
+    assert(changes > 0);
+  });
+});
+
+test('the button stays pressed while someone steps through the code', async () => {
+  await withAnimation('15 pin-input\n15 pin-read .', async (animation) => {
+    assert(animation.pins.hasButton);
+    animation.press(true);
+    await new Promise((resolve) => { setTimeout(resolve, 20); });       // the contacts bounce
+    assert.equal((await views(animation)).at(-1).answer, '0 ok\n');
+  });
+});

@@ -6,6 +6,8 @@
 //     4 quad .
 //   </forth-animator>
 //
+// If the code uses pin 25 or pin 15, there is an LED or a button to press.
+//
 // It shows the last line running. The lines before it are loaded first. In HTML, write <
 // as &lt; and & as &amp;.
 //
@@ -30,6 +32,11 @@ forth-animator button[name=step] { color: #fff; background: #1f5f8b; border-colo
 forth-animator button:disabled { opacity: 0.5; cursor: default; }
 forth-animator label { display: inline-flex; align-items: center; gap: 0.4rem; }
 forth-animator input[type=range] { width: 7rem; margin: 0; }
+forth-animator .animator-led { display: inline-flex; align-items: center; gap: 0.4rem; }
+forth-animator .animator-led::before { content: ""; width: 0.9rem; height: 0.9rem; border: 1px solid #6c777f; border-radius: 50%; background: #dfe4e7; }
+forth-animator .animator-led.on::before { border-color: #2f8f3a; background: #4be35a; box-shadow: 0 0 0.6rem #4be35a; }
+forth-animator [hidden] { display: none; }
+forth-animator button[aria-pressed=true] { background: #ffd88f; }
 forth-animator .animator-state { flex-basis: 100%; min-height: 1.45em; }
 forth-animator .animator-problem { color: #a3281b; white-space: pre-wrap; }
 forth-animator .animator-view { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(7rem, 9rem) minmax(9rem, 13rem); gap: 0.9rem; align-items: start; }
@@ -127,7 +134,8 @@ class AnimatorElement extends HTMLElement {
     this.editor.rows = this.editor.value.split('\n').length + 1;
     this.editor.spellcheck = false;
     this.editor.setAttribute('aria-label', 'Forth to watch. The last line is the one that is shown running');
-    this.buttons = { step: button('step', 'Step'), play: button('play', 'Play'), reset: button('reset', 'Start again') };
+    this.buttons = { step: button('step', 'Step'), play: button('play', 'Play'), reset: button('reset', 'Start again'), press: button('press', 'Button on pin 15') };
+    this.led = make('span', 'animator-led', 'LED');
     this.speed = make('input');
     Object.assign(this.speed, { type: 'range', min: 0, max: DELAYS.length - 1, value: USUAL_SPEED });
     const speed = make('label', '', 'Speed');
@@ -135,7 +143,7 @@ class AnimatorElement extends HTMLElement {
     this.state = make('div', 'animator-state');
     this.state.setAttribute('role', 'status');
     const bar = make('div', 'animator-bar');
-    bar.append(this.buttons.step, this.buttons.play, this.buttons.reset, speed, this.state);
+    bar.append(this.buttons.step, this.buttons.play, this.buttons.reset, speed, this.led, this.buttons.press, this.state);
 
     this.typed = make('div', 'animator-code animator-typed');
     this.definitions = make('div', 'animator-definitions');
@@ -151,6 +159,7 @@ class AnimatorElement extends HTMLElement {
     this.buttons.step.addEventListener('click', () => this.step());
     this.buttons.play.addEventListener('click', () => (this.player.isPlaying ? this.pause() : this.play()));
     this.buttons.reset.addEventListener('click', () => this.reset());
+    this.buttons.press.addEventListener('click', () => this.press());
     this.speed.addEventListener('input', () => { this.player.delay = DELAYS[this.speed.value]; });
     // What is on the screen would not be about the new code.
     this.editor.addEventListener('input', () => this.reset());
@@ -182,6 +191,7 @@ class AnimatorElement extends HTMLElement {
     this.player.pause();
     this.animation?.close();
     this.animation = null;
+    this.isPressed = false;
     this.visit = {};            // so that a step that has not finished can tell
     this.isBusy = false;
     this.show(NOTHING);
@@ -199,6 +209,7 @@ class AnimatorElement extends HTMLElement {
         const animation = await Animation.start({ source: this.value, needs: this.needs });
         if (visit !== this.visit) { animation.close(); return false; }
         this.animation = animation;
+        animation.onPins = () => { if (visit === this.visit) this.showPins(); };
       }
       const view = await this.animation.step();
       if (visit !== this.visit) return false;
@@ -214,6 +225,24 @@ class AnimatorElement extends HTMLElement {
         this.refresh();
       }
     }
+  }
+
+  // The button stays down until the next click, because nobody can hold it and click Step too.
+  press() {
+    this.isPressed = !this.isPressed;
+    this.animation.press(this.isPressed);
+    this.showPins();
+  }
+
+  showPins() {
+    const pins = this.animation?.pins;
+    this.led.hidden = (pins?.led ?? null) === null;
+    this.led.classList.toggle('on', pins?.led === true);
+    this.led.title = pins?.led ? 'The LED is on' : 'The LED is off';
+    const { press } = this.buttons;
+    press.hidden = !pins?.hasButton;
+    press.setAttribute('aria-pressed', String(this.isPressed));
+    press.title = this.isPressed ? 'Click to let go' : 'Click to press it, and again to let go';
   }
 
   say(text, isProblem = false) {
@@ -255,6 +284,7 @@ class AnimatorElement extends HTMLElement {
       list.replaceChildren(...items.map((item) => makeItem(String(item))).reverse());
     }
     this.answer.textContent = answer;
+    this.showPins();
     this.refresh();
   }
 

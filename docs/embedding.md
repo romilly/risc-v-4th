@@ -56,7 +56,7 @@ Each element needs the definitions in the blocks before it, so you do not have t
 
 ## Let your readers watch some Forth run
 
-`<forth-animator>` runs some Forth one word at a time, and shows the stacks. [Watch Forth run](watch-forth.md) has some of them. It always uses a simulated Pico, and each one has its own.
+`<forth-animator>` runs some Forth one word at a time, and shows the stacks. [Watch Forth run](watch-forth.md) has some of them. It always uses a simulated Pico, and each one has its own. The LED and the button appear when the code uses their pins. A click presses the button, and another lets go, so that your readers can step through the code while it is down.
 
 ```html
 <script type="module" src="web/forth-animator.js"></script>

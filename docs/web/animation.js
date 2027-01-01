@@ -29,8 +29,16 @@ export class Animation {
     this.link = link;
     this.answer = '';
     this.isClosed = false;
+    this.onPins = () => {};     // called when a pin has changed
+    link.onPins = () => this.onPins();
     this.typed = null;          // the part of the line that is running
   }
+
+  // The pins, for drawing the LED and the button.
+  get pins() { return this.link.pins; }
+
+  // Press the button, or release it. Forth notices when it next runs.
+  press(isDown) { this.link.press(isDown); }
 
   async load(needs) {
     await this.link.open();
