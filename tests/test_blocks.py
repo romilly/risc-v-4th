@@ -83,6 +83,9 @@ def test_lists_a_block_with_numbered_lines() -> None:
          "too many blocks are loading each other"),
         # It forgets how deep it was after a mistake.
         (["0 1 put 1 load", "0 2 put 7 .", *["1 load"] * 3, "2 load"], "7 ok"),
+        # A mistake stops the block, and the one that loaded it.
+        (["0 1 put 1 . 2 load 3 .", "0 2 put 2 . 5 0 do i . loop 4 .", "1 load"],
+         "1 2 do only works inside a definition"),
         (["0 1 put 2 .", "1 load " * 20 + "depth ."], "2 " * 20 + "0 ok"),
     ],
 )

@@ -67,6 +67,13 @@ SQUARE = """\\ Multiply a number by itself.
             ["include all.fs"],
             "bad.fs, line 1: drop\nstack underflow\n",
         ),
+        # So does using a word at the prompt that only works inside a definition.
+        (
+            {"bad.fs": "1 constant one\n5 0 do i . loop\n2 constant one\n"},
+            ["include bad.fs", "one ."],
+            "bad.fs, line 2: 5 0 do i . loop\n"
+            "do only works inside a definition\n1 ok\n",
+        ),
         # Text that is shown in the middle of a definition is not a mistake.
         (
             {"talk.fs": ": five\n.( Hello)\n5 ;\nfive .\n"},
