@@ -97,9 +97,22 @@ The chart is drawn while your program is running. This begins at 0, and moves up
 
 ```forth
 : wander 0 swap 0 do 11 random 5 - + dup . ." ," cr 20 ms loop drop ;
+1234 seed !
+150 wander
 ```
 
-Run it, and then type `300 wander` at the prompt. You can click **Stop** before it finishes. The chart shows the last 500 lines.
+The numbers begin like this:
+
+```text
+3 ,
+1 ,
+4 ,
+8 ,
+8 ,
+...
+```
+
+Type `300 wander` at the prompt for a longer one, which goes a different way. You can click **Stop** before it finishes. The chart shows the last 500 lines.
 
 ## If there is no chart
 

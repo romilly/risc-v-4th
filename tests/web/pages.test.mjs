@@ -30,6 +30,13 @@ function tidy(text) {
     .replace(/\b\d+ milliseconds/g, 'SOME milliseconds').replace(/ +$/gm, '').trim();
 }
 
+// A page need only show the beginning of a long answer, and then three dots.
+const LONG = 50;
+function shorten(answer) {
+  const lines = answer.split('\n');
+  return lines.length > LONG ? [...lines.slice(0, 5), '...'].join('\n') : answer;
+}
+
 // Run some code, and return what Forth says after each line, except for "ok".
 async function answers(conversation, code, needs) {
   const shown = [];
@@ -41,7 +48,7 @@ async function answers(conversation, code, needs) {
   } catch (problem) {
     if (!problem.number) throw problem;        // the reader sees the mistake as an answer
   }
-  return shown.map(tidy).filter((answer) => answer !== '' && answer !== 'ok');
+  return shown.map(tidy).map(shorten).filter((answer) => answer !== '' && answer !== 'ok');
 }
 
 for (const name of PAGES) {
