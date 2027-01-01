@@ -127,6 +127,37 @@ test('knows that a Forth without .version is older', async () => {
   assert.equal(connection.version, 'older than 0.2.15');
 });
 
+// A pretend board with some version of Forth. It remembers what it was asked.
+function pretendBoard(version) {
+  const board = {
+    asked: [],
+    open: async () => {},
+    close: async () => {},
+    send: async (text) => {
+      const line = text.trim();
+      if (line) board.asked.push(line);
+      const answers = { '': ' ok', '.version': `.version risc-v-4th ${version} ok` };
+      const answer = answers[line] ?? `${line} 3C4D ok`;
+      setTimeout(() => board.onData(new TextEncoder().encode(`${answer}\r\n\x11`)));
+    },
+  };
+  return board;
+}
+
+test('finds out the digits at the end of the name of the board', async () => {
+  const connection = new Connection(pretendSerial(FTDI), { makeLink: () => pretendBoard('0.2.22') });
+  await connection.connect();
+  assert.equal(connection.digits, '3C4D');
+});
+
+test('does not ask an older Forth for digits, because a mistake would empty its stack', async () => {
+  const board = pretendBoard('0.2.21');
+  const connection = new Connection(pretendSerial(FTDI), { makeLink: () => board });
+  await connection.connect();
+  assert.equal(connection.digits, '');
+  assert.deepEqual(board.asked, ['.version']);
+});
+
 test('does not disturb a definition that is not finished', async () => {
   await withConnection(async (connection) => {
     const conversation = await connection.connect();

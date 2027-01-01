@@ -266,7 +266,7 @@ class ForthElement extends HTMLElement {
   }
 
   refresh() {
-    const { state } = this.connection;
+    const { state, digits } = this.connection;
     const isOwn = this.boards.name === 'own';
     const { run, stop, board } = this.buttons;
     run.disabled = this.isRunning;
@@ -281,7 +281,9 @@ class ForthElement extends HTMLElement {
     this.led.title = pins?.led ? 'The LED is on' : 'The LED is off';
     this.buttons.press.hidden = !pins?.hasButton;
     this.showIfOld(isOwn && state === 'connected');
-    this.state.textContent = isOwn ? `Your Pico: ${STATES[state]}` : 'Simulated Pico';
+    // The digits are also in the board's USB name, so they say which of two boards this is.
+    const name = state === 'connected' && digits ? `Your Pico ${digits}` : 'Your Pico';
+    this.state.textContent = isOwn ? `${name}: ${STATES[state]}` : 'Simulated Pico';
   }
 }
 

@@ -2,9 +2,11 @@
 
 import { Conversation } from './conversation.js';
 import { SerialLink } from './serial_link.js';
+import { tooOld } from './status.js';
 
 const PATIENCE = 3000;          // milliseconds that Forth may take to answer
 const OLDER = 'older than 0.2.15';   // the first version that can say what it is
+const FIRST_WITH_DIGITS = '0.2.22';   // the first that gives each board a name of its own
 
 export class Connection {
   // serial is navigator.serial, which some browsers do not have. makeLink(port) makes a
@@ -16,6 +18,7 @@ export class Connection {
     this.state = 'disconnected';     // or 'connecting' or 'connected'
     this.reason = '';                // why it is not connected
     this.version = '';               // of Forth, such as 0.2.15, or empty if it is not known
+    this.digits = '';                // the end of the board's USB name, such as 3C4D, if it is known
     this.conversation = null;        // for typing at Forth, while connected
     this.onStray = () => {};         // called with text that is not an answer to a line
     this.listeners = [];
@@ -60,6 +63,7 @@ export class Connection {
     this.link = link;
     try {
       this.version = await this.findVersion(conversation, await this.findForth(conversation));
+      this.digits = await this.findDigits(conversation);
     } catch (problem) {
       conversation.end(problem.message);
       this.link = null;
@@ -92,6 +96,14 @@ export class Connection {
     if (!/ok|stopped/.test(answer)) return '';
     const version = await conversation.typeLine('.version');
     return version.match(/risc-v-4th (\d+\.\d+\.\d+)/)?.[1] ?? OLDER;
+  }
+
+  // A browser does not tell a page the name of the board, but Forth can. An older Forth does
+  // not know CHIP-DIGITS, and a mistake would empty its stack, so do not ask it.
+  async findDigits(conversation) {
+    if (!this.version || tooOld(this.version, FIRST_WITH_DIGITS)) return '';
+    const answer = await conversation.typeLine('base @ hex chip-digits type base !');
+    return answer.match(/^([0-9A-F]{4}) ?ok/)?.[1] ?? '';
   }
 
   isSoon(answer) {

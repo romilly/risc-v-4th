@@ -46,6 +46,13 @@ const LINES = [
   '0 @', '0 0 !', 'frob', 'drop', '-1 execute', '7 .',
 ];
 
+test('tells the page the digits of its chip, and changes nothing', async () => {
+  await withSimulated(async (forth, link, connection) => {
+    assert.equal(connection.digits, '0000');
+    assert.deepEqual(await answers(forth, ['255 .', 'depth .']), ['255 ok\n', '0 ok\n']);
+  });
+});
+
 test('has no I2C devices', async () => {
   await withSimulated(async (forth) => {
     assert.deepEqual(

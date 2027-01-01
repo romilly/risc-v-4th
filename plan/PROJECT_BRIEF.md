@@ -292,7 +292,7 @@ Discussed on 28 December 2026:
 
 Discussed on 30 December 2026. The order is only a suggestion:
 
-1. **A different USB name for each board,** in version 0.2.22 (done), and tried on a Pico 2 and the Pimoroni Explorer on 31 December 2026. The name ends with four digits of the chip's own number, such as `risc-v-4th 3C4D`, so that a browser's list can tell two boards apart.
+1. **A different USB name for each board,** in version 0.2.22 (done), and tried on a Pico 2 and the Pimoroni Explorer on 31 December 2026. The name ends with four digits of the chip's own number, such as `risc-v-4th 3C4D`, so that a PC can tell two boards apart. **Found on 1 January 2027:** Firefox on Linux does not show this name. It prefers the one that Linux has for our test ID, `pid.codes Test PID`. On our own PCs, a udev rule puts that right. An ID of our own should put it right for everyone, because Linux has no name for 1209:F047. Chrome's source code uses the board's own name, but we have not tried it. Once a page has connected to a board, it shows the four digits.
 2. **Words for timing,** the first of the tools below, because they are small and useful for everything else. `how-long`, in `examples/timing.fs`, is a first version. It was tried on the Explorer on 31 December 2026.
 3. **The Pimoroni Explorer.** See below.
 4. **The animator,** which would help students most.

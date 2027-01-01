@@ -22,7 +22,7 @@ There is also a file that [stays on the board](#keep-forth-on-the-board). If you
 
 ## 3. Talk to Forth
 
-1. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose `risc-v-4th`. Four letters or digits come after the name, such as `risc-v-4th 3C4D`.
+1. Open [Forth in your browser](https://romilly.github.io/risc-v-4th/web/), click **Connect** and choose `risc-v-4th`. Four letters or digits come after the name, such as `risc-v-4th 3C4D`. Firefox on Linux may call it `pid.codes Test PID` instead. If so, choose that.
 2. Type `1 2 + .` and press Enter. Forth answers `3 ok`.
 
 Forth is only in the board's working memory, so load it again after you unplug the board.
