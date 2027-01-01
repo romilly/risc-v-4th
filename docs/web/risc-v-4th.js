@@ -6,6 +6,8 @@
 //     7 squared .
 //   </risc-v-4th>
 //
+// If the code prints lines of numbers with commas between them, it draws a chart of them.
+//
 // The text inside is the code to begin with. In HTML, write < as &lt; and & as &amp;.
 //
 //   element.value         get or set the code
@@ -18,6 +20,7 @@
 
 import { usualBoards } from './boards.js';
 import { button, make, tidy } from './dom.js';
+import { Plot, PLOT_STYLES } from './forth-plot.js';
 import { runCode } from './lesson.js';
 import { addText } from './screen.js';
 
@@ -43,7 +46,7 @@ risc-v-4th .forth-problem { color: #ff9384; }
 risc-v-4th form { display: flex; gap: 1ch; margin: 0; }
 risc-v-4th input { flex: 1; min-width: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; }
 risc-v-4th .forth-terminal:focus-within { outline: 2px solid #ffc46b; outline-offset: 2px; }
-`;
+${PLOT_STYLES}`;
 
 const STATES = { connected: 'connected', connecting: 'connecting...', disconnected: 'not connected' };
 
@@ -107,13 +110,15 @@ class ForthElement extends HTMLElement {
     this.prompt.append('>', this.input);
     this.terminal = make('div', 'forth-terminal');
     this.terminal.append(this.screen, this.prompt);
-    this.replaceChildren(this.editor, bar, this.terminal);
+    this.plot = new Plot();
+    this.replaceChildren(this.editor, bar, this.terminal, this.plot.node);
 
     run.addEventListener('click', () => this.run());
     stop.addEventListener('click', () => this.stop());
     reset.addEventListener('click', () => {
       this.editor.value = this.start;
       this.screen.replaceChildren();
+      this.plot.clear();
     });
     board.addEventListener('click', () => this.changeBoard());
     this.connectPress(press);
@@ -161,6 +166,7 @@ class ForthElement extends HTMLElement {
 
   async run() {
     this.screen.replaceChildren();
+    this.plot.clear();
     const problem = await this.work(async () => {
       const conversation = await this.connection.connect();
       await runCode(conversation, { source: this.value, needs: this.needs },
@@ -179,6 +185,7 @@ class ForthElement extends HTMLElement {
     await this.work(async () => {
       const conversation = await this.connection.connect();
       this.write(`> ${line}\n`, 'typed');
+      this.plot.begin();
       if (/^\s*bye\s*$/i.test(line)) throw new Error('That would stop Forth until you load it again.');
       await conversation.typeLine(line, (text) => this.write(text));
     });
@@ -222,6 +229,7 @@ class ForthElement extends HTMLElement {
   write(text, kind = 'answer') {
     addText(this.screen, text, (part) => make('span', `forth-${kind}`, part));
     this.terminal.scrollTop = this.terminal.scrollHeight;
+    if (kind === 'answer') this.plot.add(text);
   }
 
   // Select a line of the code, to show where a mistake is.

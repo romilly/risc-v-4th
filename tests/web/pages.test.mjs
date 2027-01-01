@@ -10,7 +10,7 @@ import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
 
-const PAGES = ['two-minute-tutorial', 'five-minute-tutorial', 'machine-code', 'blink', 'button', 'pins', 'timer', 'random',
+const PAGES = ['two-minute-tutorial', 'five-minute-tutorial', 'machine-code', 'blink', 'button', 'pins', 'timer', 'random', 'plot',
   'look-around', 'assembly-language', 'watch-forth'];
 const ANIMATED = ['watch-forth'];
 

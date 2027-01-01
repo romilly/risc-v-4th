@@ -30,6 +30,8 @@ Browsers only allow this on pages whose address begins with `https://` or `http:
 - **Start again** puts back your code. It does not make Forth forget anything.
 - The prompt under the code is for trying things. The stack and all the words are still there after the code has run.
 
+If a program prints lines of numbers with commas between them, a [chart](plot.md) of them appears under the prompt.
+
 All the elements on a page use the same board.
 
 ## Give a step the words that it needs
