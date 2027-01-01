@@ -2,7 +2,8 @@
 // forth-plot.js does the drawing.
 //
 // A line of numbers has a comma between them, such as 12 , 34. One number needs a comma after
-// it, so that a program that only prints numbers does not become a chart by accident.
+// it, so that a program that only prints numbers does not become a chart by accident. Just
+// before the numbers, a line such as temperature , humidity gives the columns names.
 
 const NUMBER = '-?\\d+(?:\\.\\d*)?(?:[eE][+-]?\\d+)?';
 // Forth may say ok at the end.
@@ -10,6 +11,8 @@ const ROW = new RegExp(`^\\s*${NUMBER}(?:\\s*,\\s*${NUMBER})*\\s*(,?)\\s*(?:ok)?
 
 // More than this would be too close together to see, and a program may never stop.
 export const MOST_ROWS = 500;
+// All of these can be saved in a file.
+export const MOST_SAVED = 100_000;
 const LONGEST_LINE = 1000;
 
 function numbersIn(line) {
@@ -18,11 +21,25 @@ function numbersIn(line) {
   return numbers.every(Number.isFinite) ? numbers : null;
 }
 
+// A line of words with commas between them may name the columns. Return the names, or null.
+function namesIn(line) {
+  const parts = line.replace(/\s*\bok\s*$/, '').split(',').map((part) => part.trim());
+  if (parts.length < 2) return null;
+  if (parts.at(-1) === '') parts.pop();         // one name needs a comma after it, as one number does
+  return parts.every((part) => part !== '') ? parts : null;
+}
+
 export class PlotReader {
-  rows = [];                    // one list of numbers for each line
-  first = 1;                    // the line number of the first row that is kept
+  saved = [];                   // one list of numbers for each line of this chart
+  count = 0;                    // how many lines there have been, with any that were too old to keep
+  names = null;                 // of the columns
+  nextNames = null;             // names that have no numbers yet
   partial = '';                 // a line that has not ended yet
   isNew = false;
+
+  // The rows to draw, and the line number of the first of them.
+  get rows() { return this.saved.slice(-MOST_ROWS); }
+  get first() { return this.count - Math.min(this.saved.length, MOST_ROWS) + 1; }
 
   // Something else is going to run. Keep the chart until there are numbers for another.
   begin() {
@@ -32,25 +49,39 @@ export class PlotReader {
 
   // Read some more text. Return whether there are more rows.
   add(text) {
+    const before = this.count;
     const lines = (this.partial + text).split('\n');
     this.partial = lines.pop().slice(0, LONGEST_LINE);
-    const rows = lines.map(numbersIn).filter((row) => row !== null);
-    for (const row of rows) this.addRow(row);
-    return rows.length > 0;
+    for (const line of lines) this.addLine(line);
+    return this.count !== before;
+  }
+
+  addLine(line) {
+    const numbers = numbersIn(line);
+    if (numbers) this.addRow(numbers);
+    else if (!/^\s*(?:ok)?\s*$/.test(line)) this.nextNames = namesIn(line);
   }
 
   addRow(row) {
-    if (this.isNew || row.length !== this.rows[0]?.length) {
-      this.rows = [];
-      this.first = 1;
+    const names = this.nextNames?.length === row.length ? this.nextNames : null;
+    this.nextNames = null;
+    if (this.isNew || names || row.length !== this.saved[0]?.length) {
+      this.saved = [];
+      this.count = 0;
+      this.names = names;
       this.isNew = false;
     }
-    this.rows.push(row);
-    if (this.rows.length > MOST_ROWS) {
-      this.rows.shift();
-      this.first += 1;
-    }
+    this.saved.push(row);
+    this.count += 1;
+    // Taking out many at once is much quicker than one each time.
+    if (this.saved.length > MOST_SAVED) this.saved.splice(0, MOST_SAVED / 10);
   }
+}
+
+// Return the text of a file for a spreadsheet: lines of values with commas between them.
+export function csv(names, rows) {
+  const quoted = names?.map((name) => (name.includes('"') ? `"${name.replaceAll('"', '""')}"` : name));
+  return [...(quoted ? [quoted] : []), ...rows].map((row) => `${row.join(',')}\r\n`).join('');
 }
 
 // Return a round number, 1, 2 or 5 times a power of ten, that divides a distance into a few steps.

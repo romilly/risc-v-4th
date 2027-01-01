@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chart, MOST_ROWS, PlotReader, ticks } from '../../docs/web/plot.js';
+import { chart, csv, MOST_ROWS, MOST_SAVED, PlotReader, ticks } from '../../docs/web/plot.js';
 import { withForth } from './qemu_link.mjs';
 
 function rowsIn(...pieces) {
@@ -48,6 +48,63 @@ test('keeps the latest lines, and remembers their numbers', () => {
   assert.equal(reader.rows.length, MOST_ROWS);
   assert.equal(reader.first, 11);
   assert.deepEqual(reader.rows[0], [11]);
+});
+
+function read(text) {
+  const reader = new PlotReader();
+  reader.add(text);
+  return reader;
+}
+
+test('a line of words just before the numbers names the columns', () => {
+  assert.deepEqual(read('temperature , wind speed\n21 , 4\n22 , 5\n').names, ['temperature', 'wind speed']);
+  assert.deepEqual(read('rolls ,\n21 ,\n').names, ['rolls']);
+  assert.equal(read('21 , 4\n').names, null);
+});
+
+test('the names may be printed by a line of their own, so that ok comes next', () => {
+  assert.deepEqual(read('a , b\nok\n1 , 2\n').names, ['a', 'b']);
+  assert.deepEqual(read('a , b ok\n\n1 , 2\n').names, ['a', 'b']);
+  const reader = read('a , b\nok\n');
+  reader.begin();
+  reader.add('1 , 2\n');
+  assert.deepEqual(reader.names, ['a', 'b']);
+});
+
+test('other words are not names', () => {
+  for (const text of ['a , b , c\n', 'a\n', 'a , , b\n', 'a , b\nStarting\n']) {
+    assert.equal(read(`${text}1 , 2\n`).names, null, text);
+  }
+});
+
+test('words that do not fit the columns leave the chart alone', () => {
+  const reader = read('a , b\n1 , 2\nhot, dry, and windy\n3 , 4\n');
+  assert.deepEqual(reader.rows, [[1, 2], [3, 4]]);
+  assert.deepEqual(reader.names, ['a', 'b']);
+});
+
+test('new names begin a new chart, and a chart without names forgets the old ones', () => {
+  const reader = read('a , b\n1 , 2\nc , d\n3 , 4\n');
+  assert.deepEqual(reader.rows, [[3, 4]]);
+  assert.deepEqual(reader.names, ['c', 'd']);
+  reader.begin();
+  reader.add('5 , 6\n');
+  assert.equal(reader.names, null);
+});
+
+test('every line is kept for saving, up to a limit', () => {
+  const reader = new PlotReader();
+  for (let i = 1; i <= MOST_ROWS * 3; i += 1) reader.add(`${i},\n`);
+  assert.equal(reader.saved.length, MOST_ROWS * 3);
+  for (let i = MOST_ROWS * 3 + 1; i <= MOST_SAVED + 1; i += 1) reader.add(`${i},\n`);
+  assert(reader.saved.length <= MOST_SAVED && reader.saved.length > MOST_SAVED / 2);
+  assert.deepEqual(reader.saved.at(-1), [MOST_SAVED + 1]);
+  assert.equal(reader.first + reader.rows.length - 1, MOST_SAVED + 1);
+});
+
+test('numbers are saved as a spreadsheet expects', () => {
+  assert.equal(csv(['time', 'a "b" c'], [[1, -2.5], [3, 4]]), 'time,"a ""b"" c"\r\n1,-2.5\r\n3,4\r\n');
+  assert.equal(csv(null, [[1], [2]]), '1\r\n2\r\n');
 });
 
 test('reads what Forth prints', async () => {

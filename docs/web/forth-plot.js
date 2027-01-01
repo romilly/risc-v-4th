@@ -1,7 +1,7 @@
 // Draws a chart of the numbers that Forth prints. plot.js finds them, and does the arithmetic.
 
-import { make } from './dom.js';
-import { chart, MOST_COLUMNS, PlotReader } from './plot.js';
+import { button, make } from './dom.js';
+import { chart, csv, MOST_COLUMNS, PlotReader } from './plot.js';
 
 const HEIGHT = 240;
 const FEW_ROWS = 40;            // with no more than this, mark each point
@@ -15,7 +15,8 @@ export const PLOT_STYLES = `
 .forth-plot .forth-here { stroke: #6c777f; }
 .forth-plot polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .forth-plot circle { stroke: #fff; stroke-width: 2; }
-.forth-plot .forth-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; padding: 0 0.3rem; font-variant-numeric: tabular-nums; }
+.forth-plot .forth-under { display: flex; align-items: center; gap: 1rem; }
+.forth-plot .forth-key { flex: 1; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; padding: 0 0.3rem; font-variant-numeric: tabular-nums; }
 .forth-plot .forth-key span::before { content: ""; display: inline-block; width: 1rem; height: 3px; margin-right: 0.4rem; vertical-align: middle; background: var(--line); }
 `;
 const COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
@@ -36,8 +37,12 @@ export class Plot {
     this.node = make('figure', 'forth-plot');
     this.node.hidden = true;
     this.picture = shape('svg', { role: 'img' });
-    this.key = make('figcaption', 'forth-key');
-    this.node.append(this.picture, this.key);
+    this.key = make('div', 'forth-key');
+    const save = button('save', 'Save the numbers');
+    save.addEventListener('click', () => this.save());
+    const under = make('figcaption', 'forth-under');
+    under.append(this.key, save);
+    this.node.append(this.picture, under);
     this.picture.addEventListener('pointermove', (event) => {
       this.pointer = event.clientX - this.picture.getBoundingClientRect().left;
       this.drawSoon();
@@ -57,6 +62,16 @@ export class Plot {
   clear() {
     this.reader = new PlotReader();
     this.drawSoon();
+  }
+
+  // Give the browser a file to put with its downloads.
+  save() {
+    const { names, saved } = this.reader;
+    const link = make('a');
+    link.href = URL.createObjectURL(new Blob([csv(names, saved)], { type: 'text/csv' }));
+    link.download = 'forth-numbers.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);   // after the browser has read it
   }
 
   // Forth can print hundreds of lines before the browser next changes the screen.
@@ -109,13 +124,13 @@ export class Plot {
 
   // Say what the numbers in one line are. This is also the key to the colours.
   describe(row) {
-    const { rows, first } = this.reader;
+    const { rows, first, names } = this.reader;
     const numbers = rows[row].slice(0, MOST_COLUMNS).map((number, i) => {
-      const part = make('span', '', String(number));
+      const part = make('span', '', names ? `${names[i]} ${number}` : String(number));
       part.style.setProperty('--line', COLOURS[i]);
       return part;
     });
     this.key.replaceChildren(`Line ${first + row}:`, ...numbers);
-    if (rows[row].length > MOST_COLUMNS) this.key.append(`Only the first ${MOST_COLUMNS} numbers are drawn.`);
+    if (rows[row].length > MOST_COLUMNS) this.key.append(`Only the first ${MOST_COLUMNS} columns are drawn.`);
   }
 }

@@ -32,9 +32,39 @@ ok
 - The numbers along the bottom count the lines.
 - Point at the chart to see the numbers in any line.
 
+## Name the columns
+
+Print a line of names just before the numbers, with a comma between them. Then the chart says what each colour means:
+
+```forth
+: heading ." number , square , cube" cr ;
+: powers heading 6 1 do i . ." , " i dup * . ." , " i dup dup * * . cr loop ;
+powers
+```
+
+Forth answers:
+
+```text
+number , square , cube
+1 , 1 , 1
+2 , 4 , 8
+3 , 9 , 27
+4 , 16 , 64
+5 , 25 , 125
+ok
+```
+
+There must be as many names as there are numbers in a line. If a program prints new names later, they begin a new chart.
+
+## Save the numbers
+
+Click **Save the numbers**, under the chart, to put them in a file that a spreadsheet can open. It is called `forth-numbers.csv`, and your browser puts it with your other downloads. Any names are in its first line.
+
+It has every line that the program has printed for this chart, and not only the ones that are drawn. If there are more than 100,000, the oldest are left out.
+
 ## Draw one number at a time
 
-If there is only one number in each line, put a comma after it. Without one, there is no chart, because many programs print numbers that nobody wants to draw.
+If there is only one number in each line, put a comma after it. Without one, there is no chart, because many programs print numbers that nobody wants to draw. A name for it needs a comma too: `." rolls ," cr`.
 
 This rolls a die 600 times, and counts how often each number comes up:
 
@@ -69,12 +99,12 @@ The chart is drawn while your program is running. This begins at 0, and moves up
 : wander 0 swap 0 do 11 random 5 - + dup . ." ," cr 20 ms loop drop ;
 ```
 
-Run it, and then type `300 wander` at the prompt. You can click **Stop** before it finishes. A chart keeps the last 500 lines.
+Run it, and then type `300 wander` at the prompt. You can click **Stop** before it finishes. The chart shows the last 500 lines.
 
 ## If there is no chart
 
 - There must be at least two lines of numbers.
-- Nothing else can be in the line, except for the `ok` at the end. Words or units stop it from being drawn. Lines without numbers do no harm.
+- Nothing else can be in the line, except for the `ok` at the end. Words or units stop it from being drawn. Other lines without numbers do no harm.
 - Use base 10. Numbers like `1F` are not drawn.
 - [Floating-point numbers](floating-point.md) work too, when `f.` prints them.
 - A line with more numbers than the one before, or fewer, begins a new chart.
