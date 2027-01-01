@@ -74,7 +74,7 @@ This builds an image with one word in it. In the project's folder, start Forth w
 
 ```text
 > include src/risc_v_4th/metacompiler/image.fs
-src/risc_v_4th/metacompiler/image.fs: 232 lines loaded
+src/risc_v_4th/metacompiler/image.fs: 235 lines loaded
 > also assembler
 ok
 ```
@@ -114,7 +114,7 @@ Here is every byte. RISC-V puts the lowest byte of a cell first, so `00200000` i
 | Bytes | Meaning |
 |---|---|
 | `00000000` | the link to the word before. This is the first one, so there is none |
-| `00` | flags. 1 would mean that the word is immediate |
+| `00` | flags. 1 would mean that the word is immediate, and 2 that it only works inside a definition. 3 is both |
 | `06` | the length of the name |
 | `646F75626C65` | the name: d, o, u, b, l, e |
 | `00200000` | the code field: this word is a definition, so `enter` runs it |

@@ -30,7 +30,7 @@ label created_code
 \ DOES> ( -- ) give the newest word, which CREATE has just made, an action. The
 \ action is the rest of the definition that DOES> is in. So this puts the address
 \ of the rest in the new word's spare cell, and then returns, as EXIT does.
-header DOES>
+header DOES> compile-only
 label does
 code-field
   a0 to newest_header load,
@@ -65,11 +65,11 @@ label run_action
 
 \ ; ( -- ) finish a definition. This is immediate, so it runs while the rest of
 \ the definition is being compiled.
-: ; ['] exit , reveal [ ; immediate
+: ; ['] exit , reveal [ ; immediate compile-only
 
 \ RECURSE ( -- ) compile the word that is being defined into its own definition.
 \ Its name cannot be used for this, because it cannot be found until the end.
-: RECURSE newest-word , ; immediate
+: RECURSE newest-word , ; immediate compile-only
 
 \ newest-word ( -- word ) the address of the code field of the newest word.
 internal newest-word
@@ -87,11 +87,21 @@ code-field
 header IMMEDIATE
 label immediate
 code-field
+  t2 immediate-flag li,
+label set_flag              \ set the bit in t2
   t0 to newest_header load,
   t1 header-flags t0 lbu,
-  t1 t1 immediate-flag ori,
+  t1 t1 t2 or,
   t1 header-flags t0 sb,
   to next j,
+
+\ COMPILE-ONLY ( -- ) say that the newest word only works inside a definition. If it is
+\ used at the prompt, Forth reports a mistake.
+header COMPILE-ONLY
+label compile_only
+code-field
+  t2 compile-only-flag li,
+  to set_flag j,
 
 \ ' ( -- word ) take a name from the line, and find the word that it belongs to.
 : ' find-name drop ;
@@ -102,7 +112,7 @@ code-field
 \ the word's address, and then the word that compiles it.
 : POSTPONE
   find-name 0< if ['] lit , , ['] , then
-  , ; immediate
+  , ; immediate compile-only
 
 \ find-name ( -- word 1|-1 ) take a name from the line, and look for it. The
 \ number is 1 for an immediate word, and -1 for any other. If there is no such

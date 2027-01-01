@@ -103,6 +103,7 @@ There is no `PAD`. No memory is read-only.
 - A definition is a list of addresses, in the same memory as data.
 - While compiling, `IF`, `BEGIN` and `DO` each keep one address on the data stack.
 - A word cannot be found until its `;`. `DOES>` does not change that.
+- `COMPILE-ONLY ( -- )` marks the newest word, as `IMMEDIATE` does. If someone uses it at the prompt, Forth says that it only works inside a definition. It is not a standard word, but some other Forths have it.
 
 ## Mistakes that Forth reports
 
@@ -113,6 +114,7 @@ After these, it empties both stacks, abandons any unfinished definition and wait
 | A name that is not a word or a number, also after `'`, `[']` or `POSTPONE` | the name and `?` |
 | `'` or `POSTPONE` at the end of a line, with no name | `?` |
 | Taking too much from the data stack | `stack underflow`. This is checked only after each word that is typed, not inside a definition |
+| A word such as `IF`, `DO`, `."` or `R>` at the prompt | the name and `only works inside a definition` |
 | `ABORT"` with a true flag | its own message |
 | Using an address where there is no memory, or that cannot be changed | `bad address` |
 | Using a cell at an address that is not a multiple of 4. QEMU allows this. `,` needs `ALIGN` first if you have used `C,` or `ALLOT` | `address is not a multiple of 4` |
@@ -137,15 +139,12 @@ Forth makes few checks, so that its code stays short and easy to read.
 | A flag used as a number, or any other wrong type | it is treated as a number |
 | `:` or `CREATE` with no name | makes a word that cannot be found. After `:`, Forth is compiling until you type `;` |
 | `>IN` set beyond the end of the line | the rest of the line is ignored |
-| `IF`, `BEGIN`, `S"` and similar words at the prompt | they add to the dictionary, and may leave an address on the stack |
 | `'` used on such a word | gives its address as usual |
-| `DOES>` at the prompt | damages the newest word, and ignores the rest of the line |
 | `RECURSE` after `DOES>` | runs the whole word again, not just the part after `DOES>` |
 | `IMMEDIATE` after a word with no name | marks that word |
 
 **These can damage Forth or stop it.** If it stops answering, load it again.
 
-- Using `R>`, `DO` or `LOOP` at the prompt.
 - `I`, `J`, `LEAVE` or `UNLOOP` outside a loop, or `EXIT` from a loop without `UNLOOP`.
 - `PICK` with a number that is not less than the number of items below it.
 - Taking too much from the return stack, or filling either stack or the dictionary.

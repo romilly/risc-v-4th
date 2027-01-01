@@ -117,6 +117,8 @@ A word that is being defined is not linked into its vocabulary until `;`. The st
 
 **Decided:** an unknown word prints its name and `?`, empties the stacks and returns to the prompt. Check for stack underflow after each word that is typed, but not inside definitions. That is normal for Forth, and keeps the primitives short. A wrong address can still crash the system, so the tests need a time limit.
 
+**Added on 1 January 2027, in version 0.2.26:** a word such as `do` or `."` says that it only works inside a definition if it is used at the prompt. Before that, it added to the dictionary and said `ok`, or damaged the return stack. Each word's header has a flag for this, set by `COMPILE-ONLY`, and `INTERPRET` checks it. The File-Access words in the standard need an `S"` that works at the prompt too, so that will have to change when we add files.
+
 ### 7. Board and memory
 
 **Decided:** use only the 520 KB of SRAM, so that one kernel runs on both a Pico 2 and a Pico Plus 2 W, and we can leave out COIL's PSRAM code. Work began on a Pico Plus 2 W. On 27 December 2026 it moved to a Pico 2, because its header pins hold the wires more firmly. The kernel did not have to change. A Pico W cannot, because its RP2040 chip has only Arm cores.

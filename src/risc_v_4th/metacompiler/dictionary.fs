@@ -23,6 +23,8 @@ label leave_search_result
   tos 0 li,
   to next j,
 label leave_word
+  t0 to found_header la,    \ INTERPRET looks at its flags
+  a0 0 t0 sw,
   to find_code_field call,
   t0 0 psp sw,
   t0 header-flags a0 lbu,
@@ -33,6 +35,10 @@ label leave_word
 label word_is_not_immediate
   tos -1 li,
   to next j,
+
+\ The header of the last word that was found.
+label found_header
+  0 ,
 
 \ find_code_field: put the address of a word's code field in t0. Its header is at
 \ a0. The code field comes after the name, at the next multiple of 4.

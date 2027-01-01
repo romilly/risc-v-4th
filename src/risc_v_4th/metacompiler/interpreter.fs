@@ -84,11 +84,13 @@ address-of variable_code
 word-cell unknown-name
 
 \ INTERPRET ( -- ) deal with each word in the rest of the line. Run it, or add it
-\ to the definition if Forth is compiling. Immediate words are always run. If a
-\ name is not in the dictionary, it should be a number.
+\ to the definition if Forth is compiling. Immediate words are always run, but some
+\ words only work inside a definition. If a name is not in the dictionary, it should be
+\ a number.
 : INTERPRET
   begin parse-name dup while
     over over find-in-order dup if
+      state @ 0= found-compile-only and if drop drop only-inside then
       >r >r drop drop r> r>             ( word 1|-1 )
       \ The number is -1, which has every bit set, unless the word is immediate. So
       \ this is true only for a word that must be compiled.
@@ -111,6 +113,14 @@ word-cell unknown-name
 \ unknown-name ( address length -- ) report a name that Forth does not know, and
 \ return to the prompt.
 :internal unknown-name type s"  ?" type cr abort ;
+
+\ found-compile-only ( -- flag ) does the word that was just found only work inside a
+\ definition? 2 is its flag for that: see image.fs.
+:internal found-compile-only address-of found_header @ c@ 2 and ;
+
+\ only-inside ( address length -- ) report a word that was used at the prompt, but only
+\ works inside a definition, and return to the prompt.
+:internal only-inside type s"  only works inside a definition" type cr abort ;
 
 \ EVALUATE ( address length -- ) interpret some text as if it were a line, then
 \ carry on with the line that was being interpreted before.

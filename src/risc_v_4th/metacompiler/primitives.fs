@@ -20,7 +20,7 @@ label enter
   to next j,
 
 \ EXIT ( -- ) go back to the thread that called this one.
-header EXIT
+header EXIT compile-only
 label exit
 code-field
 label exit_code
@@ -139,7 +139,7 @@ code-field
   to next j,
 
 \ >R ( x -- ) move the top item to the return stack.
-header >R
+header >R compile-only
 label to_r
 code-field
   rsp rsp -4 addi,
@@ -149,7 +149,7 @@ code-field
   to next j,
 
 \ R> ( -- x ) move the top item back from the return stack.
-header R>
+header R> compile-only
 label r_from
 code-field
   psp psp -4 addi,
@@ -159,7 +159,7 @@ code-field
   to next j,
 
 \ R@ ( -- x ) copy the top item of the return stack.
-header R@
+header R@ compile-only
 label r_fetch
 code-field
 label r_fetch_code
@@ -187,7 +187,7 @@ code-field
   to next j,
 
 \ LEAVE ( -- ) end the loop now.
-header LEAVE
+header LEAVE compile-only
 label leave
 code-field
   ip loop-end rsp lw,
@@ -198,17 +198,17 @@ label unloop_code
   rsp rsp loop-size addi,
   to next j,
 
-header UNLOOP
+header UNLOOP compile-only
 label unloop
 address-of unloop_code
 
 \ I ( -- index )
-header I
+header I compile-only
 label loop_index
 address-of r_fetch_code     \ the index is on top of the return stack
 
 \ J ( -- index ) the index of the loop that this loop is inside.
-header J
+header J compile-only
 label outer_loop_index
 code-field
   psp psp -4 addi,

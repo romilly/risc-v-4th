@@ -6,18 +6,20 @@
 
 \ LITERAL takes a number while compiling, and compiles it. The new word then
 \ gives that number. LIT is the kernel's word that comes before a number.
-: literal postpone lit , ; immediate
+\ It only works inside a definition, as do many of the words below. COMPILE-ONLY marks them,
+\ so that Forth can say so if they are used at the prompt.
+: literal postpone lit , ; immediate compile-only
 
 \ ['] name gives the address of a word that is already known while compiling.
-: ['] ' postpone literal ; immediate
+: ['] ' postpone literal ; immediate compile-only
 
 \ Decisions. IF compiles a branch before anyone knows where it should go. So it
 \ leaves a cell empty after the branch, and keeps the address of that cell on the
 \ stack. THEN fills the cell in. ELSE ends the first part with a branch of its
 \ own, which jumps over the second part.
-: if postpone 0branch here 0 , ; immediate
-: then here swap ! ; immediate
-: else postpone branch here 0 , swap postpone then ; immediate
+: if postpone 0branch here 0 , ; immediate compile-only
+: then here swap ! ; immediate compile-only
+: else postpone branch here 0 , swap postpone then ; immediate compile-only
 
 \ Loops that repeat until a flag changes. BEGIN keeps the address to go back to on
 \ the stack, and UNTIL compiles a branch to it.
@@ -25,11 +27,11 @@
 \   BEGIN ... flag WHILE ... REPEAT   stops in the middle if the flag is false
 \   BEGIN ... AGAIN                   never stops by itself, but Ctrl-C or EXIT ends it
 \ WHILE is like an IF inside the loop, and REPEAT ends both.
-: begin here ; immediate
-: until postpone 0branch , ; immediate
-: while postpone if swap ; immediate
-: again postpone branch , ; immediate
-: repeat postpone again postpone then ; immediate
+: begin here ; immediate compile-only
+: until postpone 0branch , ; immediate compile-only
+: while postpone if swap ; immediate compile-only
+: again postpone branch , ; immediate compile-only
+: repeat postpone again postpone then ; immediate compile-only
 
 \ Loops that count.
 \   limit first DO ... LOOP           adds 1 each time
@@ -37,9 +39,9 @@
 \ The kernel's word (DO) is followed by a cell for the address of the loop's end,
 \ which LEAVE uses. DO keeps two addresses on the stack: that cell, which +LOOP fills
 \ in, and the place that the loop goes back to.
-: do postpone (do) here 0 , here ; immediate
-: +loop postpone (+loop) , here swap ! ; immediate
-: loop 1 postpone literal postpone +loop ; immediate
+: do postpone (do) here 0 , here ; immediate compile-only
+: +loop postpone (+loop) , here swap ! ; immediate compile-only
+: loop 1 postpone literal postpone +loop ; immediate compile-only
 
 \ Data space. A cell takes 4 bytes, and must be at a multiple of 4. A character
 \ takes 1 byte.
@@ -120,17 +122,17 @@
   postpone 2dup postpone = postpone rot postpone rot
   postpone (do) here 0 ,
   postpone if postpone leave postpone then
-  here ; immediate
+  here ; immediate compile-only
 
 \ Choose by a number.
 \   n CASE  1 OF ... ENDOF  2 OF ... ENDOF  ...  ENDCASE
 \ Each OF is an IF, and each ENDOF is an ELSE. ENDCASE needs a THEN for every one of
 \ them, so CASE puts 0 on the stack to mark where they begin. If nothing matches, the
 \ number is still there at ENDCASE, which drops it.
-: case 0 ; immediate
-: of postpone over postpone = postpone if postpone drop ; immediate
-: endof postpone else ; immediate
-: endcase postpone drop begin ?dup while postpone then repeat ; immediate
+: case 0 ; immediate compile-only
+: of postpone over postpone = postpone if postpone drop ; immediate compile-only
+: endof postpone else ; immediate compile-only
+: endcase postpone drop begin ?dup while postpone then repeat ; immediate compile-only
 
 \ Numbers that take two cells, with the high half on top.
 : dnegate ( low high -- low high ) invert swap negate swap over 0= - ;
@@ -171,7 +173,7 @@
 \ Characters and number bases.
 : bl ( -- char ) 32 ;
 : char ( "name" -- char ) parse-name drop c@ ;
-: [char] ( "name" -- ) char postpone literal ; immediate
+: [char] ( "name" -- ) char postpone literal ; immediate compile-only
 : spaces ( n -- ) begin dup 0 > while space 1- repeat drop ;
 : decimal ( -- ) 10 base ! ;
 : hex ( -- ) 16 base ! ;
@@ -241,15 +243,15 @@ create word-text 256 allot
   [char] " parse dup >r
   here >r text, align
   postpone then
-  r> postpone literal r> postpone literal ; immediate
-: ." ( "text" -- ) postpone s" postpone type ; immediate
+  r> postpone literal r> postpone literal ; immediate compile-only
+: ." ( "text" -- ) postpone s" postpone type ; immediate compile-only
 
 \ This prints its text at once, even inside a definition.
 : .( ( "text" -- ) [char] ) parse type ; immediate
 
 \ Stop with a message if a flag is true. The message is the text up to a quote.
 : abort" ( "text" -- )
-  postpone if postpone ." postpone cr postpone abort postpone then ; immediate
+  postpone if postpone ." postpone cr postpone abort postpone then ; immediate compile-only
 
 \ Vocabularies. A vocabulary is a cell that points to its newest word. New words go
 \ into the current one, which at first is the one that holds all the usual words.

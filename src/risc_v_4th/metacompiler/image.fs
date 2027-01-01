@@ -152,16 +152,19 @@ decimal
 13 constant return-key
 127 constant delete-key
 
-\ Where each part is in a header, and the flag for a word that runs even when Forth is
-\ compiling. HEADER explains the layout.
+\ Where each part is in a header. HEADER explains the layout. Then the flags: one for a
+\ word that runs even when Forth is compiling, and one for a word that only works inside
+\ a definition.
 -4 constant header-link
 0 constant header-flags
 1 constant header-length
 2 constant header-name
 1 constant immediate-flag
+2 constant compile-only-flag
 
-\ Make the newest word immediate.
-: make-immediate ( -- ) immediate-flag last-header @ image-offset @ - c! ;
+\ Set a flag in the header of the newest word.
+: set-flag ( flag -- ) last-header @ image-offset @ - dup c@ rot or swap c! ;
+: compile-only ( -- ) compile-only-flag set-flag ;
 
 \ The compiler for the new kernel. It turns a definition into a list of addresses, as
 \ Forth's own compiler does, but they are the addresses of words in the new kernel. It
@@ -225,7 +228,7 @@ previous definitions
 
 \ Define a word in the new kernel, with a header or without one. These must come last in
 \ this file, because they take the place of the usual words from here on.
-: immediate make-immediate ;
+: immediate immediate-flag set-flag ;
 : :internal ( "name" -- ) internal compile-body ;
 : : ( "name" -- ) header compile-body ;
 
