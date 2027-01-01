@@ -84,7 +84,7 @@ It starts with 0 on the stack. `while` carries on with the loop if the number th
 
 ## Play the game
 
-Click **Run**, then watch the LED. When it comes on, press **Button on pin 15** as fast as you can:
+Click **Run**, then watch the LED. When it comes on, press the button on pin 15, above the prompt, as fast as you can:
 
 ```forth
 variable best

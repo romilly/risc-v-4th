@@ -134,7 +134,7 @@ class AnimatorElement extends HTMLElement {
     this.editor.rows = this.editor.value.split('\n').length + 1;
     this.editor.spellcheck = false;
     this.editor.setAttribute('aria-label', 'Forth to watch. The last line is the one that is shown running');
-    this.buttons = { step: button('step', 'Step'), play: button('play', 'Play'), reset: button('reset', 'Start again'), press: button('press', 'Button on pin 15') };
+    this.buttons = { step: button('step', 'Step'), play: button('play', 'Play'), reset: button('reset', 'Start again'), press: button('press', '') };
     this.led = make('span', 'animator-led', 'LED');
     this.speed = make('input');
     Object.assign(this.speed, { type: 'range', min: 0, max: DELAYS.length - 1, value: USUAL_SPEED });
@@ -242,7 +242,7 @@ class AnimatorElement extends HTMLElement {
     const { press } = this.buttons;
     press.hidden = !pins?.hasButton;
     press.setAttribute('aria-pressed', String(this.isPressed));
-    press.title = this.isPressed ? 'Click to let go' : 'Click to press it, and again to let go';
+    press.textContent = this.isPressed ? 'Click to let go of the button' : 'Click to press the button';
   }
 
   say(text, isProblem = false) {

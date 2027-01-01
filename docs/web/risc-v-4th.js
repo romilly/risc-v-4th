@@ -94,7 +94,7 @@ class ForthElement extends HTMLElement {
 
     this.buttons = {
       run: button('run', 'Run'), stop: button('stop', 'Stop'), reset: button('reset', 'Start again'),
-      board: button('board', ''), press: button('press', 'Button on pin 15'),
+      board: button('board', ''), press: button('press', 'Hold down: button on pin 15'),
     };
     this.led = make('span', 'forth-led', 'LED');
     this.state = make('span', 'forth-state');
