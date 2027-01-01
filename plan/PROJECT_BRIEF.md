@@ -324,6 +324,37 @@ Tasks that take turns, as Brad Rodriguez [describes](https://www.bradrodriguez.c
 - Tasks that share a display or I2C must wait for each other.
 - A word that `EVERY` runs must not use `PAUSE`.
 
+### Files on an SD card
+
+Romilly asked for this on 1 January 2027. Nothing is built yet. It comes after plotting, and after the animator in the course player. Programs and data would be kept in files on a card that a PC can read too. Blocks in flash stay as they are.
+
+**The hardware** is Romilly's Adafruit PiCowBell, an [Adalogger](https://learn.adafruit.com/adafruit-picowbell-adalogger-for-pico/pinouts). According to Adafruit:
+
+- The micro SD card uses GP16 (from the card), GP17 (selects it), GP18 (clock) and GP19 (to the card). Forth uses none of these.
+- It can say whether a card is in the slot, on GP15, but only if a jumper is soldered. Leave that alone, because our button examples use GP15.
+- It also has a PCF8523 clock on GP4 and GP5, which are our usual I2C pins, at address 68 in hexadecimal. That could give files their dates. It needs a CR1220 battery.
+
+**What must change in Forth:** those pins belong to the chip's first SPI controller, SPI0, and `spi_pico.fs` only uses SPI1. The display is on SPI1, so both must work at once. A card must also be started slowly, at no more than 400 kHz, and `spi-speed` cannot go below 1 MHz.
+
+**Decided on 1 January 2027:**
+
+1. **The format is FAT32,** which PCs use on cards of up to 32 GB. It is more work than a format of our own, but files can be moved to and from a PC, and a logger's data can go straight into a spreadsheet. Blocks on the card would be much simpler, but no PC could read them without our help.
+2. **The words are** the File-Access words of Forth 2012, such as `OPEN-FILE`, `READ-LINE`, `WRITE-LINE` and `INCLUDED`, with only the ones that we need to begin with. First see how `INCLUDE` would fit with the `forth` command on the PC, which has its own.
+3. **It is a file to load,** in `examples`, until it has proved itself.
+
+**Steps,** each useful by itself:
+
+1. Make the SPI words work with either controller, and at a slow enough speed.
+2. Start a card and read one sector of 512 bytes. Show it with `dump`.
+3. List the files in the card's main folder, with short names only.
+4. Read a file, and then load Forth from one.
+5. Write sectors, then add lines to the end of a file, as a data logger does.
+6. Create and delete files. Folders and long names can wait.
+
+**Testing:** keep the words for the card apart from the words for files. Then QEMU can test nearly all of the second kind, with a small disk image in memory instead of a card. The PC can make the image, and check what Forth writes to it. Only the board can test the card itself.
+
+**Risks:** a mistake in writing can spoil everything on a card, so reading comes first, and trials use a card with nothing else on it. If the power fails during a write, the file may be damaged. Interrupts and Ctrl-C must not stop a write half way.
+
 ## Ideas for later
 
 - **A board to solder:** a Pico 2 and a USB-to-serial converter together, for hobbyists, so that one USB cable gives power and a serial port. Forth starts from the Pico's flash, so the Pico's own USB socket is only needed to load a new kernel.
