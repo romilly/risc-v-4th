@@ -23,6 +23,7 @@ import { button, make, tidy } from './dom.js';
 import { Plot, PLOT_STYLES } from './forth-plot.js';
 import { runCode } from './lesson.js';
 import { addText } from './screen.js';
+import { tooOld } from './status.js';
 
 const STYLES = `
 risc-v-4th { display: block; margin: 1rem 0; font: 1rem/1.45 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
@@ -32,6 +33,7 @@ risc-v-4th .forth-bar { display: flex; flex-wrap: wrap; align-items: center; gap
 risc-v-4th .forth-state { margin-left: auto; }
 risc-v-4th button { padding: 0.3rem 0.8rem; font: inherit; color: #1a2229; background: #f3f5f6; border: 1px solid #b9c1c7; border-radius: 6px; cursor: pointer; }
 risc-v-4th button[name=run] { color: #fff; background: #1f5f8b; border-color: #1f5f8b; }
+risc-v-4th .forth-old { margin: 0.5rem 0; padding: 0.4rem 0.8rem; color: #1a2229; background: #ffe9b8; border-radius: 6px; font-family: system-ui, sans-serif; }
 risc-v-4th .forth-led { display: inline-flex; align-items: center; gap: 0.4rem; }
 risc-v-4th .forth-led::before { content: ""; width: 0.9rem; height: 0.9rem; border: 1px solid #6c777f; border-radius: 50%; background: #dfe4e7; }
 risc-v-4th .forth-led.on::before { border-color: #2f8f3a; background: #4be35a; box-shadow: 0 0 0.6rem #4be35a; }
@@ -47,6 +49,8 @@ risc-v-4th form { display: flex; gap: 1ch; margin: 0; }
 risc-v-4th input { flex: 1; min-width: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; }
 risc-v-4th .forth-terminal:focus-within { outline: 2px solid #ffc46b; outline-offset: 2px; }
 ${PLOT_STYLES}`;
+
+const HOW_TO_LOAD = 'https://romilly.github.io/risc-v-4th/load-the-board';
 
 const STATES = { connected: 'connected', connecting: 'connecting...', disconnected: 'not connected' };
 
@@ -99,6 +103,9 @@ class ForthElement extends HTMLElement {
     const { run, stop, reset, board, press } = this.buttons;
     bar.append(run, stop, reset, press, this.led, this.state, board);
 
+    this.old = make('div', 'forth-old');
+    this.old.setAttribute('role', 'status');
+
     this.screen = make('div', 'forth-screen');
     this.screen.setAttribute('role', 'log');
     this.input = make('input');
@@ -111,7 +118,7 @@ class ForthElement extends HTMLElement {
     this.terminal = make('div', 'forth-terminal');
     this.terminal.append(this.screen, this.prompt);
     this.plot = new Plot();
-    this.replaceChildren(this.editor, bar, this.terminal, this.plot.node);
+    this.replaceChildren(this.editor, bar, this.old, this.terminal, this.plot.node);
 
     run.addEventListener('click', () => this.run());
     stop.addEventListener('click', () => this.stop());
@@ -163,6 +170,11 @@ class ForthElement extends HTMLElement {
   get needs() { return this.getAttribute('needs') ?? ''; }
 
   set needs(code) { this.setAttribute('needs', code); }
+
+  // The oldest version of Forth that the page can use, such as 0.2.24.
+  get oldest() { return this.getAttribute('oldest') ?? ''; }
+
+  set oldest(version) { this.setAttribute('oldest', version); }
 
   async run() {
     this.screen.replaceChildren();
@@ -240,6 +252,19 @@ class ForthElement extends HTMLElement {
     this.editor.setSelectionRange(from, from + lines[number - 1].length);
   }
 
+  // If the reader's own Pico has an older Forth than the page needs, say so. Otherwise a
+  // word that is missing would look like a mistake in the page.
+  showIfOld(isConnected) {
+    const { version } = this.connection;
+    this.old.hidden = !(isConnected && tooOld(version, this.oldest));
+    if (this.old.hidden) return;
+    const link = make('a', '', 'load the latest Forth');
+    link.href = HOW_TO_LOAD;
+    link.target = '_blank';
+    this.old.replaceChildren(
+      `Your Pico's Forth is version ${version}, and this page needs ${this.oldest} or later. Some words may be missing. To put that right, `, link, '.');
+  }
+
   refresh() {
     const { state } = this.connection;
     const isOwn = this.boards.name === 'own';
@@ -255,6 +280,7 @@ class ForthElement extends HTMLElement {
     this.led.classList.toggle('on', pins?.led === true);
     this.led.title = pins?.led ? 'The LED is on' : 'The LED is off';
     this.buttons.press.hidden = !pins?.hasButton;
+    this.showIfOld(isOwn && state === 'connected');
     this.state.textContent = isOwn ? `Your Pico: ${STATES[state]}` : 'Simulated Pico';
   }
 }

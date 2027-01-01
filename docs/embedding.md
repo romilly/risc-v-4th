@@ -44,6 +44,18 @@ Forth remembers words from one step to the next, but a reader may miss a step, o
 </risc-v-4th>
 ```
 
+## Say how new their Forth must be
+
+Your readers may have loaded Forth onto their Pico a long time ago, and it may not have all the words that you use. Put the oldest version that will do in `oldest`:
+
+```html
+<risc-v-4th oldest="0.2.24">
+6 random .
+</risc-v-4th>
+```
+
+If a reader's own Pico has an older one, the page tells them, with a link to [the instructions for loading it](load-the-board.md). The simulated Pico always has the version that came with your copy.
+
 ## Make the Forth in a Markdown page runnable
 
 The [Two Minute Tutorial](two-minute-tutorial.md) is an ordinary page of Markdown, on GitHub Pages. This line at the end of it turns each block of code that is marked `forth` into an element:
@@ -77,6 +89,7 @@ These are for `<risc-v-4th>`:
 |---|---|
 | `element.value` | gets or sets the code |
 | `element.needs` | gets or sets the words that it needs |
+| `element.oldest` | gets or sets the oldest version of Forth that will do |
 | `element.run()` | runs the code |
 | `element.stop()` | stops the program that is running |
 | `element.boards` | the `Boards`, from `boards.js`, that it can use. To use your own, set this before you add the element to the page |
