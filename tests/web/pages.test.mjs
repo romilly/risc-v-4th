@@ -78,3 +78,30 @@ for (const name of PAGES) {
     }
   });
 }
+
+// A browser often pauses the simulated Pico. Here, BUSY takes 3 milliseconds out of every 4 instead.
+test('the game in the five minute tutorial measures real time', async () => {
+  const page = readFileSync(new URL('../../docs/five-minute-tutorial.md', import.meta.url), 'utf8');
+  const needs = examples(page).map(({ code }) => definitions(code)).join('\n');
+  const link = new SimulatedLink(loadKernel);
+  const connection = new Connection(simulatedSerial, { makeLink: () => link });
+  const conversation = await connection.connect();
+  const source = `: busy timer begin dup timer swap - 3 ticks-per-millisecond * > until drop ;
+' busy 4 every
+time-press timer-off .`;
+  let start;
+  let taken;
+  let shown = '';
+  try {
+    await runCode(conversation, { source, needs }, (text, kind) => {
+      if (kind === 'typed' && text.startsWith('> time-press')) {
+        start = performance.now();
+        setTimeout(() => { taken = performance.now() - start; link.press(true); }, 400);
+      } else if (start) shown += text;
+    });
+  } finally {
+    await connection.disconnect();
+  }
+  const measured = parseInt(shown, 10);
+  assert(Math.abs(measured - taken) < 60, `${measured} milliseconds, not ${taken}`);
+});

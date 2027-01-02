@@ -74,13 +74,14 @@ button pin-input
 
 `constant` gives a number a name. The LED and the button appear above the prompt.
 
-The next word measures how long you take to press the button. `button pin-read` is true until you do:
+The next two words measure how long you take to press the button. `button pin-read` is `0` while you hold it down, and `-1` when you don't:
 
 ```forth
-: time-press 0 begin button pin-read while 1+ 1 ms repeat ;
+: wait-for-press begin button pin-read 0= until ;
+: time-press timer wait-for-press timer swap - ticks-per-millisecond / ;
 ```
 
-It starts with 0 on the stack. `while` carries on with the loop if the number that it takes is true, and leaves it if not. `1+` adds one, `1 ms` waits for a millisecond, and `repeat` goes back to `begin`. So it leaves the number of milliseconds on the stack.
+`timer` is a clock inside the chip, which changes 150 million times a second. `time-press` puts the time on the stack before you press the button, and again afterwards. `swap` changes the two over, so that `-` takes the start from the finish. Then `/` divides by `ticks-per-millisecond`, which leaves the number of milliseconds on the stack. This works for times up to 14 seconds.
 
 ## Play the game
 
@@ -102,7 +103,7 @@ You see something like `312 milliseconds Your best so far! ok`.
 
 To play again, type `play` at the prompt. Forth remembers your best time until you click **Run**, which starts again.
 
-- `wait-a-while` waits for between one and four seconds. `timer` is a number that changes millions of times a second, so nobody can guess it. `3000 mod` gives the remainder after dividing it by 3000, and `abs` removes the minus sign if there is one.
+- `wait-a-while` waits for between one and four seconds. `timer` changes so fast that nobody can guess it. `3000 mod` gives the remainder after dividing it by 3000, and `abs` removes the minus sign if there is one.
 - `dup best @ <` asks whether this time is less than the best one. If it is, `best !` stores it.
 
 **Can you improve it?** If you hold the button down before the LED comes on, your time is `0`. Change `play` so that it says `Too soon!` instead.
