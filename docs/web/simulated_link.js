@@ -25,6 +25,40 @@ export async function fetchKernel({ fetch = globalThis.fetch, patience = [8000, 
   throw new Error('The simulated Pico did not load. Try again, or reload this page.');
 }
 
+const usualKernel = () => fetchKernel();
+
+// Forth compiles itself when it starts, which takes seconds on a tablet. So start it once for
+// each way to load a kernel, and give every simulated Pico a copy. Rest between turns, so that
+// the page can carry on. A page can call this early, before anyone needs a simulated Pico.
+const started = new Map();
+const LONG_TURN = 30;           // milliseconds
+
+export function prepare(loadKernel = usualKernel) {
+  if (!started.has(loadKernel)) {
+    const starting = startForth(loadKernel);
+    started.set(loadKernel, starting);
+    starting.catch(() => started.delete(loadKernel));       // so that the next one tries again
+  }
+  return started.get(loadKernel);
+}
+
+async function startForth(loadKernel) {
+  const kernel = await loadKernel();
+  let isReady = false;
+  const noFlash = { getItem: () => null, setItem() {} };
+  const computer = new Computer(kernel, (code) => { isReady ||= code === READY; }, noFlash);
+  while (!isReady) {
+    const end = performance.now() + LONG_TURN;
+    while (!isReady && performance.now() < end) computer.run(INSTRUCTIONS);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+  }
+  return { kernel, saved: computer.save() };
+}
+
+// Forth looks at block 1 when it starts, because it may be a program to run. This is where
+// rom.js keeps it.
+const BLOCK_1 = 'risc-v-4th flash 512';
+
 // Some browsers do not let a page keep anything. Then the flash is forgotten with the page.
 function browserStorage() {
   try {
@@ -37,7 +71,7 @@ function browserStorage() {
 }
 
 export class SimulatedLink {
-  constructor(loadKernel = () => fetchKernel(), storage = browserStorage()) {
+  constructor(loadKernel = usualKernel, storage = browserStorage()) {
     this.loadKernel = loadKernel;
     this.storage = storage;
     this.onData = () => {};     // called with the bytes that Forth sends
@@ -52,11 +86,16 @@ export class SimulatedLink {
   }
 
   async open() {
-    const kernel = await this.loadKernel();
+    const { kernel, saved } = await prepare(this.loadKernel);
     this.computer = new Computer(kernel, (code) => {
       this.sent.push(code);
       this.isReady = code === READY;
     }, this.storage);
+    if (!this.storage.getItem(BLOCK_1)) {
+      this.computer.restore(saved);
+      this.isReady = true;
+      return;
+    }
     // Forth says its name before anyone is listening, as on a real board that was just
     // plugged in. Then it may start a program that never ends, so only wait for its first
     // prompt.

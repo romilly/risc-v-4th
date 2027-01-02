@@ -47,6 +47,14 @@ export class Pins {
     this.version = 0;                                    // goes up when anything changes
   }
 
+  // What Forth has set, without anyone pressing the button.
+  save() {
+    const { high, outputs, functions, pads, changes, watched, levels } = this;
+    return structuredClone({ high, outputs, functions, pads, changes, watched, levels });
+  }
+
+  restore(saved) { Object.assign(this, structuredClone(saved)); }
+
   isUsed(pin) { return this.functions[pin] === USED_BY_SIO; }
 
   isOutput(pin) { return this.isUsed(pin) && Boolean((this.outputs >> pin) & 1); }

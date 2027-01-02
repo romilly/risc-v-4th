@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Connection } from '../../docs/web/connection.js';
-import { fetchKernel, SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
+import { fetchKernel, prepare, SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
 import { withForth } from './qemu_link.mjs';
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
@@ -300,4 +300,54 @@ test('loads the kernel again if the download stalls, without using what the brow
 test('says so if the kernel does not load the second time', async () => {
   await assert.rejects(kernelFrom('stalls', 'stalls'), /The simulated Pico did not load/);
   await assert.rejects(kernelFrom('missing', 'missing'), /The simulated Pico did not load/);
+});
+
+// Starting takes 14 million instructions, which is seconds on a tablet. So Forth starts once, and the rest are copies.
+test('starts Forth only once, and each simulated Pico is separate', async () => {
+  let loads = 0;
+  const load = async () => { loads += 1; return loadKernel(); };
+  await prepare(load);
+  const open = async () => {
+    const link = new SimulatedLink(load, pretendStorage());
+    return new Connection(simulatedSerial, { makeLink: () => link }).connect().then((forth) => ({ forth, link }));
+  };
+  const [first, second] = [await open(), await open()];
+  assert.equal(loads, 1);
+  await first.forth.typeLine(': six 6 . ; 25 pin-output 25 pin-high');
+  assert.equal(await first.forth.typeLine('six'), '6 ok\n');
+  assert.match(await second.forth.typeLine('six'), /six \?/);
+  assert.deepEqual([first.link.pins.led, second.link.pins.led], [true, null]);
+  const ticks = await second.forth.typeLine('timer 20 ms timer swap - ticks-per-millisecond / .');
+  assert(parseInt(ticks, 10) >= 20, ticks);
+  await Promise.all([first.link.close(), second.link.close()]);
+});
+
+test('random numbers are different on each simulated Pico', async () => {
+  const numbers = [];
+  for (let i = 0; i < 2; i += 1) {
+    await withSimulated(async (forth) => { numbers.push(await forth.typeLine('1000000000 random .')); });
+  }
+  assert.notEqual(numbers[0], numbers[1]);
+});
+
+test('lets the page carry on while Forth starts', async () => {
+  let turns = 0;
+  const page = setInterval(() => { turns += 1; }, 1);
+  await prepare(async () => loadKernel());
+  clearInterval(page);
+  assert(turns >= 2, `${turns} turns`);
+});
+
+test('tries to start again after a download that failed', async () => {
+  let loads = 0;
+  const load = async () => {
+    loads += 1;
+    if (loads === 1) throw new Error('no download');
+    return loadKernel();
+  };
+  await assert.rejects(new SimulatedLink(load, pretendStorage()).open(), /no download/);
+  const link = new SimulatedLink(load, pretendStorage());
+  await link.open();
+  await link.close();
+  assert.equal(loads, 2);
 });

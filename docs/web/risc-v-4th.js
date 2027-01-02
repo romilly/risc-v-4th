@@ -23,6 +23,7 @@ import { button, make, tidy } from './dom.js';
 import { Plot, PLOT_STYLES } from './forth-plot.js';
 import { runCode } from './lesson.js';
 import { addText } from './screen.js';
+import { prepare } from './simulated_link.js';
 import { tooOld } from './status.js';
 
 const STYLES = `
@@ -81,6 +82,7 @@ class ForthElement extends HTMLElement {
     if (this.editor) return;    // it was only moved
     addStyles();
     this.boards ??= shared ??= usualBoards();
+    prepare().catch(() => {});  // if this fails, say so when someone uses it
     this.isRunning = false;
     this.start = tidy(this.textContent);
     this.build();
