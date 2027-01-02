@@ -206,6 +206,7 @@ class AnimatorElement extends HTMLElement {
     const { visit } = this;
     try {
       if (!this.animation) {
+        this.say('Starting the simulated Pico...');
         const animation = await Animation.start({ source: this.value, needs: this.needs });
         if (visit !== this.visit) { animation.close(); return false; }
         this.animation = animation;

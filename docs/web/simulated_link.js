@@ -10,10 +10,19 @@ const INSTRUCTIONS = 20000;     // to run before looking at the clock
 // The browser's list of ports has a simulated one too, which is always there.
 export const simulatedSerial = { getPorts: async () => ['simulated'] };
 
-async function fetchKernel() {
-  const response = await fetch(new URL('kernel.bin', import.meta.url));
-  if (!response.ok) throw new Error('The simulated Pico did not load. Try to reload this page.');
-  return new Uint8Array(await response.arrayBuffer());
+// A download can stall, and a browser would wait for ever. So give up after a while, and try
+// once more, without what the browser kept. Patience is in milliseconds, for each try.
+export async function fetchKernel({ fetch = globalThis.fetch, patience = [8000, 20000] } = {}) {
+  for (const [number, time] of patience.entries()) {
+    try {
+      const response = await fetch(new URL('kernel.bin', import.meta.url),
+        { signal: AbortSignal.timeout(time), cache: number ? 'reload' : 'default' });
+      if (response.ok) return new Uint8Array(await response.arrayBuffer());
+    } catch {
+      // Try again, or say so below.
+    }
+  }
+  throw new Error('The simulated Pico did not load. Try again, or reload this page.');
 }
 
 // Some browsers do not let a page keep anything. Then the flash is forgotten with the page.
@@ -28,7 +37,7 @@ function browserStorage() {
 }
 
 export class SimulatedLink {
-  constructor(loadKernel = fetchKernel, storage = browserStorage()) {
+  constructor(loadKernel = () => fetchKernel(), storage = browserStorage()) {
     this.loadKernel = loadKernel;
     this.storage = storage;
     this.onData = () => {};     // called with the bytes that Forth sends

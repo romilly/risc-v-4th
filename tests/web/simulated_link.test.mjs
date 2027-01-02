@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Connection } from '../../docs/web/connection.js';
-import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
+import { fetchKernel, SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
 import { withForth } from './qemu_link.mjs';
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
@@ -260,3 +260,44 @@ test('the serial port uses GP0 and GP1, and leaves GP4 and GP5 for I2C', () => (
       'pin-functions 24 + @ 2 = . pin-functions 2c + @ 2 = .',
     ]), ['2 2 ok\n', '52 5A ok\n', '0 0 ok\n']);
   })));
+
+// A pretend fetch. Each answer is for one try. A stalled one ends only when the signal says so.
+function pretendFetch(...answers) {
+  const tries = [];
+  const stalled = (signal) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason));
+  });
+  const fetch = async (url, { signal, cache }) => {
+    const answer = answers[tries.length];
+    tries.push(cache);
+    if (answer === 'stalls') return stalled(signal);
+    if (answer === 'stalls halfway') return { ok: true, arrayBuffer: () => stalled(signal) };
+    if (answer === 'missing') return { ok: false };
+    return { ok: true, arrayBuffer: async () => Uint8Array.from(answer).buffer };
+  };
+  return { fetch, tries };
+}
+
+// Node ends when only a signal's timer is left, so keep it waiting.
+async function kernelFrom(...answers) {
+  const { fetch, tries } = pretendFetch(...answers);
+  const wait = setInterval(() => {}, 1000);
+  try {
+    return { kernel: await fetchKernel({ fetch, patience: [20, 20] }), tries };
+  } finally {
+    clearInterval(wait);
+  }
+}
+
+test('loads the kernel again if the download stalls, without using what the browser kept', async () => {
+  for (const problem of ['stalls', 'stalls halfway', 'missing']) {
+    const { kernel, tries } = await kernelFrom(problem, [1, 2, 3]);
+    assert.deepEqual([...kernel], [1, 2, 3]);
+    assert.deepEqual(tries, ['default', 'reload']);
+  }
+});
+
+test('says so if the kernel does not load the second time', async () => {
+  await assert.rejects(kernelFrom('stalls', 'stalls'), /The simulated Pico did not load/);
+  await assert.rejects(kernelFrom('missing', 'missing'), /The simulated Pico did not load/);
+});
