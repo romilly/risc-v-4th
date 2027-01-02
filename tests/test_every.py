@@ -48,6 +48,18 @@ def test_word_runs_at_regular_intervals(forth: Prompt) -> None:
     assert_that(ticks, all_of(greater_than_or_equal_to(20), less_than_or_equal_to(31)))
 
 
+def test_ms_makes_up_for_the_time_that_a_word_takes(forth: Prompt) -> None:
+    """BUSY takes 3 milliseconds out of every 4. A browser that pauses the simulated
+    Pico does the same, and waits must not become longer."""
+    forth.answer(": since ( start -- milliseconds )")
+    forth.answer("  timer swap - ticks-per-millisecond / ;")
+    forth.answer(": busy timer begin dup since 2 > until drop ;")
+    forth.answer(": time-ms ( milliseconds -- ) timer swap ms since ;")
+    waited = forth.number("' busy 4 every 200 time-ms timer-off .")
+    assert_that(waited, greater_than_or_equal_to(200))
+    assert_that(waited, less_than_or_equal_to(230))
+
+
 def test_word_runs_while_forth_waits_for_a_line(forth: Prompt) -> None:
     forth.answer("' tick 10 every")
     time.sleep(0.2)
