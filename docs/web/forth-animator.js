@@ -21,6 +21,7 @@
 import { Animation } from './animation.js';
 import { button, make, tidy } from './dom.js';
 import { Player } from './player.js';
+import { prepare } from './simulated_link.js';
 
 const STYLES = `
 forth-animator { display: block; margin: 1rem 0; padding: 0.9rem; color: #1a2229; background: #f3f5f6; border: 1px solid #b9c1c7; border-radius: 6px; font: 1rem/1.45 system-ui, sans-serif; }
@@ -124,6 +125,7 @@ class AnimatorElement extends HTMLElement {
     this.player = new Player(() => this.step(), DELAYS[USUAL_SPEED]);
     this.build();
     this.reset();
+    prepare().catch(() => {});  // if this fails, say so when someone uses it
   }
 
   disconnectedCallback() { if (!this.isConnected) this.reset(); }
@@ -206,6 +208,7 @@ class AnimatorElement extends HTMLElement {
     const { visit } = this;
     try {
       if (!this.animation) {
+        this.say('Starting the simulated Pico...');
         const animation = await Animation.start({ source: this.value, needs: this.needs });
         if (visit !== this.visit) { animation.close(); return false; }
         this.animation = animation;

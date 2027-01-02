@@ -23,6 +23,7 @@ import { button, make, tidy } from './dom.js';
 import { Plot, PLOT_STYLES } from './forth-plot.js';
 import { runCode } from './lesson.js';
 import { addText } from './screen.js';
+import { prepare } from './simulated_link.js';
 import { tooOld } from './status.js';
 
 const STYLES = `
@@ -47,10 +48,13 @@ risc-v-4th .forth-typed, risc-v-4th form { color: #ffc46b; }
 risc-v-4th .forth-problem { color: #ff9384; }
 risc-v-4th form { display: flex; gap: 1ch; margin: 0; }
 risc-v-4th input { flex: 1; min-width: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; }
+risc-v-4th input::placeholder { color: #ffc46b; opacity: 1; }
 risc-v-4th .forth-terminal:focus-within { outline: 2px solid #ffc46b; outline-offset: 2px; }
 ${PLOT_STYLES}`;
 
 const HOW_TO_LOAD = 'https://romilly.github.io/risc-v-4th/load-the-board';
+
+const STARTING = 'Starting the simulated Pico...';
 
 const STATES = { connected: 'connected', connecting: 'connecting...', disconnected: 'not connected' };
 
@@ -78,6 +82,7 @@ class ForthElement extends HTMLElement {
     if (this.editor) return;    // it was only moved
     addStyles();
     this.boards ??= shared ??= usualBoards();
+    prepare().catch(() => {});  // if this fails, say so when someone uses it
     this.isRunning = false;
     this.start = tidy(this.textContent);
     this.build();
@@ -284,6 +289,8 @@ class ForthElement extends HTMLElement {
     // The digits are also in the board's USB name, so they say which of two boards this is.
     const name = state === 'connected' && digits ? `Your Pico ${digits}` : 'Your Pico';
     this.state.textContent = isOwn ? `${name}: ${STATES[state]}` : 'Simulated Pico';
+    // This takes a moment, or longer if the download is slow. Say so where the reader is looking.
+    this.input.placeholder = !isOwn && state === 'connecting' ? STARTING : '';
   }
 }
 

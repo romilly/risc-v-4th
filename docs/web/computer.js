@@ -87,6 +87,35 @@ export class Computer {
     this.processor = new Processor(this, MEMORY_START);
   }
 
+  // Everything that Forth has changed, for another computer to carry on from.
+  save() {
+    const { processor, pins } = this;
+    return {
+      memory: this.bytes.slice(),
+      registers: processor.x.slice(),
+      control: processor.control.slice(),
+      pc: processor.pc,
+      pins: pins.save(),
+      serialInterrupts: this.serialInterrupts,
+      systemClock: this.systemClock,
+      wakeTime: [...this.wakeTime],
+      age: performance.now() - this.start,
+    };
+  }
+
+  // Carry on from there. The flash, and the numbers that nobody can guess, stay this computer's own.
+  restore(saved) {
+    this.bytes.set(saved.memory);
+    this.processor.x.set(saved.registers);
+    this.processor.control.set(saved.control);
+    this.processor.pc = saved.pc;
+    this.pins.restore(saved.pins);
+    this.serialInterrupts = saved.serialInterrupts;
+    this.systemClock = saved.systemClock;
+    this.wakeTime = [...saved.wakeTime];
+    this.start = performance.now() - saved.age;
+  }
+
   // Return whether Forth reached the place to stop, if there is one.
   run(instructions, place) {
     if (!this.isOn) return false;

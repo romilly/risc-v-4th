@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Connection } from '../../docs/web/connection.js';
-import { SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
+import { fetchKernel, prepare, SimulatedLink, simulatedSerial } from '../../docs/web/simulated_link.js';
 import { withForth } from './qemu_link.mjs';
 
 const loadKernel = async () => new Uint8Array(readFileSync(process.env.PICO_KERNEL));
@@ -260,3 +260,94 @@ test('the serial port uses GP0 and GP1, and leaves GP4 and GP5 for I2C', () => (
       'pin-functions 24 + @ 2 = . pin-functions 2c + @ 2 = .',
     ]), ['2 2 ok\n', '52 5A ok\n', '0 0 ok\n']);
   })));
+
+// A pretend fetch. Each answer is for one try. A stalled one ends only when the signal says so.
+function pretendFetch(...answers) {
+  const tries = [];
+  const stalled = (signal) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason));
+  });
+  const fetch = async (url, { signal, cache }) => {
+    const answer = answers[tries.length];
+    tries.push(cache);
+    if (answer === 'stalls') return stalled(signal);
+    if (answer === 'stalls halfway') return { ok: true, arrayBuffer: () => stalled(signal) };
+    if (answer === 'missing') return { ok: false };
+    return { ok: true, arrayBuffer: async () => Uint8Array.from(answer).buffer };
+  };
+  return { fetch, tries };
+}
+
+// Node ends when only a signal's timer is left, so keep it waiting.
+async function kernelFrom(...answers) {
+  const { fetch, tries } = pretendFetch(...answers);
+  const wait = setInterval(() => {}, 1000);
+  try {
+    return { kernel: await fetchKernel({ fetch, patience: [20, 20] }), tries };
+  } finally {
+    clearInterval(wait);
+  }
+}
+
+test('loads the kernel again if the download stalls, without using what the browser kept', async () => {
+  for (const problem of ['stalls', 'stalls halfway', 'missing']) {
+    const { kernel, tries } = await kernelFrom(problem, [1, 2, 3]);
+    assert.deepEqual([...kernel], [1, 2, 3]);
+    assert.deepEqual(tries, ['default', 'reload']);
+  }
+});
+
+test('says so if the kernel does not load the second time', async () => {
+  await assert.rejects(kernelFrom('stalls', 'stalls'), /The simulated Pico did not load/);
+  await assert.rejects(kernelFrom('missing', 'missing'), /The simulated Pico did not load/);
+});
+
+// Starting takes 14 million instructions, which is seconds on a tablet. So Forth starts once, and the rest are copies.
+test('starts Forth only once, and each simulated Pico is separate', async () => {
+  let loads = 0;
+  const load = async () => { loads += 1; return loadKernel(); };
+  await prepare(load);
+  const open = async () => {
+    const link = new SimulatedLink(load, pretendStorage());
+    return new Connection(simulatedSerial, { makeLink: () => link }).connect().then((forth) => ({ forth, link }));
+  };
+  const [first, second] = [await open(), await open()];
+  assert.equal(loads, 1);
+  await first.forth.typeLine(': six 6 . ; 25 pin-output 25 pin-high');
+  assert.equal(await first.forth.typeLine('six'), '6 ok\n');
+  assert.match(await second.forth.typeLine('six'), /six \?/);
+  assert.deepEqual([first.link.pins.led, second.link.pins.led], [true, null]);
+  const ticks = await second.forth.typeLine('timer 20 ms timer swap - ticks-per-millisecond / .');
+  assert(parseInt(ticks, 10) >= 20, ticks);
+  await Promise.all([first.link.close(), second.link.close()]);
+});
+
+test('random numbers are different on each simulated Pico', async () => {
+  const numbers = [];
+  for (let i = 0; i < 2; i += 1) {
+    await withSimulated(async (forth) => { numbers.push(await forth.typeLine('1000000000 random .')); });
+  }
+  assert.notEqual(numbers[0], numbers[1]);
+});
+
+test('lets the page carry on while Forth starts', async () => {
+  let turns = 0;
+  const page = setInterval(() => { turns += 1; }, 1);
+  await prepare(async () => loadKernel());
+  clearInterval(page);
+  assert(turns >= 2, `${turns} turns`);
+});
+
+test('tries to start again after a download that failed', async () => {
+  let loads = 0;
+  const load = async () => {
+    loads += 1;
+    if (loads === 1) throw new Error('no download');
+    return loadKernel();
+  };
+  await assert.rejects(new SimulatedLink(load, pretendStorage()).open(), /no download/);
+  const link = new SimulatedLink(load, pretendStorage());
+  await link.open();
+  await link.close();
+  assert.equal(loads, 2);
+});
